@@ -1083,12 +1083,17 @@ function setSidebarOpen(open){
  side.classList.toggle('open',!!open);overlay.hidden=!open;overlay.classList.toggle('open',!!open);
  $('openSidebar').setAttribute('aria-expanded',String(!!open));
 }
+window.NeroQuickNavigation={
+ catalog(){if(!state.data||!state.guild)return [];return Object.entries(tabInfo).filter(([tab])=>allowedFeature(tab)&&!moduleDefs[tab]?.comingSoon).map(([tab,[title,description]])=>[tab,title,description]);},
+ context(){return {guild:state.guild||null,tab:state.tab};}
+};
 function openTab(tab){
  if(tab==='servidores'){showServerPicker();return}
  if(!allowedFeature(tab))return;
  if(!(tab in tabInfo))return;
  if(moduleDefs[tab])state.navOrigin=tab;else if(tab==='inicio')state.navOrigin=null;else if(state.tab==='configuracoes')state.navOrigin='configuracoes';
  state.tab=tab;state.search='';setSidebarOpen(false);render();
+ window.dispatchEvent(new CustomEvent('nero:page-opened',{detail:{tab,guild:state.guild}}));
  const body=$('rows');body.classList.remove('view-enter');void body.offsetWidth;body.classList.add('view-enter');
  if(window.innerWidth<=950)window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }

@@ -1,38 +1,23 @@
 /* Busca global da plataforma NERO — interface somente de navegacao. */
 (function(){
- const destinations=[
- ['inicio','Início','Visão geral e atalhos'],
- ['sistemas','Central de Sistemas','Catálogo de todos os módulos'],
- ['bateponto','Bate-ponto','Cartões, justificativas, equipes, painéis, logs e configurações'],
- ['horas-normais','Horas normais','Novo módulo em preparação'],
- ['registro','Registro','Módulo em preparação'],
- ['recrutamento','Recrutamento','Link do site separado para o servidor selecionado'],
- ['gestao','Gestão de cargos','Módulo em preparação'],
- ['jornada','Jornada e ponto','Turnos, presença e cartões'],
- ['presenca','Controle de presença','Meta diária e faltas'],
- ['turno','Escalas e turnos','Equipes e horas extras'],
- ['ativos','Em serviço','Cartões de ponto ativos'],
- ['mensal','Histórico mensal','Horas por mês e por turno'],
- ['resultados','Resultados e relatórios','Classificações e consultas'],
- ['ranking','Ranking','Horas normais e extras'],
- ['membros','Membros','Consultar integrantes'],
- ['relatorios','Relatórios','Pesquisar cartões'],
- ['administracao','Administração','Auditoria e solicitações'],
- ['justificativas','Justificativas','Solicitações do Discord'],
- ['advertencias','Advertências','Histórico de níveis'],
- ['cancelados','Cancelamentos','Cartões cancelados'],
- ['configuracoes','Central de configurações','Ajustes do bot e do site reunidos'],
- ['site-preferencias','Preferências do site','Aparência, página inicial e atualização'],
- ['folgas','Folgas por turno','Datas e dias de folga'],
- ['bot-geral','Regras do ponto','Equipes e convites'],
- ['bot-turnos','Turnos e cargos','Horários, cargos e responsáveis'],
- ['bot-canais','Canais e cargos','Logs, auditoria e avisos'],
- ['bot-painel','Painel de bate-ponto','Prévia do painel no Discord'],
- ['bot-painel-just','Painel de justificativas','Prévia das justificativas'],
- ['bot-alertas','Avisos e notificações','Mensagens automáticas'],
- ['permissoes','Acesso ao site','Permissões administrativas'],
- ['servidores','Trocar servidor','Ambientes disponíveis']
- ];
+ const storageKey='nero:quick-nav:recent:v1';
+ const recentByGuild=new Map();
+ function recent(guild){
+  if(!guild)return [];
+  if(recentByGuild.has(guild))return recentByGuild.get(guild);
+  let value=[];
+  try{const data=JSON.parse(localStorage.getItem(storageKey+':'+guild)||'[]');if(Array.isArray(data))value=data.filter(x=>typeof x==='string').slice(0,5)}catch{}
+  recentByGuild.set(guild,value);return value;
+ }
+ function remember(guild,tab){
+  if(!guild||!tab||tab==='servidores')return;
+  const next=[tab,...recent(guild).filter(x=>x!==tab)].slice(0,5);
+  recentByGuild.set(guild,next);
+  try{localStorage.setItem(storageKey+':'+guild,JSON.stringify(next))}catch{}
+ }
+ window.addEventListener('nero:page-opened',e=>remember(e.detail?.guild,e.detail?.tab));
+ const catalog=()=>window.NeroQuickNavigation?.catalog()||[];
+ const context=()=>window.NeroQuickNavigation?.context()||{};
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
  function initialize(){
   const header=document.querySelector('.top-right');if(!header||document.getElementById('quickSearchTrigger'))return;
@@ -44,11 +29,13 @@
   document.body.append(dialog);
   const input=dialog.querySelector('input'),list=dialog.querySelector('.quick-nav-list'),close=dialog.querySelector('.quick-nav-close');
   let visible=[],cursor=0;
-  function navigate(tab){dialog.close();if(typeof window.openTab==='function')window.openTab(tab);else {const button=document.querySelector('[data-tab="'+tab+'"]');if(button)button.click()}}
+  function navigate(tab){if(!catalog().some(d=>d[0]===tab))return;dialog.close();if(typeof window.openTab==='function')window.openTab(tab);else {const button=document.querySelector('[data-tab="'+tab+'"]');if(button)button.click()}}
   function render(){
-   const term=normalize(input.value.trim());visible=destinations.filter(d=>normalize(d.slice(1).join(' ')).includes(term));cursor=0;list.replaceChildren();
+   const term=normalize(input.value.trim()),destinations=catalog(),byId=new Map(destinations.map(d=>[d[0],d]));
+   const history=term?[]:recent(context().guild).filter(id=>byId.has(id));
+   visible=term?destinations.filter(d=>term.split(/\s+/).every(word=>normalize(d.join(' ')).includes(word))):[...history.map(id=>byId.get(id)),...destinations.filter(d=>!history.includes(d[0]))];cursor=0;list.replaceChildren();
    if(!visible.length){const empty=document.createElement('p');empty.className='quick-nav-empty';empty.textContent='Nenhuma página encontrada. Tente outra palavra.';list.append(empty);return}
-   visible.forEach((d,i)=>{const item=document.createElement('button');item.type='button';item.className='quick-nav-item'+(i===cursor?' selected':'');item.setAttribute('role','option');item.setAttribute('aria-selected',String(i===cursor));const meta=document.createElement('span'),title=document.createElement('strong'),desc=document.createElement('small');title.textContent=d[1];desc.textContent=d[2];meta.append(title,desc);item.append(meta);const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');item.append(arrow);item.onclick=()=>navigate(d[0]);list.append(item)});
+   visible.forEach((d,i)=>{const item=document.createElement('button');item.type='button';item.className='quick-nav-item'+(i===cursor?' selected':'');item.setAttribute('role','option');item.setAttribute('aria-selected',String(i===cursor));const meta=document.createElement('span'),title=document.createElement('strong'),desc=document.createElement('small');title.textContent=d[1];desc.textContent=(history.includes(d[0])?'Acesso recente · ':'')+d[2];meta.append(title,desc);item.append(meta);const arrow=document.createElement('span');arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');item.append(arrow);item.onclick=()=>navigate(d[0]);list.append(item)});
   }
   function open(){if(trigger.hidden||dialog.open)return;input.value='';render();dialog.showModal();input.focus()}
   function updateSelection(){Array.from(list.querySelectorAll('.quick-nav-item')).forEach((item,i)=>{item.classList.toggle('selected',i===cursor);item.setAttribute('aria-selected',String(i===cursor))});list.children[cursor]?.scrollIntoView({block:'nearest'})}
@@ -57,6 +44,7 @@
   dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
   document.addEventListener('keydown',e=>{const typing=e.target?.matches?.('input,textarea,select,[contenteditable="true"]');if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){if(!trigger.hidden){e.preventDefault();open()}}else if(e.key==='/'&&!typing&&!dialog.open&&!trigger.hidden){e.preventDefault();open()}});
   const showIfLogged=()=>{trigger.hidden=!document.body.classList.contains('logged-in')};
+  window.addEventListener('nero:page-opened',()=>{if(dialog.open)render()});
   const observer=new MutationObserver(showIfLogged);observer.observe(document.body,{attributes:true,attributeFilter:['class']});showIfLogged();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
