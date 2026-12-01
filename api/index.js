@@ -46,7 +46,7 @@ const ownDiscordGuilds=async oauth=>{
 const db=async(table,options={})=>{
  const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key)throw Error('Supabase não configurado');
- const headers={apikey:key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'};
+ const headers={apikey:key,'Content-Type':'application/json',Prefer:options.prefer||'resolution=merge-duplicates,return=representation'};
  // Chaves sb_secret_ não são JWT e não devem ser enviadas como Bearer.
  if(!key.startsWith('sb_secret_'))headers.Authorization=`Bearer ${key}`;
  const r=await fetch(`${url}/rest/v1/${table}${options.query||''}`,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined});
@@ -140,6 +140,7 @@ const checkRecruitmentPublicReady=async()=>{
 module.exports=async(req,res)=>{
  try{
   const path=req.centralRoute||req.query?.centralRoute||(req.url||'').split('?')[0].replace(/^\/api\/?/,'');
+  if(path==='nero-manager')return require('../nero-plugin-api').handle({req,res,json,db,session,oauthSession,ownDiscordGuilds,canManageGuild,cookie,discord});
   if(typeof req.body==='string'){try{req.body=JSON.parse(req.body)}catch{return json(res,400,{error:'JSON inválido'})}}
   if(path==='exams'){
    const guildId=String(req.query?.guildId||'');
@@ -404,7 +405,7 @@ module.exports=async(req,res)=>{
     `ch_oauth=${oauthCookie}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${oauthLifetime}`,
     'ch_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'
    ]);
-   return res.redirect('/');
+   return res.redirect(cookie(req,'nero_manager_resume')?'/nero/oauth/resume':'/');
   }
   if(path==='me'){const user=session(req);return json(res,200,{user,isBotOwner:!!user&&!!process.env.BOT_OWNER_DISCORD_ID&&user.id===process.env.BOT_OWNER_DISCORD_ID});}
   if(path==='logout'){if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});res.setHeader('Set-Cookie',['ch_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0','ch_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0']);return json(res,200,{ok:true})}
