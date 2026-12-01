@@ -10,7 +10,7 @@ function render(root,guild,api,active){if(!guild)return;let c=cache.get(guild);i
  const draw=()=>{if(active())render(root,guild,api,active);};
  async function load(){if(c.loading)return;c.loading=true;c.error='';draw();try{c.data=await api(endpoint);}catch(e){c.error=e.message;}finally{c.loading=false;draw();}}
  async function queue(action,payload,b){if(c.sending)return;c.sending=true;if(b)b.disabled=true;try{await api(endpoint,{method:'POST',body:JSON.stringify({action,payload})});c.notice='Solicitação enviada ao Nero. Aguarde a próxima sincronização e atualize a tela.';if(action==='save')c.editing=null;await load();}catch(e){c.notice=e.message;}finally{c.sending=false;if(b)b.disabled=false;draw();}}
- root.replaceChildren();root.classList.add('exams-root');const top=section(root,'📚 Central de Provas','Avaliações escritas em tickets individuais do Discord. A nota e o resultado são sempre manuais.');
+ root.replaceChildren();root.classList.add('exams-root');const top=section(root,'📚 Central de Provas','Publique um painel coletivo no Discord. Cada participante responde em um ticket privado, com nota manual.');
  button(top,c.loading?'Atualizando…':'↻ Atualizar',load,'button ghost').disabled=c.loading;
  if(c.error)top.append(node('p',c.error,'error'));if(c.notice)top.append(node('p',c.notice,'hint'));
  if(c.data?.updatedAt)top.append(node('small','Última sincronização: '+new Date(c.data.updatedAt).toLocaleString('pt-BR'),'exam-muted'));
@@ -25,7 +25,7 @@ function render(root,guild,api,active){if(!guild)return;let c=cache.get(guild);i
   button(form,'Salvar prova',ev=>queue('save',{id:e.id||null,name:name.value,description:desc.value,questions:q.value,minutes:Number(minutes.value),roles:roles(r.value)},ev?.currentTarget));if(e.id)button(form,'Cancelar edição',()=>{c.editing=null;draw();},'button ghost');
   const list=section(root,'Provas cadastradas');if(!exams.length)list.append(node('p','Nenhuma prova sincronizada.','exam-muted'));
   for(const exam of exams){const card=node('div',undefined,'exam-item');card.append(node('strong',exam.name),node('small',exam.questions.length+' perguntas • '+exam.minutes+' min • '+(exam.open?'Aberta':'Fechada')));const actions=node('div',undefined,'exam-tabs');button(actions,'Editar',()=>{c.editing=exam;draw();},'button ghost');button(actions,exam.open?'Fechar':'Abrir',()=>queue('toggle',{id:exam.id,open:!exam.open}),'button ghost');card.append(actions);
-   if(exam.open){const user=field(card,'ID Discord do participante','','text','ID numérico');button(card,'🎫 Aplicar prova',()=>queue('assign',{examId:exam.id,userId:user.value.trim()}));const channel=field(card,'ID do canal para publicar painel','','text','ID numérico');button(card,'📢 Publicar painel',()=>queue('publish',{id:exam.id,channelId:channel.value.trim()}),'button ghost');}list.append(card);
+   if(exam.open){const channel=field(card,'ID do canal para publicar painel','','text','ID numérico');button(card,'📢 Aplicar para todos',()=>queue('publish',{id:exam.id,channelId:channel.value.trim()}),'button ghost');}list.append(card);
   }
  }else if(['pendentes','aprovados','reprovados'].includes(c.tab)){
   const status={pendentes:'pending',aprovados:'approved',reprovados:'rejected'}[c.tab],list=section(root,'📋 Avaliações', 'As perguntas e respostas são restritas à administração.');
