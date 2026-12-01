@@ -141,6 +141,49 @@ module.exports=async(req,res)=>{
  try{
   const path=req.centralRoute||req.query?.centralRoute||(req.url||'').split('?')[0].replace(/^\/api\/?/,'');
   if(typeof req.body==='string'){try{req.body=JSON.parse(req.body)}catch{return json(res,400,{error:'JSON inválido'})}}
+  if(path==='exams'){
+   const guildId=String(req.query?.guildId||'');
+   if(!/^\d{15,25}$/.test(guildId))return json(res,400,{error:'Servidor inválido.'});
+   const bot=!!process.env.BOT_SYNC_SECRET&&same(req.headers['x-bot-secret'],process.env.BOT_SYNC_SECRET);
+   const filter='?guild_id=eq.'+guildId;
+   if(bot){
+    if(req.method==='GET'){
+     const jobs=await db('nero_exam_jobs',{query:filter+'&status=eq.pending&order=created_at.asc&limit=20&select=id,actor,action,payload'});
+     return json(res,200,{jobs});
+    }
+    if(req.method!=='POST')return json(res,405,{error:'Método não permitido.'});
+    const d=req.body||{};
+    if(d.type==='snapshot'){
+     if(!d.snapshot||typeof d.snapshot!=='object'||Array.isArray(d.snapshot)||!Array.isArray(d.snapshot.exams)||!Array.isArray(d.snapshot.attempts)||!Array.isArray(d.snapshot.active)||JSON.stringify(d.snapshot).length>3500000)return json(res,400,{error:'Dados de provas inválidos.'});
+     await db('nero_exam_snapshots',{method:'POST',body:{guild_id:guildId,snapshot:d.snapshot,updated_at:new Date().toISOString()}});
+     return json(res,200,{ok:true});
+    }
+    if(d.type==='ack'){
+     if(!/^[0-9a-f-]{36}$/i.test(String(d.id))||typeof d.ok!=='boolean')return json(res,400,{error:'Confirmação inválida.'});
+     await db('nero_exam_jobs',{method:'PATCH',query:filter+'&id=eq.'+d.id+'&status=eq.pending',body:{status:d.ok?'done':'error',error:d.ok?null:String(d.error||'Erro no bot').slice(0,300),finished_at:new Date().toISOString()}});
+     return json(res,200,{ok:true});
+    }
+    return json(res,400,{error:'Ação do bot inválida.'});
+   }
+   const user=session(req);
+   if(!user)return json(res,401,{error:'Entre com o Discord.'});
+   const permission=await authorized(guildId,user);
+   if(!permission.edit||permission.scope==='shift')return json(res,403,{error:'Apenas administradores autorizados podem acessar as provas.'});
+   if(req.method==='GET'){
+    const [snap,jobs]=await Promise.all([db('nero_exam_snapshots',{query:filter+'&select=snapshot,updated_at'}),db('nero_exam_jobs',{query:filter+'&order=created_at.desc&limit=20&select=id,action,status,error,created_at,finished_at'})]);
+    return json(res,200,{snapshot:snap[0]?.snapshot||null,updatedAt:snap[0]?.updated_at||null,jobs});
+   }
+   if(req.method!=='POST')return json(res,405,{error:'Método não permitido.'});
+   if(!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json'))return json(res,415,{error:'Envie JSON.'});
+   if(req.headers.origin){try{if(new URL(req.headers.origin).host!==req.headers.host)return json(res,403,{error:'Origem inválida.'});}catch{return json(res,403,{error:'Origem inválida.'});}}
+   const {action,payload}=req.body||{};
+   const validate=require('../exam-jobs').validateJob;
+   let data;try{data=validate(action,payload);}catch(e){return json(res,400,{error:e.message});}
+   const pending=await db('nero_exam_jobs',{query:filter+'&status=eq.pending&limit=20&select=id'});
+   if(pending.length>=20)return json(res,409,{error:'Há muitas operações pendentes. Aguarde o bot sincronizar.'});
+   const queued=await db('nero_exam_jobs',{method:'POST',body:{guild_id:guildId,actor:user.id,action,payload:data}});
+   return json(res,202,{queued:true,id:queued[0]?.id});
+  }
   if(path==='health'){
    const configured={supabase:!!(process.env.SUPABASE_URL&&(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)),discordOAuth:!!(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI&&process.env.SESSION_SECRET),discordBot:!!process.env.DISCORD_BOT_TOKEN,botSync:!!process.env.BOT_SYNC_SECRET};
    const result={ok:true,version:'6.7.0',configured};
