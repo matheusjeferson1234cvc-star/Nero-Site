@@ -1,0 +1,6 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+test('editor de provas carrega sem erro de sintaxe',()=>{const src=read('nero-exams.js');const context={window:{}};vm.runInNewContext(src,context);assert.equal(typeof context.window.NeroExams.render,'function');});
+test('catálogo, editor de várias perguntas e seleção de IDs',()=>{const src=read('nero-exams.js');assert.match(src,/exam-catalog-card/);assert.match(src,/Adicionar pergunta/);assert.match(src,/Importar perguntas/);assert.match(src,/function channelPicker/);assert.match(src,/function rolePicker/);assert.match(src,/ID do canal/);assert.match(src,/IDs dos cargos/);});
+test('recursos Discord são retornados pela rota existente após autorização',()=>{const src=read('api/index.js'),start=src.indexOf("if(path==='exams')"),end=src.indexOf("if(path==='health')",start),route=src.slice(start,end);assert.ok(route.indexOf('permission.edit')<route.indexOf("req.query?.resources==='1'"));assert.match(route,/\[0,4\]\.includes\(c\.type\)/);assert.match(route,/editorDiscordResources\(guildId\)/);});
