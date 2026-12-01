@@ -20,7 +20,7 @@ function render(root,guild,api,active){if(!guild)return;let c=cache.get(guild);i
  const endpoint='exams?guildId='+encodeURIComponent(guild),draw=()=>{if(active())render(root,guild,api,active);};
  const busy=()=>Boolean(c.sending||c.pending);
  function schedule(delay){if(c.timer||!active())return;c.timer=setTimeout(()=>{c.timer=null;if(active())void load();},delay??(c.pending||c.data?.jobs?.some(j=>j.status==='pending')?3000:15000));}
- function updateNotice(){const n=root.querySelector('.exam-inline-feedback');if(n){n.textContent=c.notice||c.error||'';n.hidden=!n.textContent;n.classList.toggle('error',Boolean(c.error||c.noticeError));}}
+ function updateNotice(){if(!active())return;const n=root.querySelector('.exam-inline-feedback');if(n){n.textContent=c.notice||c.error||'';n.hidden=!n.textContent;n.classList.toggle('error',Boolean(c.error||c.noticeError));}}
  async function load(){if(c.loading)return;c.loading=true;const before=JSON.stringify(c.data?.snapshot||null);let changed=false,force=!c.data;
   try{const result=await api(endpoint+(c.pending?'&jobId='+encodeURIComponent(c.pending.id):''));c.data=result;c.error='';changed=before!==JSON.stringify(result.snapshot||null);
    if(c.pending){const j=result.trackedJob||result.jobs?.find(x=>x.id===c.pending.id);if(j?.status==='error'){c.notice=j.error||'O Discord não conseguiu aplicar a alteração.';c.noticeError=true;c.pending=null;force=true;}
@@ -32,7 +32,7 @@ function render(root,guild,api,active){if(!guild)return;let c=cache.get(guild);i
   finally{c.loading=false;const hasDraft=Boolean(c.editor||c.publication||c.tab==='config'||root.querySelector('details[open]')||root.contains(document.activeElement)&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName));if(force||changed&&!hasDraft)draw();else updateNotice();schedule();}
  }
  async function resources(){if(c.resourceLoading)return;c.resourceLoading=true;c.resourceError='';try{c.resources=await api(endpoint+'&resources=1');}catch(e){c.resourceError=e.message;}finally{c.resourceLoading=false;draw();}}
- async function queue(action,payload,b){if(busy())return;c.sending=true;c.noticeError=false;c.notice='Salvando e enviando ao Discord…';if(b)b.disabled=true;updateNotice();
+ async function queue(action,payload,b){if(busy())return;payload=structuredClone(payload);c.sending=true;c.noticeError=false;c.notice='Salvando e enviando ao Discord…';if(b)b.disabled=true;draw();
   try{const response=await api(endpoint,{method:'POST',body:JSON.stringify({action,payload})});if(!response.id)throw Error('Não foi possível confirmar o registro da solicitação.');c.pending={id:response.id,action,payload:structuredClone(payload),started:Date.now()};c.notice='Aguardando confirmação automática do Discord…';if(c.timer){clearTimeout(c.timer);c.timer=null;}}
   catch(e){c.notice=e.message;c.noticeError=true;}
   finally{c.sending=false;draw();if(c.pending){if(c.timer){clearTimeout(c.timer);c.timer=null;}void load();}else if(b)b.disabled=false;}
