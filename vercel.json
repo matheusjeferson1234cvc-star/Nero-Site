@@ -20,6 +20,10 @@
     {
       "source": "/api/invite",
       "destination": "/api/index?centralRoute=invite"
+    },
+    {
+      "source": "/api/exams",
+      "destination": "/api/index?centralRoute=exams"
     }
   ]
 }
