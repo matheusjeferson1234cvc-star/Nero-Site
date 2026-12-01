@@ -177,7 +177,10 @@ module.exports=async(req,res)=>{
    }
    if(req.method==='GET'){
     const [snap,jobs]=await Promise.all([db('nero_exam_snapshots',{query:filter+'&select=snapshot,updated_at'}),db('nero_exam_jobs',{query:filter+'&order=created_at.desc&limit=20&select=id,action,status,error,created_at,finished_at'})]);
-    return json(res,200,{snapshot:snap[0]?.snapshot||null,updatedAt:snap[0]?.updated_at||null,jobs});
+    const jobId=String(req.query?.jobId||'');
+    if(jobId&&!/^[0-9a-f-]{36}$/i.test(jobId))return json(res,400,{error:'Operação inválida.'});
+    const tracked=jobId?await db('nero_exam_jobs',{query:filter+'&id=eq.'+jobId+'&select=id,action,status,error,created_at,finished_at'}):[];
+    return json(res,200,{snapshot:snap[0]?.snapshot||null,updatedAt:snap[0]?.updated_at||null,jobs,trackedJob:tracked[0]||null});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido.'});
    if(!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json'))return json(res,415,{error:'Envie JSON.'});
