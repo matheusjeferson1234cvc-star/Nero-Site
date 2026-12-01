@@ -132,6 +132,7 @@ const tabInfo={
  'horas-normais':['Horas normais','Novo sistema independente em preparação'],
  registro:['Registro de membros','Novo módulo em preparação'],
  recrutamento:['Recrutamento','Inscrições, provas, correção e publicação em abas'],
+ provas:['Central de Provas','Criação de provas escritas, tickets e avaliação manual'],
  atualizacoes:['Atualizações do Nero','Canal permanente, novas versões e histórico de comunicados'],
  gestao:['Gestão de cargos','Novo módulo em preparação'],
  jornada:['Jornada e cartões','Acompanhe turnos, presença e horas registradas'],
@@ -174,6 +175,7 @@ const moduleDefs={
   ['horas-normais','Novo sistema de horas','Modalidade futura, separada do Bate-ponto tradicional.','ico-clock'],
   ['registro','Registro de membros','Novo sistema de identificação e aprovação.','ico-file'],
   ['recrutamento','Recrutamento','Provas, inscrições, correção e anúncios do Discord.','ico-users'],
+  ['provas','Sistema de Provas','Provas escritas por ticket, avaliação e resultados.','ico-file'],
   ['atualizacoes','Atualizações oficiais','Defina um canal e publique novidades permanentes do Nero no Discord.','ico-file'],
   ['gestao','Gestão de cargos','Novo sistema de promoções e rebaixamentos.','ico-shield']]},
  bateponto:{title:'Bate-ponto · Sistema completo',intro:'Tudo do Bate-ponto em uma única função: equipe, turnos, horas normais e extras, cartões ativos e cancelados, justificativas, advertências, relatórios, logs, painéis e configurações.',icon:'ico-clock',items:[
@@ -230,7 +232,7 @@ const parentTab=tab=>{
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
 const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-painel-just','bot-alertas','site-preferencias']);
-const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
+const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
  const b=el('button',undefined,'feature-card');b.type='button';b.setAttribute('aria-label',`Abrir ${title}`);
@@ -1125,7 +1127,7 @@ function renderNav(){
  }
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':(pointPages.has(state.tab)?'bateponto':'sistemas');
+ const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(pointPages.has(state.tab)?'bateponto':'sistemas');
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
@@ -1415,12 +1417,13 @@ const summaries=[['Normais validadas',fmt(totaled(period,'Normal'))],['Extras va
 const isHub=!!moduleDefs[state.tab]||state.tab==='inicio'||state.tab==='comunicados', hasPeriod=['ranking','mensal','relatorios','membros','ativos','cancelados'].includes(state.tab), hasStats=['ranking','relatorios'].includes(state.tab);
  $('periodToolbar').hidden=!hasPeriod;$('stats').hidden=!hasStats;
  $('moduleContent').classList.toggle('hub-content',isHub);const footerNote=$('footerNote');if(footerNote)footerNote.hidden=isHub;
- const filters=$('filters'),rows=$('rows');filters.replaceChildren();rows.replaceChildren();filters.hidden=isHub;
+ const filters=$('filters'),rows=$('rows');filters.replaceChildren();rows.replaceChildren();rows.classList.remove('exams-root');filters.hidden=isHub;
 
 if(data.missingSchema?.length)filters.append(el('p','Banco Supabase ainda não atualizado: execute ATUALIZAR-SUPABASE.sql para ativar presença, justificativas, advertências e folgas. As horas antigas continuam disponíveis.','error'));
 if(state.tab==='inicio')overview();
 else if(moduleDefs[state.tab])moduleHub(state.tab);
 else if(state.tab==='servidores')serversPage();
+else if(state.tab==='provas'){if(state.canEdit&&window.NeroExams){const guild=state.guild;window.NeroExams.render(rows,guild,api,()=>state.guild===guild&&state.tab==='provas'&&state.canEdit);}else note(rows,'Acesso restrito à administração.','error');}
 else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
