@@ -1,0 +1,4 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),{validateJob}=require('../exam-jobs');
+test('provas escritas com nota escolhida pelo avaliador',()=>{const a=validateJob('save',{name:'Teste',questions:'Pergunta 1\nPergunta 2',minutes:30,roles:[]});assert.equal(a.questions.length,2);assert.throws(()=>validateJob('save',{name:'Teste',questions:[],minutes:30}));assert.equal(validateJob('grade',{id:'abcdef123456',status:'approved',grade:'2,5'}).grade,2.5);assert.throws(()=>validateJob('grade',{id:'abcdef123456',status:'approved',grade:11}));});
+test('ações web rejeitam IDs e campos inválidos',()=>{assert.throws(()=>validateJob('assign',{examId:'abcdef123456',userId:'invalid'}));assert.throws(()=>validateJob('config',{logs:'invalid'}));assert.throws(()=>validateJob('delete',{}));});
