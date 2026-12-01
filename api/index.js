@@ -169,6 +169,12 @@ module.exports=async(req,res)=>{
    if(!user)return json(res,401,{error:'Entre com o Discord.'});
    const permission=await authorized(guildId,user);
    if(!permission.edit||permission.scope==='shift')return json(res,403,{error:'Apenas administradores autorizados podem acessar as provas.'});
+   if(req.method==='GET'&&req.query?.resources==='1'){
+    try{
+     const [roles,channels]=await editorDiscordResources(guildId);
+     return json(res,200,{roles:roles.filter(r=>r.id!==guildId&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position,color:r.color})).sort((a,b)=>b.position-a.position),channels:channels.filter(c=>[0,4].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type,parentId:c.parent_id||null,position:c.position})).sort((a,b)=>a.position-b.position)});
+    }catch(e){return editorDiscordError(res,e);}
+   }
    if(req.method==='GET'){
     const [snap,jobs]=await Promise.all([db('nero_exam_snapshots',{query:filter+'&select=snapshot,updated_at'}),db('nero_exam_jobs',{query:filter+'&order=created_at.desc&limit=20&select=id,action,status,error,created_at,finished_at'})]);
     return json(res,200,{snapshot:snap[0]?.snapshot||null,updatedAt:snap[0]?.updated_at||null,jobs});
