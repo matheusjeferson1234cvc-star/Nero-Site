@@ -57,6 +57,17 @@ const missingSchema=e=>/PGRST205|PGRST204|42P01|42703|could not find the table|s
 const supplemental=async(table,query,missing)=>{try{return await db(table,{query})}catch(e){if(!missingSchema(e))throw e;missing.push(table);return []}};
 const discord=async(path,token)=>{const r=await fetch(`https://discord.com/api/v10${path}`,{headers:{Authorization:`Bot ${token||process.env.DISCORD_BOT_TOKEN}`}});if(!r.ok)throw Error(`Discord ${r.status}`);return r.json()};
 // Diagnóstico da integração, sem expor segredos aos usuários.
+// Converte o formato interno do bot para o contrato persistido pelo site.
+const normalizeSyncedBotConfig=(current,incoming)=>{
+ const full=incoming||{},prior=current||{};
+ const requiredHours=full.requiredHours!==undefined?full.requiredHours:
+  full.mandatoryMinutes!==undefined?Number(full.mandatoryMinutes)/60:prior.requiredHours;
+ const presenceChannelId=full.presenceChannelId!==undefined?full.presenceChannelId:
+  full.presenceLogChannelId!==undefined?full.presenceLogChannelId:prior.presenceChannelId;
+ return botSchema.normalize({...prior,...full,
+  ...(requiredHours===undefined?{}:{requiredHours}),
+  ...(presenceChannelId===undefined?{}:{presenceChannelId})});
+};
 const editorDbError=(res,e)=>{
  if(missingSchema(e))return json(res,409,{code:'BOT_CONFIG_SCHEMA_MISSING',error:'O Supabase está sem colunas da configuração do bot. Execute a atualização SQL v5.8 (bot_config e revisões) no projeto certo.'});
  console.error('Configurações do bot / Supabase:',e);
@@ -257,14 +268,14 @@ module.exports=async(req,res)=>{
      if(!pending){
       syncPatch.point_mode=incomingMode;
       if(d.fullConfig){
-       try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig})}
+       try{syncPatch.bot_config=normalizeSyncedBotConfig(current.bot_config,d.fullConfig)}
        catch(e){console.warn('Configuração do bot ignorada:',e.message)}
       }
      }
      await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:syncPatch});
     }else{
      const first={guild_id:gid,name:'',...syncPatch,point_mode:incomingMode};
-     if(d.fullConfig)try{first.bot_config=botSchema.normalize(d.fullConfig)}catch(e){console.warn('Configuração inicial ignorada:',e.message)}
+     if(d.fullConfig)try{first.bot_config=normalizeSyncedBotConfig(null,d.fullConfig)}catch(e){console.warn('Configuração inicial ignorada:',e.message)}
      await db('guild_settings',{method:'POST',body:first});
     }
     return json(res,200,{ok:true});
