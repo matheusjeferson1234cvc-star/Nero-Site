@@ -30,3 +30,11 @@ test('configurações antigas sem campo novo continuam válidas',()=>{
  const value=config();delete value.presenceChannelId;
  assert.equal(schema.normalize(value).presenceChannelId,null);
 });
+
+test('formato interno do bot mantém o canal único de relatórios',()=>{
+ const internal=config();
+ delete internal.presenceChannelId;
+ internal.presenceLogChannelId='987654321098765432';
+ const normalized=schema.normalize(internal);
+ assert.equal(normalized.presenceChannelId,'987654321098765432');
+});
