@@ -24,3 +24,11 @@ test('configuração antiga mantém 2h de padrão sem perder os demais dados',()
 test('não aceita meta zero, negativa, fracionária nem superior a 24 horas',()=>{
  for(const requiredHours of [0,-1,1.5,25,'3',null])assert.throws(()=>schema.normalize({...settings(),requiredHours}),/Horas obrigatórias/);
 });
+
+test('formato interno do bot converte minutos para horas no contrato do site',()=>{
+ const internal=settings();
+ delete internal.requiredHours;
+ internal.mandatoryMinutes=240;
+ const normalized=schema.normalize(internal);
+ assert.equal(normalized.requiredHours,4);
+});
