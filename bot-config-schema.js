@@ -34,11 +34,11 @@ function normalize(input){
  const c={};
  c.pointMode=['team','individual'].includes(input.pointMode)?input.pointMode:(()=>{throw Error('Modo de ponto inválido')})();
  c.timezone=str(input.timezone,60,'Fuso horário');try{new Intl.DateTimeFormat('en',{timeZone:c.timezone})}catch{throw Error('Fuso horário desconhecido')}
- c.requiredHours=num(input.requiredHours===undefined?2:input.requiredHours,1,24,'Horas obrigatórias');
+ c.requiredHours=num(input.requiredHours===undefined?(input.mandatoryMinutes===undefined?2:Number(input.mandatoryMinutes)/60):input.requiredHours,1,24,'Horas obrigatórias');
  c.minMembers=num(input.minMembers,2,4,'Mínimo da equipe');c.maxMembers=num(input.maxMembers,2,4,'Máximo da equipe');
  if(c.maxMembers<c.minMembers)throw Error('O máximo de integrantes não pode ser menor que o mínimo');
  c.inviteMinutes=num(input.inviteMinutes,5,60,'Validade do convite');
- c.serviceRoleId=id(input.serviceRoleId,'Cargo em serviço');c.auditChannelId=id(input.auditChannelId,'Canal de auditoria');c.presenceChannelId=id(input.presenceChannelId,'Canal de logs de presença');
+ c.serviceRoleId=id(input.serviceRoleId,'Cargo em serviço');c.auditChannelId=id(input.auditChannelId,'Canal de auditoria');c.presenceChannelId=id(input.presenceChannelId===undefined?input.presenceLogChannelId:input.presenceChannelId,'Canal de logs de presença');
  c.notifications={pointDm:bool(input.notifications?.pointDm,'Notificações por DM'),receiptImage:false}; // Imagens de comprovante descontinuadas.
  c.shifts={};for(const key of SHIFTS){const s=input.shifts?.[key];if(!s||!time(s.start)||!time(s.end))throw Error(`Horários inválidos: ${key}`);
   c.shifts[key]={start:s.start,end:s.end,roleIds:ids(s.roleIds,5,`Cargos de ${key}`),supervisorRoles:ids(s.supervisorRoles,5,`Responsáveis de ${key}`),logChannelId:id(s.logChannelId,`Logs de ${key}`)};
