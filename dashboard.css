@@ -386,3 +386,15 @@ body:not(.logged-in) .login-logo{animation:login-mark 5s ease-in-out infinite}
 @media(max-width:1040px){.discord-editor-layout{grid-template-columns:minmax(0,1fr)}.discord-preview-panel{position:static}}
 @media(max-width:740px){.config-search{margin-top:16px;padding:4px 12px}.config-search input{height:44px;font-size:13px}.discord-preview-panel{padding:12px}.discord-preview-message{padding:13px 9px}.discord-preview-panel h3{font-size:16px}.login-credits{font-size:10px;padding:12px 8px 16px}}
 @media(prefers-reduced-motion:reduce){body:not(.logged-in) .login-side:after,body:not(.logged-in) .login-logo{animation:none!important}}
+
+
+/* Chavinha deslizante para opções liga/desliga do editor do Nero. */
+.bot-field.bot-toggle{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:58px;padding:12px 14px;border:1px solid #3a354f;border-radius:13px;background:linear-gradient(110deg,#211d30,#171d2a)}
+.bot-field.bot-toggle>span{font-weight:700;color:#f1edf9;line-height:1.4}
+.bot-field.bot-toggle input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 48px;width:48px;height:28px;margin:0;border:1px solid #625b73;border-radius:999px;background:#34313e;cursor:pointer;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease}
+.bot-field.bot-toggle input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#d9d4e2;box-shadow:0 2px 5px #0006;transition:transform .2s ease,background .2s ease}
+.bot-field.bot-toggle input[type=checkbox]:checked{background:linear-gradient(110deg,#a72d45,#f04e66);border-color:#ff7187;box-shadow:0 0 0 3px #e7476220}
+.bot-field.bot-toggle input[type=checkbox]:checked::before{transform:translateX(20px);background:#fff}
+.bot-field.bot-toggle input[type=checkbox]:focus-visible{outline:2px solid #ff8295;outline-offset:3px}
+.bot-field.bot-toggle input[type=checkbox]:disabled{opacity:.48;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.bot-field.bot-toggle input[type=checkbox],.bot-field.bot-toggle input[type=checkbox]::before{transition:none}}
