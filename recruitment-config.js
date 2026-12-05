@@ -1,105 +1,50 @@
 'use strict';
-// Modelos editáveis por servidor. As respostas de múltipla escolha não são expostas à área pública.
+// Banco-base de regras gerais de Roleplay (RP), igual para polícias e organizações.
+// Cada servidor recebe uma cópia independente e pode editar seu próprio banco.
 const choice=(title,options,correct)=>({type:'choice',title,options,correct});
 const written=(title,rubric)=>({type:'written',title,rubric});
-const DEFAULTS={
- policia:[
+const RP_QUESTION_BANK=[
   {
     "type": "choice",
-    "title": "O que significa Código 1 neste servidor?",
+    "title": "O que significa interpretar um personagem no RP?",
     "options": [
-      "Abordagem de rotina",
-      "Oficial abatido",
-      "Perseguição",
-      "Equipe liberada"
+      "Agir como o personagem dentro da narrativa",
+      "Usar informações externas no jogo",
+      "Ignorar a história",
+      "Buscar vencer todas as cenas"
     ],
     "correct": 0
   },
   {
     "type": "choice",
-    "title": "O que significa Código 2 neste servidor?",
+    "title": "O que significa IC?",
     "options": [
-      "Ocorrência encerrada",
-      "Abordagem suspeita",
-      "Área limpa",
-      "Apoio solicitado"
+      "Fora do personagem",
+      "Dentro do personagem",
+      "Mensagem administrativa",
+      "Informação do Discord"
     ],
     "correct": 1
   },
   {
     "type": "choice",
-    "title": "O que significa Código 4 neste servidor?",
+    "title": "O que significa OOC?",
     "options": [
-      "Abordagem suspeita",
-      "Em perseguição",
-      "Situação sob controle / Área limpa",
-      "QRR máximo"
+      "Ação dentro da cena",
+      "Nome do personagem",
+      "Fora do personagem",
+      "Regra de veículo"
     ],
     "correct": 2
-  },
-  {
-    "type": "choice",
-    "title": "O que significa Código 8 neste servidor?",
-    "options": [
-      "Oficial abatido",
-      "Abordagem de rotina",
-      "Ocorrência encerrada",
-      "Apoio solicitado / Reforço em deslocamento"
-    ],
-    "correct": 3
-  },
-  {
-    "type": "choice",
-    "title": "O que significa Código 9 neste servidor?",
-    "options": [
-      "Ocorrência encerrada / Equipe liberada",
-      "Fogo aberto",
-      "Perímetro estabelecido",
-      "Em perseguição"
-    ],
-    "correct": 0
-  },
-  {
-    "type": "choice",
-    "title": "O que significa QAP?",
-    "options": [
-      "Fora de serviço",
-      "Na escuta",
-      "Localização",
-      "Identificação"
-    ],
-    "correct": 1
-  },
-  {
-    "type": "choice",
-    "title": "O que significa QSL?",
-    "options": [
-      "Aguarde",
-      "Não compreendi",
-      "Recebido / Entendido",
-      "Repetir a mensagem"
-    ],
-    "correct": 2
-  },
-  {
-    "type": "choice",
-    "title": "O que significa QTH?",
-    "options": [
-      "Operador",
-      "Aguarde",
-      "Mensagem recebida",
-      "Localização"
-    ],
-    "correct": 3
   },
   {
     "type": "choice",
     "title": "O que é metagaming?",
     "options": [
-      "Usar informação obtida fora do RP para agir dentro dele",
-      "Comunicar pelo rádio",
-      "Respeitar a hierarquia",
-      "Responder à ocorrência"
+      "Usar informação externa ao RP para beneficiar o personagem",
+      "Criar uma história",
+      "Conversar com outro personagem",
+      "Seguir as regras"
     ],
     "correct": 0
   },
@@ -107,10 +52,10 @@ const DEFAULTS={
     "type": "choice",
     "title": "O que é powergaming?",
     "options": [
-      "Encerrar o jogo",
-      "Forçar ações impossíveis ou contrárias às regras do RP",
-      "Participar de patrulha",
-      "Pedir orientação"
+      "Respeitar limites",
+      "Forçar ações impossíveis ou retirar a reação de outro jogador",
+      "Interpretar uma profissão",
+      "Encerrar uma cena"
     ],
     "correct": 1
   },
@@ -118,118 +63,21 @@ const DEFAULTS={
     "type": "choice",
     "title": "O que é RDM?",
     "options": [
-      "Registrar ocorrência",
-      "Falar pelo rádio",
-      "Atacar alguém sem contexto válido de RP",
-      "Pedir reforço"
-    ],
-    "correct": 2
-  },
-  {
-    "type": "choice",
-    "title": "O que é VDM?",
-    "options": [
-      "Registrar uma viatura",
-      "Assumir turno",
-      "Fazer prova",
-      "Usar veículo para atingir jogadores sem contexto válido de RP"
-    ],
-    "correct": 3
-  },
-  {
-    "type": "written",
-    "title": "Qual é a principal função de um policial no RP?",
-    "rubric": "Proteger a experiência de RP, seguir as regras do servidor e agir com responsabilidade."
-  },
-  {
-    "type": "written",
-    "title": "Como realizar uma abordagem respeitando as regras do servidor?",
-    "rubric": "Respeito, comunicação clara, proporcionalidade e regras do servidor."
-  },
-  {
-    "type": "written",
-    "title": "Por que a hierarquia policial é importante?",
-    "rubric": "Organização, responsabilidade e respeito às funções; ordens não podem contrariar regras."
-  },
-  {
-    "type": "written",
-    "title": "O que fazer ao receber uma ordem contrária às regras do servidor?",
-    "rubric": "Não violar regras; esclarecer, comunicar à liderança ou moderação."
-  },
-  {
-    "type": "written",
-    "title": "Qual a importância da comunicação pelo rádio?",
-    "rubric": "Coordenação, comunicação clara e respeito ao contexto de RP."
-  },
-  {
-    "type": "written",
-    "title": "O que fazer se um colega desrespeitar as regras do RP?",
-    "rubric": "Comunicar adequadamente e não encobrir infrações."
-  },
-  {
-    "type": "written",
-    "title": "Explique a diferença entre IC e OOC.",
-    "rubric": "IC são ações e informações dentro do personagem; OOC fora do personagem."
-  },
-  {
-    "type": "written",
-    "title": "Por que você quer fazer parte da corporação?",
-    "rubric": "Resposta pessoal coerente, respeitosa e alinhada ao RP."
-  }
-],
- organizacao:[
-  {
-    "type": "choice",
-    "title": "O que significa RP?",
-    "options": [
-      "Jogar sem regras",
-      "Interpretar um personagem",
-      "Evitar interações",
-      "Vencer todas as cenas"
-    ],
-    "correct": 1
-  },
-  {
-    "type": "choice",
-    "title": "O que é metagaming?",
-    "options": [
-      "Usar informação externa ao RP no personagem",
-      "Participar de cena",
-      "Comunicar pelo rádio",
-      "Sair do servidor"
+      "Atacar sem contexto válido de RP",
+      "Participar de evento",
+      "Fazer uma abordagem permitida",
+      "Registrar uma ocorrência"
     ],
     "correct": 0
   },
   {
     "type": "choice",
-    "title": "O que é powergaming?",
+    "title": "O que é VDM?",
     "options": [
-      "Conversar no jogo",
-      "Cumprir hierarquia",
-      "Forçar ações impossíveis ou contrárias às regras do RP",
-      "Registrar ocorrência"
-    ],
-    "correct": 2
-  },
-  {
-    "type": "choice",
-    "title": "O que significa RDM?",
-    "options": [
-      "Respeitar pessoas",
-      "Iniciar uma conversa",
-      "Voltar ao personagem",
-      "Atacar sem contexto válido de RP"
-    ],
-    "correct": 3
-  },
-  {
-    "type": "choice",
-    "title": "O que significa VDM?",
-    "options": [
-      "Usar veículo contra jogadores sem contexto válido de RP",
-      "Concluir missão",
-      "Entrar em um veículo",
-      "Pedir ajuda"
+      "Usar veículo de forma abusiva para atingir alguém sem contexto válido",
+      "Estacionar corretamente",
+      "Comprar um veículo",
+      "Participar de corrida autorizada"
     ],
     "correct": 0
   },
@@ -237,120 +85,259 @@ const DEFAULTS={
     "type": "choice",
     "title": "O que é combat logging?",
     "options": [
-      "Ficar ausente no chat",
-      "Sair durante uma ação para evitar consequências do RP",
-      "Registrar um log",
-      "Pausar para ajuste técnico"
-    ],
-    "correct": 1
-  },
-  {
-    "type": "choice",
-    "title": "O que significa IC?",
-    "options": [
-      "Informações do Discord",
-      "Mensagem administrativa",
-      "Dentro do personagem",
-      "Fora do personagem"
-    ],
-    "correct": 2
-  },
-  {
-    "type": "choice",
-    "title": "O que significa OOC?",
-    "options": [
-      "Falar no rádio",
-      "Nome do personagem",
-      "Ação em cena",
-      "Fora do personagem"
-    ],
-    "correct": 3
-  },
-  {
-    "type": "choice",
-    "title": "Como agir diante de uma ordem contrária às regras do servidor?",
-    "options": [
-      "Pedir esclarecimento e respeitar as regras",
-      "Cumprir qualquer ordem",
-      "Ignorar a moderação",
-      "Punir quem discordar"
+      "Sair do jogo para evitar consequências de uma situação de RP",
+      "Desconectar após encerrar a sessão",
+      "Trocar de personagem",
+      "Registrar uma ação"
     ],
     "correct": 0
   },
   {
     "type": "choice",
-    "title": "O que é importante em uma organização de RP?",
+    "title": "O que significa valorizar a vida do personagem?",
     "options": [
-      "Apenas ganhar conflitos",
-      "Respeitar colegas, regras e a narrativa",
-      "Ignorar outros participantes",
-      "Não aceitar erros"
+      "Agir com coerência diante dos riscos e regras do servidor",
+      "Ignorar qualquer risco",
+      "Forçar vantagem em toda cena",
+      "Impedir a ação de outros"
     ],
-    "correct": 1
+    "correct": 0
   },
   {
     "type": "choice",
-    "title": "Como agir em um desentendimento entre membros?",
+    "title": "Como agir quando uma cena não termina como você esperava?",
     "options": [
-      "Provocar mais",
-      "Excluir um participante",
-      "Dialogar e recorrer à liderança/moderação quando necessário",
-      "Quebrar regras do RP"
+      "Respeitar o resultado e continuar o RP adequadamente",
+      "Abandonar a cena para evitar consequências",
+      "Usar informação OOC",
+      "Discutir para mudar o resultado"
     ],
-    "correct": 2
+    "correct": 0
   },
   {
     "type": "choice",
-    "title": "O que significa valorizar a própria vida no RP?",
+    "title": "O que fazer ao presenciar uma possível quebra de regra?",
     "options": [
+      "Usar os canais adequados de denúncia e evitar atrapalhar a cena",
+      "Revidar imediatamente",
+      "Divulgar dados pessoais",
+      "Incentivar a infração"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "Por que não se deve misturar IC e OOC?",
+    "options": [
+      "Para separar ações do personagem de conversas fora do jogo",
+      "Para obter vantagens",
+      "Para ignorar as regras",
+      "Para impedir diálogos"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "O que é anti-RP?",
+    "options": [
+      "Uma atitude que prejudica a interpretação e desrespeita as regras",
+      "Uma cena colaborativa",
+      "Uma conversa comum",
+      "Uma missão oficial"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "Como deve ser tratada a interpretação de outro jogador?",
+    "options": [
+      "Com respeito e espaço para participação",
+      "Impedindo qualquer reação",
+      "Forçando sempre o próprio resultado",
+      "Ignorando o contexto"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "O que fazer se não entender uma regra do servidor?",
+    "options": [
+      "Consultar as regras ou pedir orientação à equipe responsável",
+      "Inventar uma interpretação conveniente",
+      "Ignorar a regra",
+      "Seguir boatos"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "O que é uma ação de RP?",
+    "options": [
+      "Uma interação interpretada dentro do contexto do personagem",
+      "Uma conversa privada fora do jogo",
+      "Uma configuração do Discord",
+      "Uma punição automática"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "O que significa seguir o contexto de uma cena?",
+    "options": [
+      "Manter coerência com os acontecimentos e informações do personagem",
+      "Mudar os fatos para obter vantagem",
+      "Usar informações externas",
+      "Ignorar os demais participantes"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "É correto usar informações vistas em transmissão ou conversa externa no RP?",
+    "options": [
+      "Não, isso pode caracterizar metagaming",
+      "Sim, sempre",
+      "Somente para ganhar vantagem",
+      "Sim, se ninguém perceber"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "Como agir diante de uma falha técnica durante uma cena?",
+    "options": [
+      "Comunicar de forma adequada e seguir a orientação da moderação",
+      "Aproveitar a falha para obter vantagem",
+      "Forçar o encerramento da cena",
+      "Punir outros jogadores"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "O que caracteriza uma interpretação coerente?",
+    "options": [
+      "Ações compatíveis com a história, personalidade e situação do personagem",
+      "Fazer qualquer ação para vencer",
       "Ignorar consequências",
-      "Forçar vitórias",
-      "Impedir outras pessoas de interpretar",
-      "Interpretar situações com coerência e respeito às regras"
+      "Mudar de personalidade a cada cena"
     ],
-    "correct": 3
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "Por que você quer entrar na organização de RP?",
-    "rubric": "Motivação coerente e respeito à comunidade."
+    "type": "choice",
+    "title": "O que fazer se outro jogador pedir para pausar uma cena por problema técnico?",
+    "options": [
+      "Avaliar a situação e seguir os procedimentos definidos pelo servidor",
+      "Continuar a qualquer custo",
+      "Usar a pausa para obter vantagem",
+      "Encerrar a conta do jogador"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "Como lidar com um colega que desrespeita as regras?",
-    "rubric": "Resolver com respeito e, se necessário, comunicar a moderação."
+    "type": "choice",
+    "title": "Qual é a finalidade das regras gerais de RP?",
+    "options": [
+      "Manter uma experiência justa, coerente e respeitosa",
+      "Garantir que alguém sempre vença",
+      "Impedir toda interação",
+      "Substituir a interpretação"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "Por que a hierarquia é importante dentro da organização?",
-    "rubric": "Responsabilidades claras e cooperação sem desrespeitar regras."
+    "type": "choice",
+    "title": "O que é fail RP?",
+    "options": [
+      "Uma ação sem coerência com a situação ou que desrespeita regras do servidor",
+      "Uma cena bem interpretada",
+      "Uma conversa fora do jogo",
+      "Uma troca de roupa"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "Como reagiria se uma cena de RP não terminasse como esperava?",
-    "rubric": "Aceitar consequências, manter a interpretação e não discutir OOC."
+    "type": "choice",
+    "title": "Como deve ser usado o chat fora do personagem?",
+    "options": [
+      "Somente conforme as regras e canais definidos pelo servidor",
+      "Para obter informações secretas do RP",
+      "Para interromper qualquer cena",
+      "Para pressionar participantes"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "Explique a diferença entre IC e OOC com suas palavras.",
-    "rubric": "Separar informações e ações dentro e fora do personagem."
+    "type": "choice",
+    "title": "O que fazer ao receber uma informação que seu personagem não presenciou?",
+    "options": [
+      "Não usar essa informação no personagem sem uma forma válida de descobri-la no RP",
+      "Agir imediatamente com base nela",
+      "Compartilhar com todos os personagens",
+      "Usar para evitar consequências"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "Como ajudar um novo integrante a aprender as regras?",
-    "rubric": "Paciência, orientação e respeito."
+    "type": "choice",
+    "title": "O que significa respeitar o tempo e a participação dos outros jogadores?",
+    "options": [
+      "Permitir que todos contribuam para a narrativa sem impor resultados",
+      "Decidir todas as ações sozinho",
+      "Acelerar cenas à força",
+      "Ignorar respostas"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "O que faria se notasse uma quebra de regras no RP?",
-    "rubric": "Não reproduzir a infração e usar os canais corretos de moderação."
+    "type": "choice",
+    "title": "Quando uma ação pode ser considerada forçada?",
+    "options": [
+      "Quando determina o resultado ou reação de outro personagem sem dar espaço adequado",
+      "Quando descreve uma ação própria permitida",
+      "Quando segue o contexto",
+      "Quando respeita as regras"
+    ],
+    "correct": 0
   },
   {
-    "type": "written",
-    "title": "O que significa participar de um RP de qualidade?",
-    "rubric": "Interpretação coerente, colaboração e respeito pelos demais participantes."
+    "type": "choice",
+    "title": "Como agir se discordar de uma decisão da moderação?",
+    "options": [
+      "Usar o canal de recurso previsto e manter o respeito",
+      "Iniciar discussão durante a cena",
+      "Desrespeitar a equipe",
+      "Criar vantagem dentro do RP"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "O que é bunny hop no contexto de regras de RP?",
+    "options": [
+      "Usar saltos repetidos para obter vantagem de movimentação, quando proibido",
+      "Interpretar um animal",
+      "Pular um diálogo",
+      "Trocar de personagem"
+    ],
+    "correct": 0
+  },
+  {
+    "type": "choice",
+    "title": "Qual deve ser a prioridade durante uma interação de RP?",
+    "options": [
+      "Coerência, respeito às regras e diversão compartilhada",
+      "Vencer a qualquer custo",
+      "Impedir a participação alheia",
+      "Usar informações externas"
+    ],
+    "correct": 0
   }
-]
+];
+const DEFAULTS={
+ policia:RP_QUESTION_BANK.map(q=>({...q,options:[...q.options]})),
+ organizacao:RP_QUESTION_BANK.map(q=>({...q,options:[...q.options]}))
 };
 const kinds=Object.keys(DEFAULTS);
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -374,12 +361,11 @@ function normalize(input){
   let url;try{url=new URL(gifUrl)}catch{throw Error('Endereço do GIF inválido')}
   if(url.protocol!=='https:'||url.username||url.password||!url.pathname.toLowerCase().endsWith('.gif'))throw Error('O GIF precisa ser uma URL HTTPS terminada em .gif');
  }
- const animatedEmojiId=String(input.animatedEmojiId||'').trim();
- const animatedEmojiName=String(input.animatedEmojiName||'').trim();
- if(animatedEmojiId&&!/^\d{15,25}$/.test(animatedEmojiId))throw Error('ID do emoji animado inválido');
+ const animatedEmojiId=String(input.animatedEmojiId||'').trim(),animatedEmojiName=String(input.animatedEmojiName||'').trim();
+ if(animatedEmojiId&&!/^\\d{15,25}$/.test(animatedEmojiId))throw Error('ID do emoji animado inválido');
  if(animatedEmojiName&&!/^[a-zA-Z0-9_]{2,32}$/.test(animatedEmojiName))throw Error('Nome do emoji animado inválido');
  if(!!animatedEmojiId!==!!animatedEmojiName)throw Error('Informe nome e ID do emoji animado');
- if(!Array.isArray(input.questions)||input.questions.length<1||input.questions.length>20)throw Error('A prova deve ter de 1 a 20 questões');
+ if(!Array.isArray(input.questions)||input.questions.length<1||input.questions.length>30)throw Error('O banco deve ter de 1 a 30 questões');
  const questions=input.questions.map((q,i)=>{
   if(!q||typeof q!=='object')throw Error('Questão '+(i+1)+' inválida');
   const title=cleanString(q.title,250,'Enunciado da questão '+(i+1));
@@ -394,4 +380,4 @@ function normalize(input){
  });
  return {passPercent,durationMinutes,gifUrl,animatedEmojiId,animatedEmojiName,questions};
 }
-module.exports={DEFAULTS,starting,normalize,kinds};
+module.exports={DEFAULTS,RP_QUESTION_BANK,starting,normalize,kinds};
