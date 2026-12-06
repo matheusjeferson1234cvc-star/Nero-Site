@@ -77,7 +77,7 @@ test('servidor sem bot_config recebe editor inicial sem canais e preserva os dem
 
 test('API salva somente a seção editada na primeira gravação e preserva as demais configurações locais',()=>{
  const api=fs.readFileSync('api/index.js','utf8');
- assert.match(api,/firstConfigParts\[firstSection\]||\{justifications:normalized\.justifications\}/);\n assert.match(api,/'bot-alertas':\{notifications:normalized\.notifications\}/);\n assert.match(api,/'bot-justificativas':\{justifications:normalized\.justifications\}/);\n assert.match(real,/section:state\.tab,config:draft/);
+ assert.match(api,/sectionConfigParts[firstSection]||\{justifications:normalized\.justifications\}/);\n assert.match(api,/'bot-alertas':\{notifications:normalized\.notifications\}/);\n assert.match(api,/'bot-justificativas':\{justifications:normalized\.justifications\}/);\n assert.match(real,/section:state\.tab,config:draft/);
  assert.match(api,/config:botSchema\.mergeStored\(config\.bot_config\)/);
  assert.match(api,/configInitialized:!!config\.bot_config/);
 });
