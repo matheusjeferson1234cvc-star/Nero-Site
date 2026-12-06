@@ -928,17 +928,17 @@ async function chooseServer(id){
  $('rows').replaceChildren(el('p','Carregando dados do servidor selecionado…','hint'));
  $('filters').replaceChildren();$('stats').hidden=true;await load();
 }
-async function refreshServers(){
- const button=$('serverPickerRefresh');button.disabled=true;button.textContent='Consultando servidores...';
+async function refreshServers({silent=true}={}){
  try{
   const result=await api('guilds');
   state.guilds=result.guilds||[];state.managedGuilds=result.managedGuilds||[];
   state.reauthRequired=!!result.reauthRequired;
   const select=$('guild');select.replaceChildren();
   for(const g of state.guilds)select.append(option(g.name||g.guild_id,g.guild_id));
-  renderServerPicker();
- }catch(e){$('serverPickerRows').replaceChildren(el('p',e.message,'error'))}
- finally{button.disabled=false;button.textContent='Atualizar servidores'}
+  if(!$('serverPicker').hidden)renderServerPicker();
+ }catch(e){
+  if(!silent)$('serverPickerRows').replaceChildren(el('p',e.message,'error'));
+ }
 }
 
 const NERO_LANCAMENTO=[
@@ -1500,11 +1500,11 @@ async function start(){
  $('month').onchange=e=>{state.month=e.target.value;state.period='month';render()};
  $('reload').onclick=load;
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
- $('serverPickerRefresh').onclick=refreshServers;
  $('openSidebar').onclick=()=>setSidebarOpen(true);$('mobileMore').onclick=()=>setSidebarOpen(true);
  $('closeSidebar').onclick=()=>setSidebarOpen(false);$('sidebarOverlay').onclick=()=>setSidebarOpen(false);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')setSidebarOpen(false)});
  showServerPicker();
  setInterval(()=>{if(!document.hidden&&state.guild&&window.centralSitePrefs?.read?.().autoRefresh!==false)load().catch(()=>{})},30000);
+ setInterval(()=>{if(!document.hidden&&!$('serverPicker').hidden)refreshServers({silent:true})},60000);
  }catch(e){$('auth').replaceChildren(el('p',e.message,'error'),discordLoginLink());$('syncStatus').textContent='Falha na configuração';$('syncStatus').className='status err'}}
 start();
