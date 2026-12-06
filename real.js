@@ -1283,7 +1283,7 @@ function botConfigPage(){
    'Sua conta está em modo consulta. Para salvar, precisa ser dono deste servidor ou ter um cargo com a permissão oficial Administrador no Discord.';
   note(rows,message,'warning-note');
  }
- if(state.botEditorGuild!==state.guild&&!state.botLoading){state.botEditor=null;state.botDraft=null;fetchBotEditor();note(rows,'Carregando as configurações deste servidor…');return}
+ if(state.botEditorGuild!==state.guild&&!state.botLoading&&!state.botError){state.botEditor=null;state.botDraft=null;fetchBotEditor();note(rows,'Carregando as configurações deste servidor…');return}
  if(!state.botEditor&&!state.botLoading){if(state.botError){note(rows,state.botError,'error');const retry=el('button','Tentar novamente','button');retry.onclick=()=>{state.botError='';fetchBotEditor()};rows.append(retry);return}note(rows,'Carregando configurações…');fetchBotEditor();return}
  if(state.botLoading&&state.botLoadingGuild===state.guild){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
