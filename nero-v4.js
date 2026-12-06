@@ -142,8 +142,9 @@
  }
 
  async function renderMetas(ctx,content){
+  content.querySelector('[data-metas-root]')?.remove();
   const guildId=String(ctx.state.guild||'');
-  const area=node('section','v4-surface');area.append(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
+  const area=node('section','v4-surface');area.dataset.metasRoot='true';area.append(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
   const status=node('div','v4-help','Carregando configurações e entregas…');area.append(status);content.append(area);
   const api=async(method='GET',body)=>{const r=await fetch('/api/metas?guildId='+encodeURIComponent(guildId),{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Falha ao carregar Metas');return d};
   try{
