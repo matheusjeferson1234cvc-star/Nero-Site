@@ -507,7 +507,7 @@ module.exports=async(req,res)=>{
    if(action==='settings'){
     const c=d.config||{},participantRoles=c.participantRoles,reviewerRoles=c.reviewerRoles;
     if(!Array.isArray(participantRoles)||!participantRoles.length||participantRoles.length>30||!participantRoles.every(x=>/^[0-9]{15,25}$/.test(String(x)))||!Array.isArray(reviewerRoles)||reviewerRoles.length>30||!reviewerRoles.every(x=>/^[0-9]{15,25}$/.test(String(x))))return json(res,400,{error:'Selecione cargos válidos'});
-    if(!/^[0-9]{15,25}$/.test(String(c.autoLogChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||'')))return json(res,400,{error:'Selecione os canais de autolog, resultado e análise'});
+    if(!/^[0-9]{15,25}$/.test(String(c.autoLogChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||''))||new Set([c.autoLogChannelId,c.resultChannelId,c.reviewChannelId]).size!==3)return json(res,400,{error:'Selecione três canais diferentes: autolog, resultado e análise'});
     if(c.bannerUrl&&(!/^https:\/\//i.test(c.bannerUrl)||String(c.bannerUrl).length>600))return json(res,400,{error:'Banner HTTPS inválido'});
     const [guildRoles,guildChannels]=await Promise.all([discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')]);
     const validRoles=new Set(guildRoles.filter(r=>r.id!==gid&&!r.managed).map(r=>r.id)),validChannels=new Set(guildChannels.filter(ch=>[0,5].includes(ch.type)).map(ch=>ch.id));
