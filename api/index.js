@@ -865,11 +865,16 @@ module.exports=async(req,res)=>{
    let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
    try{botSchema.assertResources(normalized,roles,channels,gid)}catch(e){return json(res,400,{error:e.message})}
-   const patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}&bot_config_revision=eq.${payload.revision}`,body:{bot_config:normalized,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}});
-   if(!patch.length)return json(res,409,{error:'Configuração desatualizada. Atualize a página e tente novamente.'});
-   return json(res,200,{ok:true,revision:payload.revision+1,applied:false,message:'Salvo. O bot aplicará após a próxima sincronização.'});
-  }
-  if(path==='roles'&&req.method==='GET'){
+   let patch;
+    try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}&bot_config_revision=eq.${payload.revision}`,body:{bot_config:normalized,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
+    catch(e){return editorDbError(res,e)}
+    if(!patch.length)return json(res,409,{code:'BOT_CONFIG_REVISION_CONFLICT',error:'Este servidor mudou enquanto você editava. Recarregue as configurações deste servidor e tente novamente.'});
+    const saved=patch[0];
+    if(String(saved.guild_id)!==String(gid)||Number(saved.bot_config_revision)!==payload.revision+1)
+     return json(res,502,{code:'BOT_CONFIG_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação para o servidor selecionado. Nada foi marcado como salvo.'});
+    return json(res,200,{ok:true,guildId:gid,revision:payload.revision+1,applied:false,message:'Configurações gravadas para este servidor. O bot aplicará após a próxima sincronização.'});
+   }
+   if(path==='roles'&&req.method==='GET'){
    if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do Discord pode escolher cargos'});
    const roles=await discord(`/guilds/${gid}/roles`);
    return json(res,200,{roles:roles.filter(r=>r.id!==gid&&!r.managed).sort((a,b)=>b.position-a.position).map(r=>({id:r.id,name:r.name}))});
