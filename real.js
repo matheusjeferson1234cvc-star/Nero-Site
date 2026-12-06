@@ -100,7 +100,7 @@ function monthly(){const rows=$('rows'),filters=$('filters'),month=state.month||
  if(!roster.length)note(rows,'Nenhum membro deste turno possui cargo configurado atualmente.');
  rows.append(el('p','O histórico utiliza os cartões registrados pelo bot. Cartões em andamento não são contabilizados como finalizados.','muted-small'));
 }
-function justificationHistory(){const rows=$('rows'),all=state.data?.justifications||[],map=members();rows.append(el('h3','Justificativas registradas','section-title'));
+function justificationHistory(){const rows=$('rows'),all=state.data?.justifications||[],map=members();if(state.canEdit){const configure=el('button','⚙️ Configurar painel de justificativas pelo site','button');configure.type='button';configure.onclick=()=>openTab('bot-justificativas');rows.append(configure)}rows.append(el('h3','Justificativas registradas','section-title'));
  for(const j of all.slice(0,250)){rows.append(person(map.get(j.user_id)||{user_id:j.user_id},`${formatDateBR(j.day)} · ${j.shift} · ${j.reason}`,j.status==='approved'?'Aprovada':j.status==='rejected'?'Recusada':'Em análise',j.status==='approved'?'good':j.status==='rejected'?'bad':''))}
  if(!all.length)note(rows,'Nenhuma justificativa registrada.');else rows.append(el('p','Aprovada: falta abonada e fora das advertências. Pendente: bloqueia advertências durante a análise. Recusada: falta não abonada.','hint'));
 }
@@ -1289,7 +1289,7 @@ function botConfigPage(){
  if(state.botLoading&&state.botLoadingGuild===state.guild){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
  if(!config){note(rows,'As configurações deste servidor ainda não estão disponíveis. Confira se o Nero Bot está ativo e tente novamente.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
- const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));
+ const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: ao salvar Justificativas, os demais ajustes do bot serão preservados.','hint'));
  rows.append(intro);
  const grid=el('div',undefined,'bot-config-form');rows.append(grid);
  let livePreview=()=>{};
@@ -1356,7 +1356,7 @@ function botConfigPage(){
   const channels=section('📥 Canais de justificativas','Escolha onde os pedidos serão analisados e onde as decisões ficarão registradas.');
   const channelFields=el('div',undefined,'bot-two-cols');channels.append(channelFields);
   drop(channelFields,'Canal de análise',channelOptions,config.justifications.reviewChannelId,v=>config.justifications.reviewChannelId=v||null);
-  drop(channelFields,'Canal de logs / histórico',channelOptions,config.justifications.logChannelId,v=>config.justifications.logChannelId=v||null);
+  drop(channelFields,'Canal de logs de aprovação e reprovação',channelOptions,config.justifications.logChannelId,v=>config.justifications.logChannelId=v||null);
   config.justifications.panelVisual??={title:'Justificativa de ausência',description:'Solicite a análise de uma ausência pela Central de Horas.',customGif:null};
   const jp=config.justifications.panelVisual;
   const visual=section('🎨 Aparência do painel','Personalize o título, a descrição e o GIF exibidos no painel do Discord.');
