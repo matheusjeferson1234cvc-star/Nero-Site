@@ -71,7 +71,7 @@ function presence(){const filters=$('filters'),rows=$('rows'),date=state.presenc
  lines.push({m,status,minutes:saved?.minutes??minutes,streak:consecutive(m.user_id,shift,date)});
  }
  const headline=el('div',undefined,'field-row');headline.append(el('div',`Turno ${shift} • ${date}`,'group-title'),el('div',`Cumpriram: ${summary.cumpriu||0} · Trabalhando: ${summary.agora||0} · Faltas confirmadas: ${summary.falta||0}`,'muted-small'));rows.append(headline);
- if(!list.length){note(rows,'Nenhum membro com o cargo deste turno está sincronizado.');return}
+ if(!list.length){note(rows,'Nenhum membro possui o cargo deste turno.');return}
  const statusText={cumpriu:'Meta cumprida',agora:'Em serviço',falta:'Falta',incompleta:`Abaixo de ${requiredHours()} horas`,pendente:'Justificativa em análise',justificada:'Justificada',folga:'Folga',aguardando:'Turno em andamento','sem dados':'Sem registro confirmado'};
  for(const item of lines.sort((a,b)=>({falta:0,incompleta:1,pendente:2,cumpriu:4}[a.status]??3)-({falta:0,incompleta:1,pendente:2,cumpriu:4}[b.status]??3))){
  const tone=item.status==='falta'?'bad':['cumpriu','justificada','folga'].includes(item.status)?'good':'';
@@ -109,7 +109,7 @@ function warnings(){const rows=$('rows'),all=state.data?.warnings||[],map=member
  if(!all.length)note(rows,'Nenhuma advertência sincronizada. As advertências só são automáticas após ativação nas configurações do bot.');
 }
 function timeOff(){const filters=$('filters'),rows=$('rows'),off=state.data?.settings?.time_off||{weekly:{all:[0]},dates:[]},shift=state.offShift||'all';
- filters.append(el('p','As folgas evitam contagem de falta e advertência. Podem ser gerais ou específicas para um turno. O bot recebe a configuração na próxima sincronização.','hint'));
+ filters.append(el('p','As folgas evitam contagem de faltas e advertências. Podem ser gerais ou específicas para um turno.','hint'));
  filters.append(select('Aplicar folga em',[['Todos os turnos','all'],['Manhã','manha'],['Tarde','tarde'],['Noite','noite'],['Madrugada','madrugada']],shift,v=>{state.offShift=v;render()}));
  const weekdaysTitle=el('h3','Folgas fixas na semana','section-title');rows.append(weekdaysTitle);
  const checks=el('div',undefined,'weekdays'),days=new Set(off.weekly?.[shift]||[]);
@@ -148,7 +148,7 @@ const tabInfo={
  ativos:['Em serviço','Cartões atualmente em andamento'],
  cancelados:['Cancelamentos','Auditoria dos cartões cancelados'],
  justificativas:['Justificativas','Solicitações enviadas pelo Discord e decisões'],
- advertencias:['Advertências','Registros e níveis sincronizados com o bot'],
+ advertencias:['Advertências','Histórico de advertências do servidor'],
  folgas:['Folgas','Folgas semanais e datas específicas'],
  relatorios:['Relatórios','Histórico com pesquisa e filtros'],
  membros:['Membros','Somente usuários com cargo de turno'],
@@ -195,7 +195,7 @@ const moduleDefs={
  registro:{title:'Registro de membros',intro:'Módulo reservado para registros e aprovações no Discord.',icon:'ico-file',comingSoon:true,items:[]},
  recrutamento:{title:'Recrutamento',intro:'Provas, inscrições, correções e Discord em abas, com visual próprio para cada servidor.',icon:'ico-users',items:[]},
  gestao:{title:'Gestão de cargos',intro:'Módulo reservado para promoções, rebaixamentos e gestão de advertências. O histórico atual segue disponível em Administração.',icon:'ico-shield',comingSoon:true,items:[]},
- jornada:{title:'Central de Horas · Tradicional',intro:'Bate-ponto existente por equipe e turno, com horas normais, extras e cartões sincronizados. As regras e os dados atuais foram preservados.',icon:'ico-clock',items:[
+ jornada:{title:'Central de Horas · Tradicional',intro:'Bate-ponto por equipe e turno, com horas normais, extras e cartões registrados. As regras e os dados atuais foram preservados.',icon:'ico-clock',items:[
   ['presenca','Controle de presença','Acompanhe a meta diária, os turnos e as ausências confirmadas.','ico-check'],
   ['turno','Escalas e turnos','Membros do turno e horas extras realizadas.','ico-clock'],
   ['ativos','Em serviço','Veja os cartões que estão em andamento.','ico-activity'],
@@ -887,7 +887,7 @@ function serverCard(g,linked){
   install.href='/api/invite?guildId='+encodeURIComponent(g.guild_id);
   card.append(install);
  }else{
-  card.append(el('span','Acesso ou sincronização pendente','server-select-pending'));
+  card.append(el('span','Bot ainda não vinculado','server-select-pending'));
  }
  return card;
 }
@@ -1252,11 +1252,11 @@ function moduleReportPage(){
   return;
  }
  if(cache.error){note(root,cache.error,'error');return}
- if(!cache.snapshot){note(root,'Nenhum relatório recebido. Atualize o Nero na Discloud com o pacote de sincronização V4.3 e aguarde o próximo ciclo.','warning-note');return;}
+ if(!cache.snapshot){note(root,'Ainda não há dados deste módulo.','warning-note');return;}
  const date=v=>v?new Date(v).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Não informada';
  const names=new Map((state.data?.members||[]).map(x=>[String(x.user_id),x.display_name||x.username||x.user_id]));
  const label=id=>names.get(String(id))||String(id);
- const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p','Última sincronização: '+date(cache.updatedAt)+' · Até 100 registros recentes por módulo. Gerencie pelo Discord.','hint'),wrap);
+ const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p','Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
  const list=tab==='bot-reunioes'?snapshot.meetings:tab==='bot-cursos'?snapshot.courses:snapshot.tickets;
  const statuses={scheduled:'Agendada',started:'Em andamento',closed:'Encerrada',inscrito:'Inscrito',aprovado:'Aprovado',reprovado:'Reprovado'};
  if(!list?.length){note(wrap,'Nenhum registro neste módulo.');return}
@@ -1283,11 +1283,11 @@ function botConfigPage(){
    'Sua conta está em modo consulta. Para salvar, precisa ser dono deste servidor ou ter um cargo com a permissão oficial Administrador no Discord.';
   note(rows,message,'warning-note');
  }
- if(!state.botEditor&&!state.botLoading){if(state.botError){note(rows,state.botError,'error');const retry=el('button','Tentar novamente','button');retry.onclick=()=>{state.botError='';fetchBotEditor()};rows.append(retry);return}note(rows,'Carregando configurações e cargos do Discord…');fetchBotEditor();return}
- if(state.botLoading){note(rows,'Consultando configurações do Discord…');return}
+ if(!state.botEditor&&!state.botLoading){if(state.botError){note(rows,state.botError,'error');const retry=el('button','Tentar novamente','button');retry.onclick=()=>{state.botError='';fetchBotEditor()};rows.append(retry);return}note(rows,'Carregando configurações…');fetchBotEditor();return}
+ if(state.botLoading){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
- if(!config){note(rows,'O bot ainda não enviou suas configurações ao site. Atualize o bot na Discloud, confira CENTRAL_API_URL e BOT_SYNC_SECRET e aguarde a sincronização.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
- const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As mudanças são salvas no site e o bot as recebe na próxima sincronização (aproximadamente 1 minuto). O dono do servidor ou quem tem a permissão Administrador do Discord pode salvar.'));
+ if(!config){note(rows,'As configurações deste servidor ainda não estão disponíveis. Confira se o Nero Bot está ativo e tente novamente.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
+ const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));
  const sync=el('span',editor.revision>editor.appliedRevision?'Aguardando confirmação do bot':editor.revision>0?'Configuração recebida pelo bot':'Configuração atual do bot','bot-sync-pill');intro.append(sync);rows.append(intro);
  const grid=el('div',undefined,'bot-config-form');rows.append(grid);
  let livePreview=()=>{};
@@ -1402,7 +1402,7 @@ function botConfigPage(){
  save.type='button';save.onclick=async()=>{save.disabled=true;status.textContent='Validando e salvando…';try{
   const result=await api(botUrl(),{method:'POST',body:JSON.stringify({revision:state.botEditor.revision,config:state.botDraft})});
   state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(state.botDraft));state.botDirty=false;state.botError='';
-  status.textContent='Salvo! Aguardando o bot aplicar na próxima sincronização.';sync.textContent='Aguardando confirmação do bot';await load();
+  status.textContent='Configurações salvas.';sync.textContent='Aguardando confirmação do bot';await load();
  }catch(e){status.textContent=e.message;state.botError=e.message}finally{save.disabled=false}};
  reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
  action.append(save,reload);grid.append(action,status);
