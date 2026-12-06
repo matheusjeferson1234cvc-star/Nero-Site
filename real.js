@@ -129,6 +129,8 @@ const tabInfo={
  inicio:['Nero Bot · Visão geral','Selecione um dos sistemas disponíveis'],
  sistemas:['Central de Sistemas','Escolha qual sistema deseja utilizar'],
  bateponto:['Bate-ponto','Cartões, equipes, justificativas, relatórios, logs e configurações reunidos'],
+ metas:['Metas diárias','Configurações, comprovantes, análises e fechamento diário'],
+ boletins:['Central de Boletins','Canais de publicação e cargos autorizados para cada formulário'],
  'horas-normais':['Horas normais','Novo sistema independente em preparação'],
  registro:['Registro de membros','Novo módulo em preparação'],
  recrutamento:['Recrutamento','Inscrições, provas, correção e publicação em abas'],
@@ -1127,7 +1129,7 @@ function renderNav(){
  }
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(pointPages.has(state.tab)?'bateponto':'sistemas');
+ const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(['metas','boletins'].includes(state.tab)?state.tab:(pointPages.has(state.tab)?'bateponto':'sistemas'));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
