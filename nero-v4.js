@@ -161,11 +161,11 @@
    const reviewers=node('select','');reviewers.multiple=true;reviewers.size=5;
    for(const role of data.roles||[]){const o=node('option','',role.name);o.value=role.id;o.selected=(cfg.reviewerRoles||[]).includes(role.id);reviewers.append(o);}
    const channel=(current)=>{const s=node('select','');for(const ch of data.channels||[]){const o=node('option','', '#'+ch.name);o.value=ch.id;o.selected=String(current||'')===String(ch.id);s.append(o);}return s};
-   const resultChannel=channel(cfg.resultChannelId),reviewChannel=channel(cfg.reviewChannelId);
+   const autoLogChannel=channel(cfg.autoLogChannelId),resultChannel=channel(cfg.resultChannelId),reviewChannel=channel(cfg.reviewChannelId);
    const banner=node('input','');banner.type='url';banner.placeholder='https://...';banner.value=cfg.bannerUrl||'';
-   form.append(field('Cargos que participam',roles),field('Cargos que analisam os comprovantes',reviewers),field('Canal do relatório diário',resultChannel),field('Canal de análise',reviewChannel),field('Banner do painel (URL HTTPS)',banner));
+   form.append(field('Cargos que participam',roles),field('Cargos que analisam os comprovantes',reviewers),field('Canal do autolog (quem enviou / não enviou)',autoLogChannel),field('Canal do resultado (meta cumprida / não cumprida)',resultChannel),field('Canal de análise dos comprovantes',reviewChannel),field('Banner do painel (URL HTTPS)',banner));
    const save=node('button','button','Salvar configurações');save.type='submit';form.append(save);
-   form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await api('POST',{action:'settings',config:{participantRoles:[...roles.selectedOptions].map(o=>o.value),reviewerRoles:[...reviewers.selectedOptions].map(o=>o.value),resultChannelId:resultChannel.value,reviewChannelId:reviewChannel.value,bannerUrl:banner.value.trim()}});status.textContent='Configurações salvas e sincronizadas com o Discord.';status.className='v4-help';}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
+   form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await api('POST',{action:'settings',config:{participantRoles:[...roles.selectedOptions].map(o=>o.value),reviewerRoles:[...reviewers.selectedOptions].map(o=>o.value),autoLogChannelId:autoLogChannel.value,resultChannelId:resultChannel.value,reviewChannelId:reviewChannel.value,bannerUrl:banner.value.trim()}});status.textContent='Configurações salvas e sincronizadas com o Discord.';status.className='v4-help';}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
    area.append(form);
    const list=node('section','v4-surface');list.style.marginTop='18px';list.append(head('Entregas e análises','Comprovantes enviados pelos membros.'));
    if(!submissions.length)list.append(node('div','v4-empty','Nenhuma meta registrada neste servidor.'));
