@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- const emojis={"inicio":"🏠","sistemas":"🧩","bateponto":"⏱️","ativos":"🟢","presenca":"✅","recrutamento":"📋","provas":"📝","bot-reunioes":"📅","bot-atendimento":"🎫","justificativas":"📝","bot-boasvindas":"👋","ranking":"🏆","relatorios":"📊","administracao":"🛡️","configuracoes":"⚙️","servidores":"🔄","atualizacoes":"📢","comunicados":"💬"};
+ const emojis={"inicio":"🏠","sistemas":"🧩","bateponto":"⏱️","metas":"🎯","ativos":"🟢","presenca":"✅","recrutamento":"📋","provas":"📝","bot-reunioes":"📅","bot-atendimento":"🎫","justificativas":"📝","bot-boasvindas":"👋","ranking":"🏆","relatorios":"📊","administracao":"🛡️","configuracoes":"⚙️","servidores":"🔄","atualizacoes":"📢","comunicados":"💬"};
  const node=(tag,cls,content)=>{
    const x=document.createElement(tag);
    if(cls)x.className=cls;
@@ -140,6 +140,54 @@
    rule.append(svg('clock'),node('span','', 'Meta obrigatória atual: '+requiredHours()+'h para todos os turnos. Alterações podem ser feitas nas configurações do bate-ponto.'));
    details.append(rule);dash.append(details);root.append(dash);return true;
  }
+
+ async function renderMetas(ctx,content){
+  const guildId=String(ctx.state.guild||'');
+  const area=node('section','v4-surface');area.append(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
+  const status=node('div','v4-help','Carregando configurações e entregas…');area.append(status);content.append(area);
+  const api=async(method='GET',body)=>{const r=await fetch('/api/metas?guildId='+encodeURIComponent(guildId),{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Falha ao carregar Metas');return d};
+  try{
+   const data=await api(),cfg=data.config||{},submissions=data.submissions||[];
+   area.replaceChildren(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
+   const metrics=node('div','v4-metrics');
+   const count=(s)=>submissions.filter(x=>x.status===s).length;
+   metrics.append(metric('Entregas',submissions.length,'Registros recebidos','file'),metric('Pendentes',count('pending'),'Aguardando análise','alert'),metric('Aprovadas',count('approved'),'Metas cumpridas','check'),metric('Reprovadas',count('rejected'),'Com motivo registrado','shield'));
+   area.append(metrics);
+   const form=node('form','v4-surface');form.style.marginTop='18px';form.append(head('Configurações','As alterações são compartilhadas com o painel do Discord.'));
+   const field=(label,element)=>{const wrap=node('label','v4-field');wrap.append(node('span','',label),element);return wrap};
+   const roles=node('select','');roles.multiple=true;roles.size=5;
+   for(const role of data.roles||[]){const o=node('option','',role.name);o.value=role.id;o.selected=(cfg.participantRoles||[]).includes(role.id);roles.append(o);}
+   const reviewers=node('select','');reviewers.multiple=true;reviewers.size=5;
+   for(const role of data.roles||[]){const o=node('option','',role.name);o.value=role.id;o.selected=(cfg.reviewerRoles||[]).includes(role.id);reviewers.append(o);}
+   const channel=(current)=>{const s=node('select','');for(const ch of data.channels||[]){const o=node('option','', '#'+ch.name);o.value=ch.id;o.selected=String(current||'')===String(ch.id);s.append(o);}return s};
+   const resultChannel=channel(cfg.resultChannelId),reviewChannel=channel(cfg.reviewChannelId);
+   const banner=node('input','');banner.type='url';banner.placeholder='https://...';banner.value=cfg.bannerUrl||'';
+   form.append(field('Cargos que participam',roles),field('Cargos que analisam os comprovantes',reviewers),field('Canal do relatório diário',resultChannel),field('Canal de análise',reviewChannel),field('Banner do painel (URL HTTPS)',banner));
+   const save=node('button','button','Salvar configurações');save.type='submit';form.append(save);
+   form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await api('POST',{action:'settings',config:{participantRoles:[...roles.selectedOptions].map(o=>o.value),reviewerRoles:[...reviewers.selectedOptions].map(o=>o.value),resultChannelId:resultChannel.value,reviewChannelId:reviewChannel.value,bannerUrl:banner.value.trim()}});status.textContent='Configurações salvas e sincronizadas com o Discord.';status.className='v4-help';}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
+   area.append(form);
+   const list=node('section','v4-surface');list.style.marginTop='18px';list.append(head('Entregas e análises','Comprovantes enviados pelos membros.'));
+   if(!submissions.length)list.append(node('div','v4-empty','Nenhuma meta registrada neste servidor.'));
+   for(const item of submissions){
+    const card=node('article','v4-live-item');card.style.alignItems='flex-start';card.style.padding='14px 0';
+    const details=node('div','v4-live-main');
+    details.append(node('strong','',item.display_name+' · ID RP '+item.rp_id),node('small','', '<@'+item.user_id+'> · '+item.day+' · '+item.status));
+    details.append(node('p','',item.description));
+    const img=document.createElement('img');img.src=item.evidence_url;img.alt='Comprovante da meta';img.loading='lazy';img.style.maxWidth='220px';img.style.maxHeight='160px';img.style.objectFit='contain';img.style.borderRadius='10px';details.append(img);
+    if(item.status==='rejected'&&item.rejection_reason)details.append(node('small','', 'Motivo: '+item.rejection_reason));
+    card.append(details);
+    if(item.status==='pending'){
+     const actions=node('div','v4-nav-line');
+     const approve=node('button','button','Aprovar');approve.type='button';approve.onclick=async()=>{approve.disabled=true;try{await api('POST',{action:'decision',submissionId:item.id,status:'approved'});await renderMetas(ctx,content);}catch(err){status.textContent=err.message;approve.disabled=false;}};
+     const reject=node('button','button ghost','Reprovar');reject.type='button';reject.onclick=async()=>{const reason=prompt('Informe o motivo da reprovação:');if(!reason||reason.trim().length<3)return;reject.disabled=true;try{await api('POST',{action:'decision',submissionId:item.id,status:'rejected',reason:reason.trim()});await renderMetas(ctx,content);}catch(err){status.textContent=err.message;reject.disabled=false;}};
+     actions.append(approve,reject);card.append(actions);
+    }
+    list.append(card);
+   }
+   content.append(list);
+  }catch(e){status.textContent=e.message;status.className='v4-help';}
+ }
+
  function renderHub(key,ctx){
    const root=$('rows');if(!root)return false;
    const d=ctx.state.data||{};
@@ -237,11 +285,16 @@
          ['mensal','Histórico','Cartões validados por mês.','calendar']
         ]]
        ]
+     },
+     metas:{
+       kicker:'NERO V4 • SISTEMA DIÁRIO',title:'Metas diárias',desc:'Receba comprovantes, revise entregas e acompanhe o fechamento automático às 00:00.',icon:'check',
+       groups:[['Operação diária','Configurações compartilhadas com o Discord.',[['metas','Painel de Metas','Cargos, canais, banner, entregas e análises.','check','SISTEMA ATIVO',true]]]]
      }
    };
    const def=topics[key];if(!def)return false;
    const content=node('div','v4-module');
    content.append(intro(def.kicker,def.title,def.desc,def.icon));
+   if(key==='metas'){renderMetas(ctx,content);root.append(content);return true;}
    if(key==='bateponto'){
      const bar=node('div','v4-nav-line');
      bar.append(mini(ctx,'Trocar servidor','servidores'),mini(ctx,'Meu painel de configurações','bot-geral'));
