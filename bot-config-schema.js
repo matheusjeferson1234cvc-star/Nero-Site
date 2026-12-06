@@ -71,4 +71,26 @@ function assertResources(config,roles,channels,guildId){
  if(roleIds.some(id=>!availableRoles.has(id)))throw Error('Há um cargo inválido, gerenciado ou de outro servidor');
  if(channelIds.some(id=>!availableChannels.has(id)))throw Error('Há um canal inválido ou de outro servidor');
 }
-module.exports={normalize,assertResources,SHIFTS,normalizeWelcome};
+function defaults(){
+ return normalize({
+  pointMode:'team',timezone:'America/Sao_Paulo',requiredHours:2,minMembers:2,maxMembers:4,inviteMinutes:15,
+  serviceRoleId:null,auditChannelId:null,presenceChannelId:null,notifications:{pointDm:true},
+  shifts:Object.fromEntries(SHIFTS.map(key=>[key,{start:'00:00',end:'00:00',roleIds:[],supervisorRoles:[],logChannelId:null}])),
+  justifications:{reviewChannelId:null,logChannelId:null,panelVisual:{title:'Justificativa de ausência',description:'Solicite a análise de uma ausência pela Central de Horas.',customGif:null}},
+  panel:{title:'Central de Horas',description:'Inicie ou encerre seu registro de serviço pelo painel.',customGif:null},
+  welcome:{}
+ });
+}
+function mergeStored(raw){
+ const base=defaults(),source=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+ const merged={
+  ...base,...source,
+  notifications:{...base.notifications,...(source.notifications||{})},
+  shifts:Object.fromEntries(SHIFTS.map(key=>[key,{...base.shifts[key],...(source.shifts?.[key]||{})}])),
+  justifications:{...base.justifications,...(source.justifications||{}),panelVisual:{...base.justifications.panelVisual,...(source.justifications?.panelVisual||{})}},
+  panel:{...base.panel,...(source.panel||{})},
+  welcome:{...base.welcome,...(source.welcome||{}),join:{...base.welcome.join,...(source.welcome?.join||{})},leave:{...base.welcome.leave,...(source.welcome?.leave||{})}}
+ };
+ return normalize(merged);
+}
+module.exports={normalize,assertResources,SHIFTS,normalizeWelcome,defaults,mergeStored};
