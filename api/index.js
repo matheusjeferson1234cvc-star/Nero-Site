@@ -879,7 +879,8 @@ module.exports=async(req,res)=>{
     };
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.
-    const sectionPatch=sectionConfigParts[firstSection]||{justifications:normalized.justifications};\n    const configToSave={...(config.bot_config||{}),...sectionPatch};
+    const sectionPatch=sectionConfigParts[firstSection]||{justifications:normalized.justifications};
+    const configToSave={...(config.bot_config||{}),...sectionPatch};
     try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}${revisionFilter}`,body:{bot_config:configToSave,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
     catch(e){return editorDbError(res,e)}
     if(!patch.length)return json(res,409,{code:'BOT_CONFIG_REVISION_CONFLICT',error:'Este servidor mudou enquanto você editava. Recarregue as configurações deste servidor e tente novamente.'});
