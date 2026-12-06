@@ -1,0 +1,33 @@
+/* NERO — correção integral do tema claro. Carregado depois das demais camadas visuais. */
+:root[data-manager-theme="light"]{color-scheme:light;--bg:#f5f6f8;--panel:#fff;--panel2:#fff;--panel3:#f0f2f5;--border:#e3e6eb;--border-strong:#cbd2dc;--ink:#20242b;--muted:#626d7b;--muted2:#7a8491;--accent:#d92d45;--purple:#d92d45;--green:#16845f;--red:#c9364b;--amber:#98651d}
+html[data-manager-theme="light"] body,html[data-manager-theme="light"] body.logged-in,html[data-manager-theme="light"] .main-column{background:#f5f6f8!important;color:#20242b!important}
+html[data-manager-theme="light"] body .main-column:before{display:none!important;background:none!important}
+html[data-manager-theme="light"] :is(.top,.sidebar,.sidebar-brand,.sidebar-footer,.mobile-bottom){background:#fff!important;border-color:#e3e6eb!important;box-shadow:none!important;color:#20242b!important}
+html[data-manager-theme="light"] :is(.sidebar-server,.sidebar-support,.sidebar-add-bot,.manager-guild,.manager-theme,.manager-account,.user-badge){background:#f7f8fa!important;border-color:#e0e4ea!important;color:#394454!important}
+html[data-manager-theme="light"] :is(.sidebar .v4-nav button,.mobile-bottom button){color:#4b5665!important}
+html[data-manager-theme="light"] .sidebar .v4-nav button.active,html[data-manager-theme="light"] .mobile-bottom button.active{background:#fff0f2!important;border:1px solid #f4cbd1!important;color:#bd263c!important;box-shadow:none!important}
+html[data-manager-theme="light"] :is(.sidebar .v4-nav button.active .ico,.mobile-bottom button.active .ico){color:#c52d44!important}
+html[data-manager-theme="light"] :is(.brand-wordmark strong,.top .brand strong,.workspace-header h1,.workspace-header h2,.workspace-header h3,.v4-section-title h3,.v4-tool-content strong,.v4-metric-value,.v4-live-main strong,.manager-card-stat strong,.manager-dashboard-details summary,.content-panel h1,.content-panel h2,.content-panel h3,.content-panel h4,.content-panel legend,.content-panel th,.list-row strong){color:#20242b!important}
+html[data-manager-theme="light"] :is(.brand-wordmark small,.top .brand small,.sidebar .nav-group,.workspace-header p,.v4-section-title p,.v4-metric-label,.v4-metric-note,.v4-tool-content small,.v4-live-main small,.v4-module-intro p,.breadcrumbs,.foot,.manager-card-link,.manager-card-stat small,.content-panel .hint,.content-panel .muted,.content-panel .muted-small,.list-row small){color:#657080!important}
+html[data-manager-theme="light"] :is(.panel,.content-panel,.config-category,.bot-section,.bot-access-panel,.recruit-editor,.nero-updates-panel,.stat,.snapshot-card,.overview-tile,.home-module,.feature-card,.point-tool-section,.v4-surface,.v4-tool,.v4-metric,.v4-live-item,.list-row,.site-settings-panel,.site-dialog,.quick-nav-dialog,.server-picker,.server-select-card,.server-picker-group,.manager-dashboard-details){background:#fff!important;border-color:#e2e6ec!important;color:#252b34!important;box-shadow:0 2px 9px #2634490b!important}
+html[data-manager-theme="light"] :is(.home-hero,.module-hero,.v4-hero,.v4-module-intro,.point-tool-heading,.point-workspace-bar,.point-mini-stat,.config-search,.point-search-panel,.v4-shortcut,.v4-empty,.bot-check,.bot-config-banner,.overview-banner){background:#fff!important;border-color:#e2e6ec!important;color:#252b34!important;box-shadow:none!important}
+html[data-manager-theme="light"] :is(.home-hero h2,.module-hero h2,.v4-hero h2,.v4-module-intro h2,.home-hero p,.module-hero p,.v4-hero p,.v4-empty,.v4-shortcut span,.filters label,.bot-field>span,.bot-section h3,.bot-section p,.config-category h3,.config-category p,.bot-access-copy strong,.bot-access-copy p){color:#3d4856!important}
+html[data-manager-theme="light"] :is(.v4-tool:hover,.v4-tool-primary,.home-module:hover,.feature-card:hover,.v4-shortcut:hover,.manager-modules .v4-tool:hover){background:#fff5f6!important;border-color:#efc3ca!important}
+html[data-manager-theme="light"] :is(.v4-tool-icon,.v4-metric-icon,.v4-module-icon,.home-module-icon,.feature-symbol,.module-hero-icon){background:#fff0f2!important;color:#c52d44!important;border-color:#f2d2d7!important}
+html[data-manager-theme="light"] :is(.v4-kicker,.module-kicker,.workspace-header .eyebrow,.v4-tool-tag,.v4-shortcut .ico,.v4-section-title button,.config-kicker){color:#bd2a40!important}
+html[data-manager-theme="light"] :is(.v4-bottom-note,.v4-help,.bot-access-panel){background:#f6f8fa!important;color:#536071!important;border-color:#e1e6ed!important}
+html[data-manager-theme="light"] .button:not(.ghost),html[data-manager-theme="light"] button.button:not(.ghost){background:#c92e45!important;color:#fff!important;border-color:#c92e45!important;box-shadow:none!important}
+html[data-manager-theme="light"] :is(.button.ghost,button.button.ghost){background:#fff!important;color:#485363!important;border-color:#d7dde5!important;box-shadow:none!important}
+html[data-manager-theme="light"] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff!important;color:#26313e!important;border-color:#cfd6df!important;color-scheme:light!important}
+html[data-manager-theme="light"] input::placeholder,html[data-manager-theme="light"] textarea::placeholder{color:#8a94a1!important}
+html[data-manager-theme="light"] :is(.pill,.v4-state){background:#f1f3f6!important;border-color:#dfe4ea!important;color:#4e5968!important}
+html[data-manager-theme="light"] .pill.good{background:#e8f6ef!important;color:#18734f!important}
+html[data-manager-theme="light"] .pill.bad{background:#fff0f1!important;color:#b42338!important}
+html[data-manager-theme="light"] :is(.table-scroller table,.content-panel table){color:#28313c!important}
+html[data-manager-theme="light"] :is(.content-panel td,.content-panel th){border-color:#e4e8ee!important}
+html[data-manager-theme="light"] :is(.site-dialog,.quick-nav-dialog){background:#fff!important;color:#20242b!important;border-color:#dfe4ea!important}
+html[data-manager-theme="light"] :is(.site-dialog,.quick-nav-dialog)::backdrop{background:#26314266!important}
+html[data-manager-theme="light"] footer{background:#fff!important;border-color:#e3e6eb!important;color:#657080!important}
+html[data-manager-theme="light"] footer :is(span,strong,a){color:#586474!important}
+html[data-manager-theme="light"] .discord-preview-window{color-scheme:dark!important}
+#syncStatus,.top .status{display:none!important}
