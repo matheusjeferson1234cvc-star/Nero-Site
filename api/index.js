@@ -480,9 +480,28 @@ module.exports=async(req,res)=>{
      if(!changed.length)return json(res,409,{error:'Esta meta já foi analisada ou não existe'});
      let dmSent=false;
      try{
-      const dm=await fetch('https://discord.com/api/v10/users/@me/channels',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({recipient_id:changed[0].user_id})});
-      if(dm.ok){const channel=await dm.json();const message=status==='approved'?'Sua meta diária foi aprovada.':'Sua meta diária foi reprovada. Motivo: '+reason;
-       const sent=await fetch('https://discord.com/api/v10/channels/'+channel.id+'/messages',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({content:message})});dmSent=sent.ok;}
+      const row=changed[0],approved=status==='approved';
+      const fields=[
+       {name:'👤 Membro',value:String(row.display_name||'Não informado').slice(0,256),inline:true},
+       {name:'🆔 ID RP',value:String(row.rp_id||'Não informado').slice(0,256),inline:true},
+       {name:'📅 Data da meta',value:String(row.day||'Não informada'),inline:true},
+       {name:'📝 Meta registrada',value:String(row.description||'Sem descrição').slice(0,1024),inline:false}
+      ];
+      if(!approved&&reason)fields.push({name:'📌 Motivo da reprovação',value:reason.slice(0,1024),inline:false});
+      const embed={
+       title:approved?'✅ META DIÁRIA APROVADA':'❌ META DIÁRIA REPROVADA',
+       description:approved?'Sua meta foi analisada e aprovada pela equipe.':'Sua meta foi analisada pela equipe e não foi aprovada.',
+       color:approved?0x22c55e:0xef4444,
+       fields,
+       ...(row.evidence_url&&/^https:\/\//i.test(row.evidence_url)?{image:{url:row.evidence_url}}:{}),
+       footer:{text:'NERO BOT • Resultado da análise'}
+      };
+      const dm=await fetch('https://discord.com/api/v10/users/@me/channels',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({recipient_id:row.user_id})});
+      if(dm.ok){
+       const channel=await dm.json();
+       const sent=await fetch('https://discord.com/api/v10/channels/'+channel.id+'/messages',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({embeds:[embed],allowed_mentions:{parse:[]}})});
+       dmSent=sent.ok;
+      }
      }catch{}
      return json(res,200,{ok:true,userId:changed[0].user_id,status,dmSent});
     }
