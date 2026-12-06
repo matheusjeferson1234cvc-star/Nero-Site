@@ -94,7 +94,7 @@
   refresh.onclick=()=>{
    if(typeof onRefresh==='function'){
     status.textContent='Consultando dados do servidor...';
-    Promise.resolve(onRefresh()).then(()=>{status.textContent=document.getElementById('syncStatus')?.classList.contains('err')?'Falha ao atualizar dados. Confira o indicador de conexão.':'Consulta concluída. Os dados foram atualizados.'}).catch(e=>{status.textContent=e.message||'Não foi possível atualizar os dados.'});
+    Promise.resolve(onRefresh()).then(()=>{status.textContent=document.getElementById('syncStatus')?.classList.contains('err')?'Falha ao atualizar dados. Confira o indicador de conexão.':'Atualizado.'}).catch(e=>{status.textContent=e.message||'Não foi possível atualizar os dados.'});
    }
   };
   const reset=node('button','Restaurar preferências','button ghost');reset.type='button';
