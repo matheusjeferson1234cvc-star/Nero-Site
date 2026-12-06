@@ -137,6 +137,7 @@ const checkRecruitmentPublicReady=async()=>{
  }catch{return {ready:false,missing:['Site separado de recrutamento indisponível']}}
 };
 
+const yesterdayBR=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Date.now()-86400000));return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value+'-'+parts.find(p=>p.type==='day').value};
 module.exports=async(req,res)=>{
  try{
   const path=req.centralRoute||req.query?.centralRoute||(req.url||'').split('?')[0].replace(/^\/api\/?/,'');
@@ -432,6 +433,86 @@ module.exports=async(req,res)=>{
   }
   const gid=String(req.query.guildId||'');
   if(!/^\d{15,25}$/.test(gid))return json(res,400,{error:'Servidor inválido'});
+
+
+  if(path==='metas'){
+   const botRequest=!!process.env.BOT_SYNC_SECRET&&same(req.headers['x-bot-secret'],process.env.BOT_SYNC_SECRET);
+   const metaFilter='?guild_id=eq.'+encodeURIComponent(gid);
+   if(botRequest){
+    if(req.method==='GET'){
+     const [settings,submissions]=await Promise.all([
+      db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
+      db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+yesterdayBR()+'&select=id,user_id,day,status,display_name,rp_id,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'})
+     ]);
+     return json(res,200,{config:settings[0]?.meta_config||{},submissions});
+    }
+    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
+    const d=req.body||{},action=String(d.action||'');
+    const settings=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'});
+    if(!settings.length)return json(res,404,{error:'Servidor ainda não foi sincronizado pelo Nero'});
+    const current=settings[0].meta_config||{};
+    if(action==='settings'||action==='panel'||action==='closed'){
+     let next={...current};
+     if(action==='settings')next={...current,...d.config};
+     if(action==='panel')next={...current,panel:{channelId:String(d.channelId||''),messageId:String(d.messageId||'')}};
+     if(action==='closed')next={...current,lastClosedDay:String(d.day||'')};
+     await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:next,updated_at:new Date().toISOString()}});
+     return json(res,200,{ok:true,config:next});
+    }
+    if(action==='submit'){
+     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),description=String(d.description||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
+     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||description.length<5||description.length>1500||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta ou comprovante inválidos'});
+     const duplicate=await db('nero_meta_submissions',{query:metaFilter+'&user_id=eq.'+userId+'&day=eq.'+day+'&select=id&limit=1'});
+     if(duplicate.length)return json(res,409,{error:'Você já registrou uma meta neste dia'});
+     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,description,evidence_url:evidenceUrl,day}});
+     return json(res,201,{ok:true,id:created[0]?.id});
+    }
+    if(action==='decision'){
+     const submissionId=String(d.submissionId||''),status=String(d.status||''),reviewerId=String(d.reviewerId||''),reason=String(d.reason||'').trim();
+     if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||!/^[0-9]{15,25}$/.test(reviewerId)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
+     const changed=await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending',body:{status,reviewed_by:reviewerId,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}});
+     if(!changed.length)return json(res,409,{error:'Esta meta já foi analisada ou não existe'});
+     return json(res,200,{ok:true,userId:changed[0].user_id,status});
+    }
+    return json(res,400,{error:'Ação de Metas inválida'});
+   }
+   const user=session(req);if(!user)return json(res,401,{error:'Entre com o Discord'});
+   const rights=await authorized(gid,user);if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do servidor pode gerenciar as Metas'});
+   if(req.method==='GET'){
+    const [settings,submissions,roles,channels]=await Promise.all([
+     db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
+     db('nero_meta_submissions',{query:metaFilter+'&select=id,user_id,display_name,rp_id,description,evidence_url,day,submitted_at,status,reviewed_by,reviewed_at,rejection_reason&order=submitted_at.desc&limit=500'}),
+     discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')
+    ]);
+    return json(res,200,{guildId:gid,config:settings[0]?.meta_config||{},submissions,
+     roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name})),
+     channels:channels.filter(c=>[0,5].includes(c.type)).map(c=>({id:c.id,name:c.name}))});
+   }
+   if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
+   if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
+   try{const o=new URL(req.headers.origin);if(o.protocol!=='https:'||o.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}
+   const d=req.body||{},action=String(d.action||'');
+   if(action==='settings'){
+    const c=d.config||{},participantRoles=c.participantRoles,reviwerRoles=c.reviewerRoles;
+    if(!Array.isArray(participantRoles)||!participantRoles.length||participantRoles.length>30||!participantRoles.every(x=>/^[0-9]{15,25}$/.test(String(x)))||!Array.isArray(reviwerRoles)||reviwerRoles.length>30||!reviwerRoles.every(x=>/^[0-9]{15,25}$/.test(String(x))))return json(res,400,{error:'Selecione cargos válidos'});
+    if(!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||'')))return json(res,400,{error:'Selecione os canais de resultado e análise'});
+    if(c.bannerUrl&&(!/^https:\/\//i.test(c.bannerUrl)||String(c.bannerUrl).length>600))return json(res,400,{error:'Banner HTTPS inválido'});
+    const [guildRoles,guildChannels]=await Promise.all([discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')]);
+    const validRoles=new Set(guildRoles.filter(r=>r.id!==gid&&!r.managed).map(r=>r.id)),validChannels=new Set(guildChannels.filter(ch=>[0,5].includes(ch.type)).map(ch=>ch.id));
+    if([...participantRoles,...reviwerRoles].some(x=>!validRoles.has(x))||!validChannels.has(c.resultChannelId)||!validChannels.has(c.reviewChannelId))return json(res,400,{error:'Cargo ou canal não pertence a este servidor'});
+    const rows=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),config={...(rows[0]?.meta_config||{}),participantRoles,reviwerRoles,resultChannelId:c.resultChannelId,reviewChannelId:c.reviewChannelId,bannerUrl:String(c.bannerUrl||'')};
+    await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:config,updated_at:new Date().toISOString()}});
+    return json(res,200,{ok:true,config});
+   }
+   if(action==='decision'){
+    const submissionId=String(d.submissionId||''),status=String(d.status||''),reason=String(d.reason||'').trim();
+    if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
+    const changed=await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending',body:{status,reviewed_by:user.id,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}});
+    if(!changed.length)return json(res,409,{error:'Meta já analisada ou inexistente'});
+    return json(res,200,{ok:true,userId:changed[0].user_id});
+   }
+   return json(res,400,{error:'Ação inválida'});
+  }
 
   // Correção e publicação são rotas administrativas. Acesso verificado em cargos reais Discord.
   if(['recruitment-review','recruitment-settings','recruitment-publish'].includes(path)){
