@@ -867,7 +867,19 @@ module.exports=async(req,res)=>{
    try{botSchema.assertResources(normalized,roles,channels,gid)}catch(e){return json(res,400,{error:e.message})}
    let patch;
     const revisionFilter=payload.revision===0?'&or=(bot_config_revision.eq.0,bot_config_revision.is.null)':`&bot_config_revision=eq.${payload.revision}`;
-    const configToSave=config.bot_config?normalized:{justifications:normalized.justifications};
+    const firstSection=String(payload.section||'');
+    const firstConfigParts={
+     'bot-geral':{pointMode:normalized.pointMode,timezone:normalized.timezone,requiredHours:normalized.requiredHours,minMembers:normalized.minMembers,maxMembers:normalized.maxMembers,inviteMinutes:normalized.inviteMinutes},
+     'bot-turnos':{shifts:normalized.shifts},
+     'bot-canais':{serviceRoleId:normalized.serviceRoleId,auditChannelId:normalized.auditChannelId,presenceChannelId:normalized.presenceChannelId},
+     'bot-painel':{panel:normalized.panel},
+     'bot-justificativas':{justifications:normalized.justifications},
+     'bot-boasvindas':{welcome:normalized.welcome},
+     'bot-alertas':{notifications:normalized.notifications}
+    };
+    // Na primeira edição, persistir apenas a seção aberta evita que padrões
+    // do editor sobrescrevam configurações locais ainda não sincronizadas.
+    const configToSave=config.bot_config?normalized:(firstConfigParts[firstSection]||{justifications:normalized.justifications});
     try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}${revisionFilter}`,body:{bot_config:configToSave,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
     catch(e){return editorDbError(res,e)}
     if(!patch.length)return json(res,409,{code:'BOT_CONFIG_REVISION_CONFLICT',error:'Este servidor mudou enquanto você editava. Recarregue as configurações deste servidor e tente novamente.'});
