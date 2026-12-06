@@ -31,3 +31,27 @@ html[data-manager-theme="light"] footer{background:#fff!important;border-color:#
 html[data-manager-theme="light"] footer :is(span,strong,a){color:#586474!important}
 html[data-manager-theme="light"] .discord-preview-window{color-scheme:dark!important}
 #syncStatus,.top .status{display:none!important}
+
+
+/* Tema claro: tipografia preta/neutra e sem acentos vermelhos. O vermelho fica reservado ao modo escuro. */
+html[data-manager-theme="light"] :is(.manager-home-hero,.manager-home-hero-copy,.manager-home-hero-side){background:#fff!important;border-color:#e2e6ec!important;box-shadow:none!important}
+html[data-manager-theme="light"] .manager-home-hero:after{display:none!important}
+html[data-manager-theme="light"] :is(.manager-home-kicker,.manager-home-hero h2,.manager-home-hero p,.manager-home-hero-side strong,.manager-home-hero-side small,.manager-home-orbit){color:#17191d!important}
+html[data-manager-theme="light"] .manager-home-hero-side{background:#f0f2f5!important}
+html[data-manager-theme="light"] .manager-home-orbit{border-color:#cbd2dc!important}
+html[data-manager-theme="light"] .manager-home-actions button{background:#f1f3f5!important;border-color:#d8dde4!important;color:#17191d!important}
+html[data-manager-theme="light"] .manager-home-actions .manager-home-primary{background:#20242b!important;border-color:#20242b!important;color:#fff!important}
+html[data-manager-theme="light"] :is(.server-picker-head,.server-picker-group,.server-select-card,.server-select-avatar){background:#fff!important;border-color:#e2e6ec!important;box-shadow:none!important}
+html[data-manager-theme="light"] :is(.server-picker-head h1,.server-picker-head p,.server-picker-group h2,.server-picker-group-desc,.server-select-identity strong,.server-select-identity small,.server-picker-foot,.server-picker-empty){color:#17191d!important}
+html[data-manager-theme="light"] .server-select-avatar{color:#17191d!important}
+html[data-manager-theme="light"] .server-select-pending{color:#4b5563!important}
+html[data-manager-theme="light"] .server-picker-auto{color:#343a43!important}
+html[data-manager-theme="light"] :is(.sidebar .v4-nav button.active,.mobile-bottom button.active,.sidebar .v4-nav button:is(:hover,:focus-visible)){background:#edf0f3!important;border-color:#dce1e7!important;color:#17191d!important;box-shadow:none!important}
+html[data-manager-theme="light"] :is(.sidebar .v4-nav button.active .ico,.mobile-bottom button.active .ico){color:#17191d!important}
+html[data-manager-theme="light"] :is(.v4-kicker,.module-kicker,.workspace-header .eyebrow,.v4-tool-tag,.v4-shortcut .ico,.v4-section-title button,.config-kicker){color:#343a43!important}
+html[data-manager-theme="light"] :is(.v4-tool-icon,.v4-metric-icon,.v4-module-icon,.home-module-icon,.feature-symbol,.module-hero-icon){background:#f0f2f5!important;color:#20242b!important;border-color:#dfe3e8!important}
+html[data-manager-theme="light"] :is(.v4-tool:hover,.v4-tool-primary,.home-module:hover,.feature-card:hover,.v4-shortcut:hover,.manager-modules .v4-tool:hover){background:#f3f5f7!important;border-color:#d5dbe2!important}
+html[data-manager-theme="light"] .button:not(.ghost),html[data-manager-theme="light"] button.button:not(.ghost){background:#20242b!important;border-color:#20242b!important;color:#fff!important}
+html[data-manager-theme="light"] .pill.bad{background:#f1f3f5!important;border-color:#dce1e7!important;color:#343a43!important}
+html[data-manager-theme="light"] :is(.manager-card-stat strong,.manager-card-stat:nth-child(2) strong){color:#20242b!important}
+html[data-manager-theme="light"] .server-select-button{background:#20242b!important;border-color:#20242b!important;color:#fff!important}
