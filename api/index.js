@@ -459,6 +459,12 @@ module.exports=async(req,res)=>{
      await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:next,updated_at:new Date().toISOString()}});
      return json(res,200,{ok:true,config:next});
     }
+    if(action==='review-message'){
+     const submissionId=String(d.submissionId||''),channelId=String(d.channelId||''),messageId=String(d.messageId||'');
+     if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!/^[0-9]{15,25}$/.test(channelId)||!/^[0-9]{15,25}$/.test(messageId))return json(res,400,{error:'Referência da análise inválida'});
+     await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId,body:{review_channel_id:channelId,review_message_id:messageId}});
+     return json(res,200,{ok:true});
+    }
     if(action==='submit'){
      const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),description=String(d.description||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
      if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||description.length<5||description.length>1500||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta ou comprovante inválidos'});
@@ -472,7 +478,13 @@ module.exports=async(req,res)=>{
      if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||!/^[0-9]{15,25}$/.test(reviewerId)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
      const changed=await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending',body:{status,reviewed_by:reviewerId,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}});
      if(!changed.length)return json(res,409,{error:'Esta meta já foi analisada ou não existe'});
-     return json(res,200,{ok:true,userId:changed[0].user_id,status});
+     let dmSent=false;
+     try{
+      const dm=await fetch('https://discord.com/api/v10/users/@me/channels',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({recipient_id:changed[0].user_id})});
+      if(dm.ok){const channel=await dm.json();const message=status==='approved'?'Sua meta diária foi aprovada.':'Sua meta diária foi reprovada. Motivo: '+reason;
+       const sent=await fetch('https://discord.com/api/v10/channels/'+channel.id+'/messages',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({content:message})});dmSent=sent.ok;}
+     }catch{}
+     return json(res,200,{ok:true,userId:changed[0].user_id,status,dmSent});
     }
     return json(res,400,{error:'Ação de Metas inválida'});
    }
@@ -509,7 +521,24 @@ module.exports=async(req,res)=>{
     if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
     const changed=await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending',body:{status,reviewed_by:user.id,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}});
     if(!changed.length)return json(res,409,{error:'Meta já analisada ou inexistente'});
-    return json(res,200,{ok:true,userId:changed[0].user_id});
+    const row=changed[0];let dmSent=false,logUpdated=false;
+    try{
+     if(process.env.DISCORD_BOT_TOKEN){
+      const dm=await fetch('https://discord.com/api/v10/users/@me/channels',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({recipient_id:row.user_id})});
+      if(dm.ok){const channel=await dm.json();const message=status==='approved'?'Sua meta diária foi aprovada.':'Sua meta diária foi reprovada. Motivo: '+reason;
+       const sent=await fetch('https://discord.com/api/v10/channels/'+channel.id+'/messages',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({content:message})});dmSent=sent.ok;}
+      if(row.review_channel_id&&row.review_message_id){
+       const url='https://discord.com/api/v10/channels/'+row.review_channel_id+'/messages/'+row.review_message_id;
+       const old=await fetch(url,{headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN}});
+       if(old.ok){const message=await old.json(),embed=message.embeds?.[0]||{};
+        embed.title=status==='approved'?'✅ META APROVADA':'❌ META REPROVADA';
+        embed.color=status==='approved'?0x22c55e:0xef4444;
+        if(status==='rejected')embed.footer={text:'Motivo: '+reason.slice(0,180)};
+        const edited=await fetch(url,{method:'PATCH',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({embeds:[embed],components:[]})});logUpdated=edited.ok;}
+      }
+     }
+    }catch{}
+    return json(res,200,{ok:true,userId:row.user_id,dmSent,logUpdated});
    }
    return json(res,400,{error:'Ação inválida'});
   }
