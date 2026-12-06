@@ -60,7 +60,7 @@ test('editor identifica a configuração pelo servidor selecionado e usa uma tel
  assert.match(api,/saved\.guild_id/);
  assert.match(api,/guildId:gid/);
  assert.match(api,/bot_config_revision\.is\.null/);
- assert.match(real,/response\\.guildId/);
+ assert.match(real,/response\.guildId/);
 });
 
 test('servidor sem bot_config recebe editor inicial sem canais e preserva os demais padrões',()=>{
