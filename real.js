@@ -1396,7 +1396,7 @@ if(state.tab==='bot-boasvindas'){
   const action=el('div',undefined,'bot-actions'),save=el('button','Salvar configurações do bot','button'),reload=el('button','Descartar alterações e recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
  save.type='button';save.onclick=async()=>{const forGuild=state.guild,revision=state.botEditor?.revision,draft=JSON.parse(JSON.stringify(state.botDraft));save.disabled=true;status.textContent='Salvando no servidor selecionado…';try{
    if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
-   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,config:draft})});if(forGuild!==state.guild)return;
+   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft})});if(forGuild!==state.guild)return;
    state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botError='';
    status.textContent='Configurações salvas neste servidor. Aguardando sincronização do Nero Bot.';await load();
   }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{save.disabled=false}}
