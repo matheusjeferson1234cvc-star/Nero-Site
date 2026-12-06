@@ -100,7 +100,7 @@
    metrics.append(metric('Membros',(data.members||[]).length,'Com acesso ao ponto','users'));
    metrics.append(metric('Justificativas',pending,'Pendentes de análise','file'));
    section.append(metrics);dash.append(section);
-   const modules=group(ctx,[['bateponto','Sistema de Bate-ponto','Controle de horas, equipes, turnos e registros dos membros.','clock'],['recrutamento','Sistema de Recrutamento','Processo seletivo, provas, aprovação e revisão de candidatos.','users'],['provas','Sistema de Provas','Avaliações escritas por ticket, notas e resultados.','file'],['bot-reunioes','Sistema de Reuniões','Organize reuniões, presença, faltas e justificativas.','calendar'],['bot-atendimento','Sistema de Tickets','Atendimentos, responsáveis e histórico de solicitações.','users'],['justificativas','Sistema de Justificativas','Solicitações de ausência, análise e histórico.','file'],['bot-boasvindas','Boas-vindas e saída','Personalize mensagens automáticas de entrada e saída.','users'],['administracao','Central do líder','Consulte advertências, folgas e registros administrativos.','shield'],['configuracoes','Configurações','Personalize os painéis, canais, cargos e regras.','settings']],'','');
+   const modules=group(ctx,[['bateponto','Sistema de Bate-ponto','Controle de horas, equipes, turnos e registros dos membros.','clock'],['metas','Metas diárias','Registros, comprovantes, análises e fechamento automático.','check'],['recrutamento','Sistema de Recrutamento','Processo seletivo, provas, aprovação e revisão de candidatos.','users'],['provas','Sistema de Provas','Avaliações escritas por ticket, notas e resultados.','file'],['bot-reunioes','Sistema de Reuniões','Organize reuniões, presença, faltas e justificativas.','calendar'],['bot-atendimento','Sistema de Tickets','Atendimentos, responsáveis e histórico de solicitações.','users'],['justificativas','Sistema de Justificativas','Solicitações de ausência, análise e histórico.','file'],['bot-boasvindas','Boas-vindas e saída','Personalize mensagens automáticas de entrada e saída.','users'],['administracao','Central do líder','Consulte advertências, folgas e registros administrativos.','shield'],['configuracoes','Configurações','Personalize os painéis, canais, cargos e regras.','settings']],'','');
    if(modules){
     modules.classList.add('manager-modules');
     const stats={bateponto:[[all.length,'Total'],[live.length,'Em aberto']],justificativas:[[(data.justifications||[]).length,'Total'],[pending,'Pendentes']], 'bot-reunioes':meetings?[[meetings.length,'Recentes']]:null,'bot-atendimento':tickets?[[tickets.length,'Recentes'],[tickets.filter(t=>!t.closed).length,'Abertos']]:null};
@@ -149,7 +149,7 @@
   const api=async(method='GET',body)=>{const r=await fetch('/api/metas?guildId='+encodeURIComponent(guildId),{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Falha ao carregar Metas');return d};
   try{
    const data=await api(),cfg=data.config||{},submissions=data.submissions||[];
-   area.replaceChildren(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
+   area.replaceChildren(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));status.textContent='Configurações e entregas carregadas.';area.append(status);
    const metrics=node('div','v4-metrics');
    const count=(s)=>submissions.filter(x=>x.status===s).length;
    metrics.append(metric('Entregas',submissions.length,'Registros recebidos','file'),metric('Pendentes',count('pending'),'Aguardando análise','alert'),metric('Aprovadas',count('approved'),'Metas cumpridas','check'),metric('Reprovadas',count('rejected'),'Com motivo registrado','shield'));
@@ -198,6 +198,7 @@
        groups:[
         ['Sistemas disponíveis','Selecione uma ferramenta para começar.',[
          ['bateponto','Bate-ponto','Jornada, equipes, cartões e presença.','clock','SISTEMA ATIVO',true],
+         ['metas','Metas diárias','Comprovantes, análises e relatório automático à meia-noite.','check','NOVO'],
          ['recrutamento','Recrutamento','Provas, candidatos e resultados no Discord.','users','SISTEMA ATIVO'],
          ['provas','Provas','Avaliações escritas, tickets e notas manuais.','file','NOVO'],
          ['bot-reunioes','Reuniões V2','Presenças, faltas e justificativas em um relatório.','calendar','NOVO'],
