@@ -1,0 +1,122 @@
+/* Página pública do Nero Bot. Escopo restrito à tela antes do login. */
+body:not(.logged-in) .page-content{max-width:1320px!important;padding-top:18px!important}
+body:not(.logged-in) .hero{
+  min-height:min(790px,calc(100dvh - 145px))!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(350px,.78fr)!important;
+  align-items:center!important;
+  gap:clamp(30px,6vw,88px)!important;
+  padding:clamp(34px,5vw,68px) clamp(4px,1vw,14px)!important;
+  border:1px solid #38232b!important;
+  border-radius:28px!important;
+  background:
+    radial-gradient(ellipse at 8% 15%,#d92d4b24,transparent 39%),
+    radial-gradient(ellipse at 92% 88%,#9d1d3820,transparent 42%),
+    linear-gradient(130deg,#090b10 0%,#111219 58%,#180e14 100%)!important;
+  box-shadow:0 30px 90px #0005!important;
+  overflow:hidden!important;
+}
+body:not(.logged-in) .hero:before{
+  inset:0!important;width:auto!important;height:auto!important;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px)!important;
+  background-size:48px 48px!important;mask-image:linear-gradient(90deg,#0009,transparent 95%)!important;
+  opacity:.55!important;animation:none!important
+}
+body:not(.logged-in) .hero:after{
+  width:460px!important;height:460px!important;left:auto!important;right:-170px!important;top:auto!important;bottom:-230px!important;
+  background:radial-gradient(circle,#e12e4b26,transparent 70%)!important;filter:blur(3px)!important
+}
+body:not(.logged-in) .hero-copy{padding:clamp(8px,2vw,24px)!important}
+body:not(.logged-in) .hero-copy .eyebrow{
+  display:inline-flex!important;align-items:center!important;gap:9px!important;
+  padding:9px 13px!important;border:1px solid #773043!important;border-radius:99px!important;
+  background:#32151f!important;color:#ff9eac!important;font-weight:850!important;font-size:10px!important;letter-spacing:.15em!important
+}
+body:not(.logged-in) .hero-copy .eyebrow-line{background:#ff5c76!important}
+body:not(.logged-in) .hero-copy h1{
+  max-width:720px!important;margin:26px 0 20px!important;
+  color:#fff!important;font-size:clamp(46px,5.6vw,76px)!important;line-height:1.02!important;
+  font-weight:900!important;letter-spacing:-.075em!important
+}
+body:not(.logged-in) .hero-copy h1 em{
+  display:inline-block!important;font-style:normal!important;
+  color:#ff7b91!important;background:linear-gradient(100deg,#fff0f2 0%,#ff899c 48%,#e83d5b 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important
+}
+body:not(.logged-in) .hero-copy>p{max-width:610px!important;color:#c0bdc4!important;font-size:15px!important;line-height:1.8!important}
+body:not(.logged-in) .login-benefits{display:grid!important;gap:11px!important;margin-top:28px!important}
+body:not(.logged-in) .login-benefits>div{
+  display:flex!important;align-items:center!important;gap:11px!important;width:fit-content!important;max-width:100%!important;
+  padding:10px 13px!important;border:1px solid #ffffff14!important;border-radius:11px!important;
+  background:#ffffff08!important;color:#e6e1e4!important;font-size:12px!important;backdrop-filter:blur(10px)!important
+}
+body:not(.logged-in) .login-benefits .ico{width:18px!important;height:18px!important;color:#ff7188!important;flex:none!important}
+body:not(.logged-in) .hero-copy .login-caption{margin-top:27px!important;color:#8e858b!important;font-size:9px!important;font-weight:850!important;letter-spacing:.18em!important}
+body:not(.logged-in) .login-showcase{max-width:560px!important;margin-top:21px!important;gap:10px!important}
+body:not(.logged-in) .showcase-card{
+  min-height:96px!important;padding:15px!important;border:1px solid #55303a!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#21141a,#121319)!important;box-shadow:0 12px 28px #0003!important
+}
+body:not(.logged-in) .showcase-card small{color:#c77c89!important;letter-spacing:.13em!important}
+body:not(.logged-in) .showcase-card strong{color:#fff!important}
+body:not(.logged-in) .showcase-meter i{background:#ed4b68!important}
+body:not(.logged-in) .login-side{
+  border:1px solid #63303c!important;border-radius:23px!important;
+  background:linear-gradient(155deg,#1c151a 0%,#111217 65%,#1b1015 100%)!important;
+  box-shadow:0 28px 85px #0009,0 0 55px #d52d4a18!important;backdrop-filter:blur(20px)!important
+}
+body:not(.logged-in) .login-side:before{background:linear-gradient(90deg,transparent,#ff7188,#bd263f,transparent)!important}
+body:not(.logged-in) .login-header{padding:22px 25px!important;border-color:#ffffff14!important;background:#ffffff04!important}
+body:not(.logged-in) .login-logo{background:linear-gradient(145deg,#e44862,#741d32)!important;border:1px solid #ff8c9c55!important;color:#fff!important}
+body:not(.logged-in) .login-edition{color:#fff!important}
+body:not(.logged-in) .login-edition small{color:#b58b94!important}
+body:not(.logged-in) .login-header-status{background:#19231f!important;border-color:#315244!important;color:#9de0bd!important}
+body:not(.logged-in) .login-body{padding:34px 27px 28px!important}
+body:not(.logged-in) .login-welcome{color:#ff8c9e!important;letter-spacing:.16em!important}
+body:not(.logged-in) .login-body h2{color:#fff!important;font-size:clamp(27px,3vw,34px)!important;letter-spacing:-.055em!important}
+body:not(.logged-in) .login-body>p{color:#b9b2b7!important;font-size:13px!important;line-height:1.7!important}
+body:not(.logged-in) .auth{padding-top:22px!important}
+body:not(.logged-in) .auth .button.login-main-btn{
+  display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:54px!important;
+  border:1px solid #ff8195!important;border-radius:12px!important;background:linear-gradient(105deg,#f04b67,#b92343)!important;
+  color:#fff!important;font-size:14px!important;font-weight:850!important;box-shadow:0 12px 30px #e331522e!important
+}
+body:not(.logged-in) .auth .button.login-main-btn:hover{background:linear-gradient(105deg,#ff607a,#d52c4d)!important;transform:translateY(-2px)!important}
+body:not(.logged-in) .login-divider{color:#847a80!important}
+body:not(.logged-in) .login-divider:before,body:not(.logged-in) .login-divider:after{background:#ffffff1c!important}
+body:not(.logged-in) .invite-bot-btn{
+  min-height:51px!important;border:1px solid #68404a!important;border-radius:12px!important;
+  background:#26191f!important;color:#ffe4e9!important;font-weight:780!important
+}
+body:not(.logged-in) .invite-bot-btn .ico{color:#ff879a!important}
+body:not(.logged-in) .invite-bot-btn:hover{background:#38202a!important;border-color:#d65a72!important}
+body:not(.logged-in) .login-help{color:#bbaeb4!important}
+body:not(.logged-in) .login-support-link{
+  min-height:47px!important;margin-top:12px!important;border:1px solid #41404a!important;border-radius:12px!important;
+  background:#1b1c23!important;color:#e8e5e8!important
+}
+body:not(.logged-in) .login-support-link:hover{background:#29252b!important;border-color:#77717a!important}
+body:not(.logged-in) .login-support-link .ico{color:#b9aab0!important}
+body:not(.logged-in) .login-security{background:#0e1015!important;border-color:#ffffff13!important;color:#9e989e!important;padding:16px 24px!important}
+body:not(.logged-in) .login-security .ico{color:#75d5b2!important;flex:none!important}
+body:not(.logged-in) .login-credits{background:transparent!important;color:#827a80!important}
+body:not(.logged-in) .login-credits strong{color:#d7c5ca!important}
+body:not(.logged-in) footer{border-color:#ffffff12!important;color:#8e858b!important}
+body:not(.logged-in) footer a{color:#d9cbd0!important}
+@media(max-width:950px){
+ body:not(.logged-in) .hero{min-height:auto!important;grid-template-columns:1fr!important;gap:22px!important;padding:28px 17px!important}
+ body:not(.logged-in) .hero-copy{padding:8px 4px 2px!important}
+ body:not(.logged-in) .hero-copy h1{font-size:clamp(39px,8vw,59px)!important}
+ body:not(.logged-in) .login-side{max-width:620px!important;width:100%!important;margin:0 auto!important}
+}
+@media(max-width:600px){
+ body:not(.logged-in) .page-content{padding:0 10px 20px!important}
+ body:not(.logged-in) .hero{padding:22px 12px!important;border-radius:18px!important;gap:17px!important}
+ body:not(.logged-in) .hero-copy h1{font-size:clamp(36px,10vw,48px)!important;margin:20px 0 14px!important}
+ body:not(.logged-in) .hero-copy>p{font-size:13px!important}
+ body:not(.logged-in) .login-benefits>div{font-size:11px!important}
+ body:not(.logged-in) .login-showcase{grid-template-columns:1fr 1fr!important}
+ body:not(.logged-in) .login-header{padding:17px 17px!important}
+ body:not(.logged-in) .login-body{padding:26px 18px 22px!important}
+ body:not(.logged-in) .login-security{padding:14px 17px!important}
+}
+@media(prefers-reduced-motion:reduce){body:not(.logged-in) .hero-copy,body:not(.logged-in) .login-side{animation:none!important}}
