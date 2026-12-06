@@ -192,3 +192,22 @@ footer a{color:#beced9!important}
 @media(max-width:1180px){.v4-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v4-columns{grid-template-columns:1fr}}
 @media(max-width:900px){.v4-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v4-hero-seal{width:85px;height:85px;border-radius:23px}.v4-hero-seal .ico{width:41px;height:41px}}
 @media(max-width:650px){.v4-hero{padding:25px 19px;min-height:unset}.v4-hero-seal{display:none}.v4-hero h2{font-size:29px}.v4-metrics{gap:9px}.v4-metric{min-height:125px;padding:15px}.v4-metric-value{font-size:26px}.v4-columns{gap:14px}.v4-surface{padding:16px}.v4-module-intro{padding:21px 18px}.v4-module-icon{display:none!important}.v4-tool-grid{grid-template-columns:1fr;gap:9px}.v4-tool{min-height:94px;padding:16px}.v4-quick-grid{grid-template-columns:1fr 1fr}}
+
+
+/* Dashboard inicial — hierarquia visual mais atual e responsiva. */
+.manager-home-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px;min-height:210px;padding:clamp(23px,3.5vw,38px);border:1px solid #3d3440;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 85% 0%,#d9345633,transparent 45%),linear-gradient(120deg,#171b25 0%,#20202a 58%,#291a24 100%);box-shadow:0 14px 38px #00000014}
+.manager-home-hero:after{content:"";position:absolute;width:300px;height:300px;right:80px;top:-210px;border:1px solid #e45b7440;border-radius:50%;box-shadow:0 0 0 34px #e45b7409,0 0 0 70px #e45b7406;pointer-events:none}
+.manager-home-hero-copy{position:relative;z-index:1;max-width:760px}
+.manager-home-kicker{display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.13em;font-weight:850;color:#ff9cab}
+.manager-home-hero h2{margin:12px 0 9px;color:#fff;font-size:clamp(25px,3.2vw,38px);line-height:1.12;letter-spacing:-.055em}
+.manager-home-hero p{max-width:680px;color:#c1c4ce;font-size:13px;line-height:1.65}
+.manager-home-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:21px}
+.manager-home-actions button{min-height:42px;padding:10px 16px;border-radius:10px;font-size:12px;font-weight:780;border:1px solid #62616d;background:#252832;color:#f5f5f7}
+.manager-home-actions .manager-home-primary{background:#d93452;border-color:#ef6a80;color:#fff}
+.manager-home-hero-side{position:relative;z-index:1;display:grid;justify-items:center;gap:7px;flex:none;width:118px;height:118px;align-content:center;border:1px solid #e65b7666;border-radius:28px;background:linear-gradient(145deg,#d83b58,#68263b);transform:rotate(6deg);box-shadow:0 18px 44px #e23c5b25}
+.manager-home-orbit{display:grid;place-items:center;width:46px;height:46px;border:1px solid #ffffff66;border-radius:14px;color:#fff;font-size:30px;font-weight:900}
+.manager-home-hero-side strong{color:#fff;font-size:14px;letter-spacing:.18em}
+.manager-home-hero-side small{color:#ffe1e6;font-size:8px;letter-spacing:.1em;font-weight:800}
+.server-picker-auto{display:inline-flex;align-items:center;gap:8px;color:#b8c6c1;font-size:11px;font-weight:700}
+.server-picker-auto .connected-dot{width:7px;height:7px;border-radius:50%;background:#42c69a;box-shadow:0 0 0 4px #42c69a20}
+@media(max-width:650px){.manager-home-hero{min-height:unset;padding:23px 18px;border-radius:16px}.manager-home-hero-side{display:none}.manager-home-hero h2{font-size:27px}.manager-home-hero p{font-size:12px}.manager-home-actions button{flex:1}.server-picker-auto{font-size:10px}}
