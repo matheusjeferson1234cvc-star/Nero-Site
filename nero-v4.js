@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- const emojis={"inicio":"🏠","sistemas":"🧩","bateponto":"⏱️","metas":"🎯","ativos":"🟢","presenca":"✅","recrutamento":"📋","provas":"📝","bot-reunioes":"📅","bot-atendimento":"🎫","justificativas":"📝","bot-boasvindas":"👋","ranking":"🏆","relatorios":"📊","administracao":"🛡️","configuracoes":"⚙️","servidores":"🔄","atualizacoes":"📢","comunicados":"💬"};
+ const emojis={"inicio":"🏠","sistemas":"🧩","bateponto":"⏱️","metas":"🎯","boletins":"📋","ativos":"🟢","presenca":"✅","recrutamento":"📋","provas":"📝","bot-reunioes":"📅","bot-atendimento":"🎫","justificativas":"📝","bot-boasvindas":"👋","ranking":"🏆","relatorios":"📊","administracao":"🛡️","configuracoes":"⚙️","servidores":"🔄","atualizacoes":"📢","comunicados":"💬"};
  const node=(tag,cls,content)=>{
    const x=document.createElement(tag);
    if(cls)x.className=cls;
@@ -160,7 +160,7 @@
    for(const role of data.roles||[]){const o=node('option','',role.name);o.value=role.id;o.selected=(cfg.participantRoles||[]).includes(role.id);roles.append(o);}
    const reviewers=node('select','');reviewers.multiple=true;reviewers.size=5;
    for(const role of data.roles||[]){const o=node('option','',role.name);o.value=role.id;o.selected=(cfg.reviewerRoles||[]).includes(role.id);reviewers.append(o);}
-   const channel=(current)=>{const s=node('select','');for(const ch of data.channels||[]){const o=node('option','', '#'+ch.name);o.value=ch.id;o.selected=String(current||'')===String(ch.id);s.append(o);}return s};
+   const channel=(current)=>{const s=node('select','');for(const ch of data.channels||[]){const o=node('option','','#'+ch.name);o.value=ch.id;o.selected=String(current||'')===String(ch.id);s.append(o);}return s};
    const autoLogChannel=channel(cfg.autoLogChannelId),resultChannel=channel(cfg.resultChannelId),reviewChannel=channel(cfg.reviewChannelId);
    const banner=node('input','');banner.type='url';banner.placeholder='https://...';banner.value=cfg.bannerUrl||'';
    form.append(field('Cargos que participam',roles),field('Cargos que analisam os comprovantes',reviewers),field('Canal do autolog (quem enviou / não enviou)',autoLogChannel),field('Canal do resultado (meta cumprida / não cumprida)',resultChannel),field('Canal de análise dos comprovantes',reviewChannel),field('Banner do painel (URL HTTPS)',banner));
@@ -174,7 +174,7 @@
     const details=node('div','v4-live-main');
     details.append(node('strong','',item.display_name+' · ID RP '+item.rp_id),node('small','', '<@'+item.user_id+'> · '+item.day+' · '+item.status));
     details.append(node('p','',item.description));
-    const img=document.createElement('img');img.src=item.evidence_url;img.alt='Comprovante da meta';img.loading='lazy';img.style.maxWidth='220px';img.style.maxHeight='160px';img.style.objectFit='contain';img.style.borderRadius='10px';details.append(img);
+    if(item.evidence_url){const img=document.createElement('img');img.src=item.evidence_url;img.alt='Comprovante da meta';img.loading='lazy';img.style.maxWidth='min(100%,420px)';img.style.maxHeight='320px';img.style.objectFit='contain';img.style.borderRadius='10px';img.style.display='block';img.style.marginTop='12px';details.append(img);}
     if(item.status==='rejected'&&item.rejection_reason)details.append(node('small','', 'Motivo: '+item.rejection_reason));
     card.append(details);
     if(item.status==='pending'){
@@ -187,6 +187,29 @@
    }
    content.append(list);
   }catch(e){status.textContent=e.message;status.className='v4-help';}
+ }
+ async function renderBoletins(ctx,content){
+  const guildId=String(ctx.state.guild||'');
+  const area=node('section','v4-surface');area.dataset.boletinsRoot='true';
+  area.append(head('Central de Boletins','Configure separadamente os canais e cargos dos boletins de prisão e apreensão de veículo.'));
+  const status=node('div','v4-help','Carregando configurações do servidor…');area.append(status);content.append(area);
+  const api=async(method='GET',body)=>{const r=await fetch('/api/metas?guildId='+encodeURIComponent(guildId),{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Falha ao carregar Boletins');return d};
+  const field=(label,element)=>{const wrap=node('label','v4-field');wrap.append(node('span','',label),element);return wrap};
+  const makeSelect=(items,current,emptyLabel)=>{const s=node('select','');const empty=node('option','',emptyLabel);empty.value='';s.append(empty);for(const item of items){const o=node('option','',item.name.startsWith('#')?item.name:'#'+item.name);o.value=item.id;o.selected=String(current||'')===String(item.id);s.append(o);}return s;};
+  try{
+   const data=await api(),cfg=data.config?.boletins||{};
+   const panel=node('section','v4-surface');panel.style.marginTop='16px';panel.append(head('📄 Boletim de prisão','Defina onde os boletins de prisão serão publicados e quem pode preencher o formulário.'));
+   const prisonChannel=makeSelect(data.channels||[],cfg.prisonChannelId,'Selecionar canal de publicação');
+   const prisonRole=makeSelect(data.roles||[],cfg.prisonRoleId,'Todos os membros (sem restrição de cargo)');
+   panel.append(field('Canal do boletim de prisão',prisonChannel),field('Cargo autorizado para boletim de prisão',prisonRole));
+   const vehicle=node('section','v4-surface');vehicle.style.marginTop='16px';vehicle.append(head('🚘 Apreensão de veículo','Defina o canal e o cargo autorizado para este formulário.'));
+   const vehicleChannel=makeSelect(data.channels||[],cfg.vehicleChannelId,'Selecionar canal de publicação');
+   const vehicleRole=makeSelect(data.roles||[],cfg.vehicleRoleId,'Todos os membros (sem restrição de cargo)');
+   vehicle.append(field('Canal da apreensão de veículo',vehicleChannel),field('Cargo autorizado para apreensão',vehicleRole));
+   const save=node('button','button','Salvar configurações dos Boletins');save.type='button';
+   save.onclick=async()=>{save.disabled=true;status.textContent='Salvando e sincronizando com o Nero Bot…';try{await api('POST',{action:'boletins-settings',config:{prisonChannelId:prisonChannel.value||null,prisonRoleId:prisonRole.value||null,vehicleChannelId:vehicleChannel.value||null,vehicleRoleId:vehicleRole.value||null}});status.textContent='Configurações dos Boletins salvas. O bot aplicará na próxima interação do painel.';status.className='v4-help';}catch(err){status.textContent=err.message;status.className='v4-help';}finally{save.disabled=false;}};
+   area.append(panel,vehicle,save);
+  }catch(err){status.textContent=err.message;status.className='v4-help';}
  }
 
  function renderHub(key,ctx){
@@ -290,13 +313,18 @@
      },
      metas:{
        kicker:'NERO V4 • SISTEMA DIÁRIO',title:'Metas diárias',desc:'Receba comprovantes, revise entregas e acompanhe o fechamento automático às 00:00.',icon:'check',
-       groups:[['Operação diária','Configurações compartilhadas com o Discord.',[['metas','Painel de Metas','Cargos, canais, banner, entregas e análises.','check','SISTEMA ATIVO',true]]]]
+       groups:[['Operação diária','Configurações compartilhadas com o Discord.',[['metas','Painel de Metas','Cargos, canais, banner, GIF, entregas e análises.','check','SISTEMA ATIVO',true]]]]
+     },
+     boletins:{
+       kicker:'NERO V4 • REGISTROS RP',title:'Central de Boletins',desc:'Configure os canais de publicação e os cargos autorizados de cada tipo de boletim.',icon:'file',
+       groups:[['Configuração dos formulários','Cada tipo de registro possui canal e permissão próprios.',[['boletins','Configurações dos Boletins','Boletim de prisão e apreensão de veículo.','file','CONFIGURAR',true]]]]
      }
    };
    const def=topics[key];if(!def)return false;
    const content=node('div','v4-module');
    content.append(intro(def.kicker,def.title,def.desc,def.icon));
    if(key==='metas'){renderMetas(ctx,content);root.append(content);return true;}
+   if(key==='boletins'){renderBoletins(ctx,content);root.append(content);return true;}
    if(key==='bateponto'){
      const bar=node('div','v4-nav-line');
      bar.append(mini(ctx,'Trocar servidor','servidores'),mini(ctx,'Meu painel de configurações','bot-geral'));
