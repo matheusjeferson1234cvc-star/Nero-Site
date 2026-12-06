@@ -852,7 +852,7 @@ module.exports=async(req,res)=>{
    if(req.method==='GET'){
     let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
-    return json(res,200,{config:config.bot_config?botSchema.normalize(config.bot_config):null,canEdit:rights.edit,revision:config.bot_config_revision||0,appliedRevision:config.bot_config_applied_revision||0,appliedAt:config.bot_config_applied_at||null,
+    return json(res,200,{guildId:gid,config:config.bot_config?botSchema.normalize(config.bot_config):null,canEdit:rights.edit,revision:Number.isInteger(config.bot_config_revision)?config.bot_config_revision:0,appliedRevision:config.bot_config_applied_revision||0,appliedAt:config.bot_config_applied_at||null,
      roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position})).sort((a,b)=>b.position-a.position),
      channels:channels.filter(c=>[0,5].includes(c.type)).map(c=>({id:c.id,name:c.name}))});
    }
@@ -866,7 +866,8 @@ module.exports=async(req,res)=>{
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
    try{botSchema.assertResources(normalized,roles,channels,gid)}catch(e){return json(res,400,{error:e.message})}
    let patch;
-    try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}&bot_config_revision=eq.${payload.revision}`,body:{bot_config:normalized,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
+    const revisionFilter=payload.revision===0?'&or=(bot_config_revision.eq.0,bot_config_revision.is.null)':`&bot_config_revision=eq.${payload.revision}`;
+    try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}${revisionFilter}`,body:{bot_config:normalized,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
     catch(e){return editorDbError(res,e)}
     if(!patch.length)return json(res,409,{code:'BOT_CONFIG_REVISION_CONFLICT',error:'Este servidor mudou enquanto você editava. Recarregue as configurações deste servidor e tente novamente.'});
     const saved=patch[0];

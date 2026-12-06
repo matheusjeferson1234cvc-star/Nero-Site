@@ -1229,6 +1229,7 @@ async function fetchBotEditor(){
   if(state.botLoading&&state.botLoadingGuild===forGuild)return;
   const sequence=++botEditorLoadSequence;state.botLoading=true;state.botLoadingGuild=forGuild;
   try{const response=await api(botUrl(forGuild));if(sequence!==botEditorLoadSequence||forGuild!==state.guild)return;
+   if(String(response.guildId||'')!==forGuild)throw Error('O Supabase retornou configurações de outro servidor. Recarregue e tente novamente.');
    state.botEditor=response;state.botEditorGuild=forGuild;state.botDraft=response.config?JSON.parse(JSON.stringify(response.config)):null;state.botDirty=false;state.botError='';
   }catch(e){if(sequence===botEditorLoadSequence&&forGuild===state.guild)state.botError=e.message}
   finally{if(sequence===botEditorLoadSequence){state.botLoading=false;state.botLoadingGuild=null;render()}}

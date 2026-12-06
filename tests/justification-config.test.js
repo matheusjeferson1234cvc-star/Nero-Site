@@ -58,4 +58,7 @@ test('editor identifica a configuração pelo servidor selecionado e usa uma tel
  assert.doesNotMatch(real,/bot-painel-just/);
  assert.match(api,/guildId:gid/);
  assert.match(api,/saved\.guild_id/);
+ assert.match(api,/guildId:gid/);
+ assert.match(api,/bot_config_revision\\.is\\.null/);
+ assert.match(real,/response\\.guildId/);
 });
