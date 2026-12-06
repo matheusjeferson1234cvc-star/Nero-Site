@@ -22,6 +22,10 @@
       "destination": "/api/index?centralRoute=invite"
     },
     {
+      "source": "/api/metas",
+      "destination": "/api/index?centralRoute=metas"
+    },
+    {
       "source": "/api/exams",
       "destination": "/api/index?centralRoute=exams"
     },
