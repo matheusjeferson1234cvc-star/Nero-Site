@@ -95,11 +95,9 @@
    const metrics=node('div','v4-metrics');
    const snapshot=state.canEdit&&state.moduleReports?.guild===state.guild?state.moduleReports.snapshot:null;
    const meetings=Array.isArray(snapshot?.meetings)?snapshot.meetings:null,tickets=Array.isArray(snapshot?.tickets)?snapshot.tickets:null;
-   metrics.append(metric('Servidores',state.guilds.length,'Ambientes disponíveis','users'));
-   metrics.append(metric('Registros de ponto',all.length,'Registros disponíveis','clock'));
-   metrics.append(metric('Membros do ponto',(data.members||[]).length,'Membros sincronizados','users'));
-   metrics.append(metric('Reuniões recentes',meetings?.length??'—','Até 100 registros sincronizados','calendar'));
-   metrics.append(metric('Tickets recentes',tickets?.length??'—','Até 100 registros sincronizados','file'));
+   metrics.append(metric('Horas validadas',fmt(totaled(complete)),'No período selecionado','clock'));
+   metrics.append(metric('Em serviço',live.length,'Cartões ativos','activity'));
+   metrics.append(metric('Membros',(data.members||[]).length,'Com acesso ao ponto','users'));
    metrics.append(metric('Justificativas',pending,'Pendentes de análise','file'));
    section.append(metrics);dash.append(section);
    const modules=group(ctx,[['bateponto','Sistema de Bate-ponto','Controle de horas, equipes, turnos e registros dos membros.','clock'],['recrutamento','Sistema de Recrutamento','Processo seletivo, provas, aprovação e revisão de candidatos.','users'],['provas','Sistema de Provas','Avaliações escritas por ticket, notas e resultados.','file'],['bot-reunioes','Sistema de Reuniões','Organize reuniões, presença, faltas e justificativas.','calendar'],['bot-atendimento','Sistema de Tickets','Atendimentos, responsáveis e histórico de solicitações.','users'],['justificativas','Sistema de Justificativas','Solicitações de ausência, análise e histórico.','file'],['bot-boasvindas','Boas-vindas e saída','Personalize mensagens automáticas de entrada e saída.','users'],['administracao','Central do líder','Consulte advertências, folgas e registros administrativos.','shield'],['configuracoes','Configurações','Personalize os painéis, canais, cargos e regras.','settings']],'','');
