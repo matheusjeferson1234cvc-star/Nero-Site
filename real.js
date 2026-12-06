@@ -1,7 +1,7 @@
 'use strict';
 // O painel de produção lê exclusivamente a API autenticada. Dados fictícios ficam em /demo.html.
 const $=id=>document.getElementById(id);
-const state={guild:null,data:null,guilds:[],managedGuilds:[],reauthRequired:false,canEdit:false,tab:'inicio',period:'week',month:null,shift:'Noite',presenceDate:null,offShift:'all',search:'',status:'todos',kind:'todos',reportShift:'todos',roles:null,botEditor:null,botDraft:null,botLoading:false,botError:'',botDirty:false,botShift:'manha',navOrigin:null,recruitKind:'policia',recruitKey:null,recruitData:null,recruitLoading:false,recruitSaving:false,recruitError:'',recruitDirty:false};
+const state={guild:null,data:null,guilds:[],managedGuilds:[],reauthRequired:false,canEdit:false,tab:'inicio',period:'week',month:null,shift:'Noite',presenceDate:null,offShift:'all',search:'',status:'todos',kind:'todos',reportShift:'todos',roles:null,botEditor:null,botEditorGuild:null,botDraft:null,botLoading:false,botLoadingGuild:null,botError:'',botDirty:false,botShift:'manha',navOrigin:null,recruitKind:'policia',recruitKey:null,recruitData:null,recruitLoading:false,recruitSaving:false,recruitError:'',recruitDirty:false};
 const shifts=['Manhã','Tarde','Noite','Madrugada'];
 const visibleShifts=()=>state.data?.viewScope==='shift'?shifts.filter(k=>(state.data.allowedShifts||[]).includes(shortShift[k])):shifts;
 const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API não respondeu em JSON. Confira se a pasta api foi publicada na raiz do projeto Vercel (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
@@ -159,9 +159,9 @@ const tabInfo={
  'site-preferencias':['Preferências do site','Navegação, visual e atualização do painel'],
  'bot-geral':['Regras do ponto','Meta global de horas, modo de ponto, fuso e tamanho da equipe'],
  'bot-turnos':['Turnos e cargos','Horários, cargos e responsáveis por turno'],
- 'bot-canais':['Canais e cargos gerais','Presença, auditoria, justificativas e advertências'],
+ 'bot-canais':['Canais e cargos gerais','Presença, auditoria e canais operacionais'],
  'bot-painel':['Painel de bate-ponto','Título, descrição e GIF do painel de ponto'],
- 'bot-painel-just':['Painel de justificativas','Título, descrição e GIF do painel de justificativas'],
+ 'bot-justificativas':['Configuração de justificativas','Canais de análise, histórico e aparência do painel'],
  'bot-reunioes':['Reuniões V2','Presença, faltas e justificativas independentes'],
  'bot-atendimento':['Atendimento','Histórico e situação dos tickets'],
  'bot-boasvindas':['Boas-vindas e saída','Mensagens automáticas de entrada e saída'],
@@ -189,7 +189,7 @@ const moduleDefs={
   ['cancelados','Cartões cancelados','Auditoria dos cancelamentos e motivos.','ico-x'],
   ['configuracoes','Configurar Bate-ponto','Todos os ajustes e painéis do sistema em um só lugar.','ico-settings'],
   ['bot-painel','Painel de ponto no Discord','Título, descrição e GIF do bate-ponto.','ico-clock'],
-  ['bot-painel-just','Painel de justificativas','Personalize as mensagens e o painel de justificativas.','ico-file'],
+  ['bot-justificativas','Configuração de justificativas','Canais de análise e logs, título, descrição e GIF em uma única tela.','ico-file'],
   ['bot-canais','Logs e canais','Canal único de presença, cargos e auditorias de registros.','ico-shield'],
   ['bot-turnos','Turnos e cargos','Cargos, horários e responsáveis de cada turno.','ico-calendar'],
   ['bot-geral','Regras e convites','Configure a meta global, equipes, convites e regras do ponto.','ico-users']]},
@@ -214,13 +214,12 @@ const moduleDefs={
  configuracoes:{title:'Central de configurações',intro:'Configurações do bot e do site reunidas e organizadas, com acesso por busca e categorias.',icon:'ico-settings',items:[
   ['bot-geral','Horas obrigatórias e regras do ponto','Configure a meta única, equipes, convites e fuso.','ico-clock'],
   ['bot-turnos','Turnos e cargos','Horários, cargos de turno, responsáveis e logs.','ico-calendar'],
-  ['bot-canais','Canais e cargos','Configure auditoria, canais e cargos de advertência.','ico-shield'],
+  ['bot-canais','Canais e cargos','Configure auditoria, presença e canais operacionais.','ico-shield'],
   ['bot-painel','Painel de bate-ponto','Personalize o painel principal do ponto.','ico-clock'],
-  ['bot-painel-just','Painel de justificativas','Personalize o painel de solicitações e justificativas.','ico-file'],
+  ['bot-justificativas','Justificativas','Configure análise, logs e aparência do painel em uma única tela.','ico-file'],
   ['bot-boasvindas','Boas-vindas e saída','Personalize os canais e mensagens de entrada e saída.','ico-users'],
   ['bot-alertas','Avisos e notificações','Mensagens privadas, comprovantes e regras automáticas.','ico-alert'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
-  ['justificativas','Histórico de justificativas','Consulte solicitações recebidas e analisadas pelo Discord.','ico-list'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
   ['cancelados','Auditoria dos cartões','Consulte pontos cancelados e os motivos registrados.','ico-file'],
   ['site-preferencias','Preferências do site','Organize sua página inicial, visual e atualização automática.','ico-settings'],
@@ -233,7 +232,7 @@ const parentTab=tab=>{
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
-const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-painel-just','bot-alertas','site-preferencias']);
+const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','site-preferencias']);
 const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
@@ -759,7 +758,7 @@ function moduleHub(key){
     {name:'Operação e cartões',desc:'Cartões ativos, presença e turnos.',tabs:['ativos','presenca','turno','mensal']},
     {name:'Ranking e relatórios',desc:'Horas, histórico e membros.',tabs:['ranking','relatorios','membros']},
     {name:'Justificativas e auditoria',desc:'Solicitações, advertências e cancelamentos.',tabs:['justificativas','advertencias','folgas','cancelados']},
-    {name:'Configurações do ponto',desc:'Painéis, turnos, regras e canais.',tabs:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-painel-just','bot-boasvindas','bot-alertas','permissoes']}
+    {name:'Configurações do ponto',desc:'Painéis, turnos, regras e canais.',tabs:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-boasvindas','bot-alertas','permissoes']}
    ];
    const allSections=[];
   for(const item of sections){
@@ -828,8 +827,9 @@ function moduleHub(key){
   configSearchInput.setAttribute('aria-label','Pesquisar configurações do bot e do site');
   configSearch.append(svgIcon('ico-settings'),configSearchInput);rows.append(configSearch);
   const groups=[
-   {title:'Bot · Ponto e turnos',description:'Regras da equipe, turnos, cargos, logs e avisos automáticos.',tabs:['bot-geral','bot-turnos','bot-canais','bot-alertas']},
-   {title:'Bot · Painéis do Discord',description:'Edite título, descrição e GIF e acompanhe a prévia dos painéis.',tabs:['bot-painel','bot-painel-just']},
+   {title:'Bot · Ponto e turnos',description:'Regras da equipe, turnos, cargos, logs e notificações.',tabs:['bot-geral','bot-turnos','bot-canais','bot-alertas']},
+   {title:'Bot · Painel do Discord',description:'Edite título, descrição e GIF do painel de bate-ponto.',tabs:['bot-painel']},
+   {title:'Bot · Justificativas',description:'Todos os ajustes de justificativas ficam juntos nesta tela.',tabs:['bot-justificativas']},
    {title:'Gestão, folgas e auditoria',description:'Folgas editáveis e consultas de justificativas, advertências e cancelamentos.',tabs:['folgas','justificativas','advertencias','cancelados']},
    {title:'Site, permissões e acesso',description:'Preferências deste navegador, permissões do servidor, ambientes e diagnóstico.',tabs:['site-preferencias','permissoes','servidores','laboratorio']}
   ];
@@ -922,13 +922,11 @@ function showServerPicker(){
 }
 async function chooseServer(id){
  if(!state.guilds.some(g=>String(g.guild_id)===String(id)))return;
- state.guild=String(id);state.moduleReports=null;state.data=null;state.canEdit=false;state.roles=null;state.botEditor=null;state.botDraft=null;
+ ++botEditorLoadSequence;state.botLoading=false;state.botLoadingGuild=null;
+ state.guild=String(id);state.moduleReports=null;state.data=null;state.canEdit=false;state.roles=null;state.botEditor=null;state.botEditorGuild=null;state.botDraft=null;
  state.botDirty=false;state.botError='';state.navOrigin=null;state.tab='inicio';state.search='';
- $('guild').value=state.guild;
- $('serverPicker').hidden=true;$('content').hidden=false;
- $('sidebar').hidden=false;$('mobileBottom').hidden=false;$('openSidebar').hidden=false;
- $('rows').replaceChildren(el('p','Carregando dados do servidor selecionado…','hint'));
- $('filters').replaceChildren();$('stats').hidden=true;await load();
+ $('guild').value=state.guild;$('serverPicker').hidden=true;$('content').hidden=false;$('sidebar').hidden=false;$('mobileBottom').hidden=false;$('openSidebar').hidden=false;
+ $('rows').replaceChildren(el('p','Carregando dados do servidor selecionado…','hint'));$('filters').replaceChildren();$('stats').hidden=true;await load();
 }
 async function refreshServers({silent=true}={}){
  try{
@@ -1106,7 +1104,7 @@ function renderWorkspaceShortcuts(){
  const nav=$('workspaceShortcuts');if(nav)nav.remove();
 }
 function renderNav(){
- const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-painel-just','bot-alertas','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['justificativas','cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
+ const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['justificativas','cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
  $('pageTitle').textContent=state.tab==='inicio'?'🏠 Painel de Controle':title;$('pageDescription').textContent=state.tab==='inicio'?'Visão geral dos sistemas do Nero Manager':description;
  document.body.classList.toggle('manager-overview',state.tab==='inicio');
  $('pageEyebrow').textContent=admin?'NERO BOT / ADMINISTRAÇÃO':config?'NERO BOT / CONFIGURAÇÕES':pointPages.has(state.tab)?'NERO BOT / BATE-PONTO':'NERO BOT / SISTEMAS';
@@ -1190,7 +1188,7 @@ function ownerLab(){
 }
 // Edição real das configurações do bot. Os controles só são apresentados ao
 // dono do servidor; a API também valida permissões, cargos, canais e revisão.
-const botUrl=()=>`bot-config?scope=editor&guildId=${encodeURIComponent(state.guild)}`;
+const botUrl=(guildId=state.guild)=>`bot-config?scope=editor&guildId=${encodeURIComponent(guildId)}`;
 // Prévia local de um painel: não publica mensagens no Discord.
 function makeDiscordPreview(kind,getVisual){
  const root=el('aside',undefined,'discord-preview-panel');
@@ -1225,16 +1223,16 @@ function makeDiscordPreview(kind,getVisual){
  };
  return {root,refresh};
 }
+let botEditorLoadSequence=0;
 async function fetchBotEditor(){
- if(state.botLoading)return;const forGuild=state.guild;state.botLoading=true;
- try{
-  const response=await api(botUrl());
-  if(forGuild!==state.guild)return;
-  state.botEditor=response;state.botDraft=response.config?JSON.parse(JSON.stringify(response.config)):null;
-  state.botDirty=false;state.botError='';
- }catch(e){if(forGuild===state.guild)state.botError=e.message}
- finally{state.botLoading=false;render()}
-}
+  const forGuild=state.guild;if(!forGuild)return;
+  if(state.botLoading&&state.botLoadingGuild===forGuild)return;
+  const sequence=++botEditorLoadSequence;state.botLoading=true;state.botLoadingGuild=forGuild;
+  try{const response=await api(botUrl(forGuild));if(sequence!==botEditorLoadSequence||forGuild!==state.guild)return;
+   state.botEditor=response;state.botEditorGuild=forGuild;state.botDraft=response.config?JSON.parse(JSON.stringify(response.config)):null;state.botDirty=false;state.botError='';
+  }catch(e){if(sequence===botEditorLoadSequence&&forGuild===state.guild)state.botError=e.message}
+  finally{if(sequence===botEditorLoadSequence){state.botLoading=false;state.botLoadingGuild=null;render()}}
+ }
 function refreshManagerReports(){
  if(!state.canEdit||!state.guild||state.moduleFetchGuild===state.guild)return;
  const guild=state.guild,cache=state.moduleReports;
@@ -1285,8 +1283,9 @@ function botConfigPage(){
    'Sua conta está em modo consulta. Para salvar, precisa ser dono deste servidor ou ter um cargo com a permissão oficial Administrador no Discord.';
   note(rows,message,'warning-note');
  }
+ if(state.botEditorGuild!==state.guild&&!state.botLoading&&!state.botError){state.botEditor=null;state.botDraft=null;fetchBotEditor();note(rows,'Carregando as configurações deste servidor…');return}
  if(!state.botEditor&&!state.botLoading){if(state.botError){note(rows,state.botError,'error');const retry=el('button','Tentar novamente','button');retry.onclick=()=>{state.botError='';fetchBotEditor()};rows.append(retry);return}note(rows,'Carregando configurações…');fetchBotEditor();return}
- if(state.botLoading){note(rows,'Carregando configurações…');return}
+ if(state.botLoading&&state.botLoadingGuild===state.guild){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
  if(!config){note(rows,'As configurações deste servidor ainda não estão disponíveis. Confira se o Nero Bot está ativo e tente novamente.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
  const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));
@@ -1340,15 +1339,7 @@ function botConfigPage(){
   const presence=section('📋 Logs de Presença','Escolha um único canal para os relatórios automáticos de manhã, tarde, noite e madrugada.');
   drop(presence,'Canal dos relatórios de presença',channelOptions,config.presenceChannelId,v=>config.presenceChannelId=v||null);
   presence.append(el('p','Cada turno envia seu relatório depois do encerramento no canal escolhido. Requer a versão corrigida do Nero Bot na Discloud.','hint'));
-  const just=section('Canais de justificativas','Defina onde os pedidos serão analisados e registrados.');
-  const justFields=el('div',undefined,'bot-two-cols');just.append(justFields);
-  drop(justFields,'Canal de análise',channelOptions,config.justifications.reviewChannelId,v=>config.justifications.reviewChannelId=v||null);
-  drop(justFields,'Canal de logs',channelOptions,config.justifications.logChannelId,v=>config.justifications.logChannelId=v||null);
-  const warnings=section('Advertências','Escolha o canal de avisos e os três cargos de advertência.');
-  drop(warnings,'Canal de advertências',channelOptions,config.justifications.warningChannelId,v=>config.justifications.warningChannelId=v||null);
-  const warningFields=el('div',undefined,'bot-two-cols');warnings.append(warningFields);
-  for(let i=0;i<3;i++)drop(warningFields,`Cargo da ${i+1}ª advertência`,roleOptions,config.justifications.warningRoles[i],v=>config.justifications.warningRoles[i]=v||null);
- }
+   }
  if(state.tab==='bot-painel'){
   const c=section('Painel de bate-ponto no Discord','Edite título, descrição e GIF do painel de ponto.');
   const titleInput=field(c,'Título do painel',config.panel.title,v=>config.panel.title=v,{max:100});
@@ -1360,20 +1351,24 @@ function botConfigPage(){
   const preview=makeDiscordPreview('ponto',()=>config.panel),layout=el('div',undefined,'discord-editor-layout');
   grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
  }
- if(state.tab==='bot-painel-just'){
-  const c=section('Painel de justificativas no Discord','Configure apenas a aparência do painel de justificativas. O painel de bate-ponto tem ajustes separados.');
+ if(state.tab==='bot-justificativas'){
+  const channels=section('📥 Canais de justificativas','Escolha onde os pedidos serão analisados e onde as decisões ficarão registradas.');
+  const channelFields=el('div',undefined,'bot-two-cols');channels.append(channelFields);
+  drop(channelFields,'Canal de análise',channelOptions,config.justifications.reviewChannelId,v=>config.justifications.reviewChannelId=v||null);
+  drop(channelFields,'Canal de logs / histórico',channelOptions,config.justifications.logChannelId,v=>config.justifications.logChannelId=v||null);
   config.justifications.panelVisual??={title:'Justificativa de ausência',description:'Solicite a análise de uma ausência pela Central de Horas.',customGif:null};
   const jp=config.justifications.panelVisual;
-  const titleInput=field(c,'Título do painel de justificativas',jp.title,v=>jp.title=v,{max:100});
+  const visual=section('🎨 Aparência do painel','Personalize o título, a descrição e o GIF exibidos no painel do Discord.');
+  const titleInput=field(visual,'Título do painel',jp.title,v=>jp.title=v,{max:100});
   titleInput.addEventListener('input',()=>{jp.title=titleInput.value;update()});
-  const lab=el('label',undefined,'bot-field');lab.append(el('span','Descrição do painel de justificativas'));const ta=el('textarea');ta.rows=6;ta.maxLength=1600;ta.value=jp.description;ta.oninput=()=>{jp.description=ta.value;update()};lab.append(ta);c.append(lab);
-  const gifInput=field(c,'Link HTTPS do GIF (opcional)',jp.customGif||'',v=>jp.customGif=v||null,{max:500});
+  const lab=el('label',undefined,'bot-field');lab.append(el('span','Descrição do painel'));const ta=el('textarea');ta.rows=5;ta.maxLength=1600;ta.value=jp.description;ta.oninput=()=>{jp.description=ta.value;update()};lab.append(ta);visual.append(lab);
+  const gifInput=field(visual,'Link HTTPS do GIF (opcional)',jp.customGif||'',v=>jp.customGif=v||null,{max:500});
   gifInput.addEventListener('input',()=>{jp.customGif=gifInput.value||null;update()});
-  c.append(el('p','As ações de justificar e acessar configurações permanecem funcionando. O bot aplica as alterações automaticamente.','hint'));
   const preview=makeDiscordPreview('justificativa',()=>jp),layout=el('div',undefined,'discord-editor-layout');
-  grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
+  grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
+  visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
- if(state.tab==='bot-boasvindas'){
+if(state.tab==='bot-boasvindas'){
   const defaults={join:{enabled:false,channelId:null,message:'Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros.'},leave:{enabled:false,channelId:null,message:'{nome} saiu do {servidor}. Até logo!'}};
   config.welcome??=defaults;
   for(const [kind,title] of [['join','👋 Boas-vindas'],['leave','🚪 Saída de membros']]){
@@ -1393,20 +1388,18 @@ function botConfigPage(){
   }
  }
  if(state.tab==='bot-alertas'){
-  const c=section('Avisos e notificações','Defina o que o bot envia. Para advertências automáticas, primeiro configure os cargos e o canal necessários.');
-  field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
-  c.append(el('p','Os comprovantes agora são enviados como mensagens organizadas no PV, sem imagens ou anexos. Esta mudança passa a valer depois de atualizar o bot na Discloud para a versão 3.7.3.','hint'));
-  const enable=field(c,'Ativar advertências automáticas',config.justifications.autoWarnings,v=>config.justifications.autoWarnings=v,{type:'checkbox'});
-  enable.onchange=async()=>{if(enable.checked&&!(await uiModal({title:'Ativar advertências automáticas?',message:'Ao ativar, o bot poderá aplicar cargos de advertência conforme as regras de presença e justificativas.',confirmLabel:'Sim, ativar'}))){enable.checked=false;return}config.justifications.autoWarnings=enable.checked;update()};
-  c.append(el('p','Advertências automáticas requerem canal e três cargos configurados. A análise continua sujeita às regras de presença e às justificativas.','hint'));
- }
- const action=el('div',undefined,'bot-actions'),save=el('button','Salvar configurações do bot','button'),reload=el('button','Descartar alterações e recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
- save.type='button';save.onclick=async()=>{save.disabled=true;status.textContent='Validando e salvando…';try{
-  const result=await api(botUrl(),{method:'POST',body:JSON.stringify({revision:state.botEditor.revision,config:state.botDraft})});
-  state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(state.botDraft));state.botDirty=false;state.botError='';
-  status.textContent='Configurações salvas.';await load();
- }catch(e){status.textContent=e.message;state.botError=e.message}finally{save.disabled=false}};
- reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
+   const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
+   field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
+   c.append(el('p','Os comprovantes são enviados como mensagens organizadas no PV, sem imagens ou anexos.','hint'));
+  }
+  const action=el('div',undefined,'bot-actions'),save=el('button','Salvar configurações do bot','button'),reload=el('button','Descartar alterações e recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
+ save.type='button';save.onclick=async()=>{const forGuild=state.guild,revision=state.botEditor?.revision,draft=JSON.parse(JSON.stringify(state.botDraft));save.disabled=true;status.textContent='Salvando no servidor selecionado…';try{
+   if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
+   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,config:draft})});if(forGuild!==state.guild)return;
+   state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botError='';
+   status.textContent='Configurações salvas neste servidor. Aguardando sincronização do Nero Bot.';await load();
+  }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{save.disabled=false}}
+  reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
  action.append(save,reload);grid.append(action,status);
  if(!state.canEdit){
   save.disabled=true;status.textContent='Modo consulta: nenhuma alteração será salva.';
