@@ -507,12 +507,12 @@ module.exports=async(req,res)=>{
    if(action==='settings'){
     const c=d.config||{},participantRoles=c.participantRoles,reviewerRoles=c.reviewerRoles;
     if(!Array.isArray(participantRoles)||!participantRoles.length||participantRoles.length>30||!participantRoles.every(x=>/^[0-9]{15,25}$/.test(String(x)))||!Array.isArray(reviewerRoles)||reviewerRoles.length>30||!reviewerRoles.every(x=>/^[0-9]{15,25}$/.test(String(x))))return json(res,400,{error:'Selecione cargos válidos'});
-    if(!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||'')))return json(res,400,{error:'Selecione os canais de resultado e análise'});
+    if(!/^[0-9]{15,25}$/.test(String(c.autoLogChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||'')))return json(res,400,{error:'Selecione os canais de autolog, resultado e análise'});
     if(c.bannerUrl&&(!/^https:\/\//i.test(c.bannerUrl)||String(c.bannerUrl).length>600))return json(res,400,{error:'Banner HTTPS inválido'});
     const [guildRoles,guildChannels]=await Promise.all([discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')]);
     const validRoles=new Set(guildRoles.filter(r=>r.id!==gid&&!r.managed).map(r=>r.id)),validChannels=new Set(guildChannels.filter(ch=>[0,5].includes(ch.type)).map(ch=>ch.id));
-    if([...participantRoles,...reviewerRoles].some(x=>!validRoles.has(x))||!validChannels.has(c.resultChannelId)||!validChannels.has(c.reviewChannelId))return json(res,400,{error:'Cargo ou canal não pertence a este servidor'});
-    const rows=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),config={...(rows[0]?.meta_config||{}),participantRoles,reviewerRoles,resultChannelId:c.resultChannelId,reviewChannelId:c.reviewChannelId,bannerUrl:String(c.bannerUrl||'')};
+    if([...participantRoles,...reviewerRoles].some(x=>!validRoles.has(x))||!validChannels.has(c.autoLogChannelId)||!validChannels.has(c.resultChannelId)||!validChannels.has(c.reviewChannelId))return json(res,400,{error:'Cargo ou canal não pertence a este servidor'});
+    const rows=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),config={...(rows[0]?.meta_config||{}),participantRoles,reviewerRoles,autoLogChannelId:c.autoLogChannelId,resultChannelId:c.resultChannelId,reviewChannelId:c.reviewChannelId,bannerUrl:String(c.bannerUrl||'')};
     await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:config,updated_at:new Date().toISOString()}});
     return json(res,200,{ok:true,config});
    }
