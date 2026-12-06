@@ -62,3 +62,28 @@ test('editor identifica a configuração pelo servidor selecionado e usa uma tel
  assert.match(api,/bot_config_revision\\.is\\.null/);
  assert.match(real,/response\\.guildId/);
 });
+
+test('servidor sem bot_config recebe editor inicial sem canais e preserva os demais padrões',()=>{
+ const initial=schema.defaults();
+ assert.equal(initial.justifications.reviewChannelId,null);
+ assert.equal(initial.justifications.logChannelId,null);
+ assert.equal(initial.pointMode,'team');
+ const stored=schema.mergeStored({justifications:{reviewChannelId:'123456789012345678',logChannelId:'234567890123456789'}});
+ assert.equal(stored.justifications.reviewChannelId,'123456789012345678');
+ assert.equal(stored.justifications.logChannelId,'234567890123456789');
+ assert.equal(stored.panel.title,'Central de Horas');
+ assert.deepEqual(stored.shifts.manha.roleIds,[]);
+});
+
+test('API salva apenas justificativas na primeira gravação para não substituir configurações locais do bot',()=>{
+ const api=fs.readFileSync('api/index.js','utf8');
+ assert.match(api,/config\.bot_config\?normalized:\{justifications:normalized\.justifications\}/);
+ assert.match(api,/config:botSchema\.mergeStored\(config\.bot_config\)/);
+ assert.match(api,/configInitialized:!!config\.bot_config/);
+});
+
+test('editor oferece acesso direto pelo histórico e identifica o canal de decisões',()=>{
+ const real=fs.readFileSync('real.js','utf8');
+ assert.match(real,/Configurar painel de justificativas pelo site/);
+ assert.match(real,/Canal de logs de aprovação e reprovação/);
+});
