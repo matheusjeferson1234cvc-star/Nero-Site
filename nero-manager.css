@@ -356,3 +356,6 @@ html[data-manager-theme=light] .welcome-variables strong{color:#26354a}
 html[data-manager-theme=light] .welcome-variables p{color:#65758b}
 @media(max-width:850px){.welcome-editor-layout{grid-template-columns:1fr}.welcome-preview-card{position:static}}
 @media(max-width:560px){.welcome-tabs{grid-template-columns:1fr}.welcome-tab{min-height:52px}.welcome-editor-card,.welcome-preview-card{padding:14px}.welcome-fields-grid,.welcome-visual-options{grid-template-columns:1fr}.welcome-preset-buttons .button{flex:1 1 auto}}
+
+.welcome-generated-card.has-avatar::before{content:"M";position:absolute;top:12px;left:14px;width:27px;height:27px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;background:#8e334a;color:#fff;font-size:11px;font-weight:900}
+.welcome-generated-card.has-avatar{position:relative}
