@@ -253,6 +253,8 @@ function renderRecruitmentPublish(rows,guild){
  const section=el('section',undefined,'recruit-editor');
  section.append(el('h3','Painel de recrutamento no Discord'),
   el('p','Escolha um canal e publique o painel Components V2 com GIF, emojis, duração da prova e botões Participar, Pegar meu ID e Aprovados. Publicar não abre inscrições.'));
+ const panelPreview=makeDiscordPreview('recrutamento',()=>({title:'📋 NERO BOT · RECRUTAMENTO',description:'Bem-vindo ao Sistema Oficial de Recrutamento. Clique em Participar para iniciar sua candidatura.'}));
+ section.append(panelPreview.root);panelPreview.refresh();
  rows.append(section);
  if(cache.channels===null&&!cache.loading&&!cache.error){
   cache.loading=true;
@@ -1059,7 +1061,7 @@ function announcementPage(){
  classic.append(classicTitle,classicMessage,footer);
  const v2=el('div',undefined,'nero-v2-container'),v2Title=el('strong',undefined,'nero-v2-title'),v2Message=el('p',undefined,'nero-v2-message'),v2Button=el('a','', 'nero-v2-button');
  v2.append(v2Title,v2Message,v2Button);
- box.append(user,classic);preview.append(box);
+ box.append(user,classic,v2);preview.append(box);
  preview.append(el('p','A prévia é demonstrativa. Os botões só ficam ativos na mensagem real depois da publicação.','nero-announcement-hint'));
  let sending=false,channelsLoaded=false;
  const validUrl=()=>{if(!buttonLabel.value.trim()&&!buttonUrl.value.trim())return true;try{return !!buttonLabel.value.trim()&&new URL(buttonUrl.value).protocol==='https:'}catch{return false}};
@@ -1217,7 +1219,7 @@ function makeDiscordPreview(kind,getVisual){
  const root=el('aside',undefined,'discord-preview-panel');
  root.append(el('span','PRÉVIA AO VIVO','discord-preview-kicker'),el('h3','Visual no Discord'));
  const view=el('div',undefined,'discord-preview-window');
- view.append(el('div',kind==='ponto'?'# bate-ponto':'# justificativas','discord-preview-channel'));
+ view.append(el('div',kind==='ponto'?'# bate-ponto':kind==='recrutamento'?'# recrutamento':kind==='boasvindas'?'# boas-vindas':'# justificativas','discord-preview-channel'));
  const message=el('div',undefined,'discord-preview-message');
  const avatar=el('span','C','discord-preview-avatar'),messageBody=el('div',undefined,'discord-preview-body');
  const author=el('div',undefined,'discord-preview-author');
@@ -1228,7 +1230,7 @@ function makeDiscordPreview(kind,getVisual){
  const imageError=el('p',undefined,'discord-preview-image-hint');imageError.hidden=true;
  embed.append(title,desc,gif,imageError);
  const actions=el('div',undefined,'discord-preview-actions');
- const labels=kind==='ponto'?['Iniciar / Encerrar','Pausar / Retornar','Gerenciar equipe','Meus pontos','Configurações']:['Enviar justificativa','Minhas solicitações'];
+ const labels=kind==='ponto'?['Iniciar / Encerrar','Pausar / Retornar','Gerenciar equipe','Meus pontos','Configurações']:kind==='recrutamento'?['Participar','Pegar meu ID','Aprovados']:['Enviar justificativa','Minhas solicitações'];
  for(const label of labels)actions.append(el('span',label,'discord-preview-action'));
  messageBody.append(author,embed,actions);message.append(avatar,messageBody);view.append(message);
  root.append(view,el('p','Prévia aproximada: os botões são ilustrativos. Nada é enviado ao Discord ao visualizar.','discord-preview-note'));
