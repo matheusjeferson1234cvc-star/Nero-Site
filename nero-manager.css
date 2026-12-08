@@ -359,3 +359,18 @@ html[data-manager-theme=light] .welcome-variables p{color:#65758b}
 
 .welcome-generated-card.has-avatar::before{content:"M";position:absolute;top:12px;left:14px;width:27px;height:27px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;background:#8e334a;color:#fff;font-size:11px;font-weight:900}
 .welcome-generated-card.has-avatar{position:relative}
+
+/* Publicação: editor livre para mensagens clássicas e Components V2. */
+.nero-announcement-editor{display:grid;align-content:start;gap:12px}
+.nero-announcement-editor>label{display:grid;gap:7px;font-size:12px;font-weight:700;color:var(--ink,#e5e7eb)}
+.nero-announcement-editor input,.nero-announcement-editor select,.nero-announcement-editor textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--border,#394554);border-radius:9px;background:var(--panel2,#111923);color:var(--ink,#f4f6f8);font:inherit}
+.nero-announcement-editor textarea{resize:vertical;line-height:1.55}
+.nero-announcement-preview{align-content:start;gap:12px}
+.nero-announcement-discord{min-width:0}
+.nero-announcement-discord .nero-announcement-embed[hidden],.nero-v2-container[hidden],.nero-v2-button[hidden]{display:none}
+.nero-v2-container{margin-top:12px;padding:14px;border:1px solid #555b66;border-radius:9px;border-left:4px solid #e32d4d;background:#2b2d31;color:#dbdee1;display:grid;gap:12px;overflow-wrap:anywhere}
+.nero-v2-title{font-size:14px;color:#f2f3f5;white-space:pre-wrap}
+.nero-v2-message{margin:0;font-size:13px;line-height:1.6;white-space:pre-wrap;color:#dbdee1}
+.nero-v2-button{display:inline-flex;width:max-content;max-width:100%;padding:8px 12px;border-radius:4px;background:#5865f2;color:#fff!important;text-decoration:none;font-size:12px;font-weight:700}
+.nero-announcement-status.success{color:#77dfb7}
+@media(max-width:850px){.nero-announcement-cols{grid-template-columns:minmax(0,1fr)}.nero-announcement-preview{position:static}}
