@@ -1029,55 +1029,78 @@ function neroUpdatesPage(){
  toggle();load().catch(e=>{status.textContent=e.message||'Não foi possível carregar atualizações'});
 }
 function announcementPage(){
- const rows=$('rows'),guildName=state.guilds.find(g=>g.guild_id===state.guild)?.name||'Servidor selecionado';
+ const rows=$('rows'),guild=String(state.guild||''),guildName=state.guilds.find(g=>g.guild_id===guild)?.name||'Servidor selecionado';
  const intro=el('div',undefined,'nero-announcement-head');
- intro.append(el('span','FERRAMENTA DO NERO BOT','module-kicker'),el('h2','Publicar comunicado'),el('p','Escolha o canal, edite o anúncio e confira a prévia. O bot só envia depois da sua confirmação.'));
+ intro.append(el('span','FERRAMENTA DO NERO BOT','module-kicker'),el('h2','Publicação e Components V2'),el('p','Crie, visualize, salve como rascunho e atualize mensagens já publicadas pelo Nero Bot.'));
  rows.append(intro);
- if(!state.canEdit){note(rows,'Só o dono ou Administrador do servidor pode publicar anúncios.','error');return}
- const cols=el('div',undefined,'nero-announcement-cols'),form=el('section',undefined,'nero-announcement-panel'),preview=el('section',undefined,'nero-announcement-panel');
+ if(!state.canEdit){note(rows,'Só o dono ou Administrador do servidor pode editar e publicar mensagens.','error');return}
+ const key='nero-announcement-draft:'+guild;
+ let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ const defaults={format:'v2',channelId:'',messageId:'',title:'🔴 NERO BOT | LANÇAMENTO OFICIAL',message:typeof NERO_LANCAMENTO==='string'?NERO_LANCAMENTO:'',buttonLabel:'',buttonUrl:''};
+ const draft={...defaults,...saved};
+ const cols=el('div',undefined,'nero-announcement-cols'),form=el('section',undefined,'nero-announcement-panel nero-announcement-editor'),preview=el('section',undefined,'nero-announcement-panel nero-announcement-preview');
  cols.append(form,preview);rows.append(cols);
  form.append(el('small','SERVIDOR SELECIONADO','nero-announcement-hint'),el('h3',guildName));
  const field=(name,control)=>{const label=el('label',name);label.append(control);form.append(label);return control};
  const channel=el('select');channel.append(option('Carregando canais...',''));field('Canal do Discord',channel);
- const title=el('input');title.type='text';title.maxLength=180;title.value='🔴 NERO BOT | LANÇAMENTO OFICIAL';field('Título',title);
- const message=el('textarea');message.rows=16;message.maxLength=3500;message.value=NERO_LANCAMENTO;field('Mensagem',message);
- const row=el('div',undefined,'nero-announcement-buttons'),refresh=el('button','Atualizar canais','button ghost'),send=el('button','Revisar e publicar','button');
- send.disabled=true;refresh.type='button';send.type='button';row.append(refresh,send);form.append(row);
- const status=el('p','Selecione o canal para publicar.','nero-announcement-status');status.setAttribute('role','status');form.append(status);
- preview.append(el('h3','Prévia no Discord'),el('small','O Discord aplicará a formatação da mensagem.','nero-announcement-hint'));
+ const format=el('select');format.append(option('Components V2 (recomendado)','v2'),option('Embed clássico','classic'));format.value=draft.format;field('Formato da mensagem',format);
+ const messageId=el('input');messageId.type='text';messageId.placeholder='ID da mensagem publicada (opcional)';messageId.value=draft.messageId;field('Editar mensagem existente',messageId);
+ const title=el('input');title.type='text';title.maxLength=180;title.value=draft.title;field('Título / cabeçalho',title);
+ const message=el('textarea');message.rows=12;message.maxLength=3500;message.value=draft.message;message.placeholder='Escreva o conteúdo da publicação...';field('Conteúdo da mensagem',message);
+ const buttonLabel=el('input');buttonLabel.type='text';buttonLabel.maxLength=80;buttonLabel.value=draft.buttonLabel;field('Texto do botão (opcional)',buttonLabel);
+ const buttonUrl=el('input');buttonUrl.type='url';buttonUrl.placeholder='https://...';buttonUrl.value=draft.buttonUrl;field('Link do botão (opcional)',buttonUrl);
+ const row=el('div',undefined,'nero-announcement-buttons'),refresh=el('button','Atualizar canais','button ghost'),save=el('button','Salvar rascunho','button ghost'),send=el('button','Revisar e publicar','button');
+ refresh.type=save.type=send.type='button';row.append(refresh,save,send);form.append(row);
+ const status=el('p','Edite o conteúdo e confira a prévia. Nada será enviado enquanto você não confirmar.','nero-announcement-status');status.setAttribute('role','status');form.append(status);
+ preview.append(el('h3','Prévia ao vivo no Discord'),el('small','A prévia muda conforme você edita.','nero-announcement-hint'));
  const box=el('div',undefined,'nero-announcement-discord'),user=el('div',undefined,'nero-announcement-user');
  user.append(el('span','N','nero-announcement-avatar'),el('strong','Nero Bot'),el('small','APP'));
- const embed=el('div',undefined,'nero-announcement-embed'),pTitle=el('strong'),pMessage=el('p'),pFooter=el('small','NERO BOT · Plataforma de Sistemas');
- embed.append(pTitle,pMessage,pFooter);box.append(user,embed);preview.append(box);
- preview.append(el('p','Apenas canais de texto/anúncios disponíveis. O bot precisa de permissão para enviar mensagens e embeds. Menções automáticas desativadas.','nero-announcement-hint'));
- let sending=false;
- const update=()=>{pTitle.textContent=title.value||'Título';pMessage.textContent=message.value||'Mensagem';send.disabled=sending||!channel.value||!title.value.trim()||!message.value.trim()};
- title.oninput=update;message.oninput=update;channel.onchange=update;update();
+ const classic=el('div',undefined,'nero-announcement-embed'),classicTitle=el('strong'),classicMessage=el('p'),footer=el('small','NERO BOT · Plataforma de Sistemas');
+ classic.append(classicTitle,classicMessage,footer);
+ const v2=el('div',undefined,'nero-v2-container'),v2Title=el('strong',undefined,'nero-v2-title'),v2Message=el('p',undefined,'nero-v2-message'),v2Button=el('a','', 'nero-v2-button');
+ v2.append(v2Title,v2Message,v2Button);
+ box.append(user,classic);preview.append(box);
+ preview.append(el('p','A prévia é demonstrativa. Os botões só ficam ativos na mensagem real depois da publicação.','nero-announcement-hint'));
+ let sending=false,channelsLoaded=false;
+ const validUrl=()=>{if(!buttonLabel.value.trim()&&!buttonUrl.value.trim())return true;try{return !!buttonLabel.value.trim()&&new URL(buttonUrl.value).protocol==='https:'}catch{return false}};
+ const persist=()=>{draft.format=format.value;draft.channelId=channel.value;draft.messageId=messageId.value.trim();draft.title=title.value;draft.message=message.value;draft.buttonLabel=buttonLabel.value;draft.buttonUrl=buttonUrl.value;try{localStorage.setItem(key,JSON.stringify(draft))}catch{}};
+ const update=()=>{
+  const isV2=format.value==='v2';classic.hidden=isV2;v2.hidden=!isV2;
+  classicTitle.textContent=title.value||'Título da publicação';classicMessage.textContent=message.value||'Escreva sua mensagem para visualizar aqui.';
+  v2Title.textContent=title.value?'## '+title.value:'## Título da publicação';v2Message.textContent=message.value||'Escreva sua mensagem para visualizar aqui.';
+  v2Button.hidden=!buttonLabel.value.trim()||!validUrl();v2Button.textContent=buttonLabel.value.trim();v2Button.href=validUrl()?buttonUrl.value:'#';
+  send.textContent=messageId.value.trim()?'Revisar e atualizar mensagem':'Revisar e publicar';
+  send.disabled=sending||!channel.value||!title.value.trim()||!message.value.trim()||!validUrl();
+  save.disabled=sending;
+ };
+ for(const input of [format,title,message,messageId,buttonLabel,buttonUrl])input.addEventListener('input',update);
+ format.onchange=update;channel.onchange=update;
+ save.onclick=()=>{persist();status.textContent='Rascunho salvo neste navegador para este servidor.';status.className='nero-announcement-status success'};
  async function loadChannels(){
   if(sending)return;refresh.disabled=true;send.disabled=true;status.textContent='Consultando canais do Discord...';
-  try{
-   const result=await api('announce-channels?guildId='+encodeURIComponent(state.guild));
-   channel.replaceChildren(option('Selecione um canal...',''));
+  try{const result=await api('announce-channels?guildId='+encodeURIComponent(guild));channel.replaceChildren(option('Selecione um canal...',''));
    for(const c of result.channels||[])channel.append(option('#'+c.name+(c.kind==='anúncios'?' · anúncios':''),c.id));
-   status.textContent=result.channels?.length?'Escolha o canal e confira a prévia antes de publicar.':'Nenhum canal encontrado. Confira as permissões do Nero Bot.';
+   if((result.channels||[]).some(c=>c.id===draft.channelId))channel.value=draft.channelId;
+   channelsLoaded=true;status.textContent=result.channels?.length?'Canais carregados. Edite, salve ou publique sua mensagem.':'Nenhum canal encontrado. Confira as permissões do Nero Bot.';
   }catch(e){channel.replaceChildren(option('Não foi possível listar canais',''));status.textContent=e.message;status.className='nero-announcement-status error'}
   finally{refresh.disabled=false;update()}
  }
  refresh.onclick=loadChannels;
  send.onclick=async()=>{
-  if(sending||!channel.value||!title.value.trim()||!message.value.trim())return;
-  const channelId=channel.value,channelLabel=channel.selectedOptions[0]?.textContent||'canal escolhido';
-  const accepted=await uiModal({title:'Publicar comunicado?',message:'O Nero Bot vai enviar esta mensagem no canal '+channelLabel+' do servidor '+guildName+'. Confirma o envio?',confirmLabel:'Sim, publicar',cancelLabel:'Voltar'});
+  if(sending||!channel.value||!title.value.trim()||!message.value.trim()||!validUrl())return;
+  const editing=!!messageId.value.trim(),channelLabel=channel.selectedOptions[0]?.textContent||'canal escolhido';
+  const accepted=await uiModal({title:editing?'Atualizar mensagem publicada?':'Publicar mensagem?',message:'O Nero Bot vai '+(editing?'editar a mensagem informada':'enviar uma nova mensagem')+' em '+channelLabel+' no servidor '+guildName+'. Confirma?',confirmLabel:editing?'Sim, atualizar':'Sim, publicar',cancelLabel:'Voltar'});
   if(!accepted)return;
-  sending=true;refresh.disabled=true;update();status.className='nero-announcement-status';status.textContent='Enviando para o Discord...';
+  sending=true;persist();refresh.disabled=true;update();status.className='nero-announcement-status';status.textContent=editing?'Atualizando mensagem no Discord...':'Publicando no Discord...';
   try{
-   const result=await api('announce?guildId='+encodeURIComponent(state.guild),{method:'POST',body:JSON.stringify({channelId,title:title.value.trim(),message:message.value.trim()})});
-   status.replaceChildren(el('span','Comunicado publicado! '));
-   const link=el('a','Ver no Discord');link.href=result.url;link.target='_blank';link.rel='noopener noreferrer';status.append(link);status.className='nero-announcement-status success';
+   const result=await api('announce?guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({channelId:channel.value,format:format.value,title:title.value.trim(),message:message.value.trim(),buttonLabel:buttonLabel.value.trim(),buttonUrl:buttonUrl.value.trim(),messageId:messageId.value.trim()})});
+   if(result.messageId)messageId.value=result.messageId;persist();
+   status.replaceChildren(el('span',editing?'Mensagem atualizada! ':'Mensagem publicada! '));
+   const link=el('a','Abrir no Discord');link.href=result.url;link.target='_blank';link.rel='noopener noreferrer';status.append(link);status.className='nero-announcement-status success';
   }catch(e){status.textContent=e.message;status.className='nero-announcement-status error'}
   finally{sending=false;refresh.disabled=false;update()}
  };
- loadChannels();
+ update();loadChannels();
 }
 
 function setSidebarOpen(open){
