@@ -291,3 +291,68 @@ html[data-manager-theme=light] body.manager-overview .manager-modules .v4-tool[d
 html[data-manager-theme=light] .manager-select-trigger{background:#fff;border-color:#d8e1ed;color:#25374a}
 html[data-manager-theme=light] .manager-select-option[aria-selected=true]{background:#e9f2fc;color:#245a91}
 @media(max-width:650px){.manager-select-trigger{min-height:44px}.manager-select-option{min-height:44px}.manager-select-panel .manager-select-search{font-size:16px!important}}
+
+
+/* Nero — editor de boas-vindas com abas, modelos e prévia ao vivo. */
+.welcome-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.welcome-tab{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:12px 16px;border:1px solid var(--border-strong,#375063);border-radius:13px;background:var(--panel2,#16212e);color:var(--ink,#f3f7fa);font-weight:750;text-align:left}
+.welcome-tab.active{border-color:#ff6574;background:linear-gradient(110deg,#542b38,#282632);box-shadow:inset 3px 0 #ff6574}
+.welcome-tab-status{font-size:9px;letter-spacing:.08em;color:#9aabba}
+.welcome-tab.active .welcome-tab-status{color:#ffc0c6}
+.welcome-editor-intro{padding:4px 2px 2px}
+.welcome-editor-kicker{display:block;font-size:10px;font-weight:850;letter-spacing:.14em;color:#ff8994}
+.welcome-editor-intro h3{font-size:clamp(20px,2.5vw,25px);margin:7px 0}
+.welcome-editor-intro p{font-size:13px;line-height:1.6;color:var(--muted,#a4b4c3);max-width:720px}
+.welcome-editor-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr);gap:16px;align-items:start}
+.welcome-editor-card,.welcome-preview-card{min-width:0;padding:19px;border:1px solid var(--border,#253442);border-radius:16px;background:var(--panel,#101923);display:grid;gap:15px}
+.welcome-card-heading,.welcome-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800}
+.welcome-status{padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800}
+.welcome-status.is-on{background:#123c32;color:#7ce3bd;border:1px solid #276b58}
+.welcome-status.is-off{background:#332b30;color:#c7a7ae;border:1px solid #55404a}
+.welcome-fields-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.45fr);gap:12px;align-items:end}
+.welcome-fields-grid .bot-field input[type=color]{width:100%;height:44px;padding:5px}
+.welcome-message-field textarea{min-height:118px;resize:vertical}
+.welcome-presets{display:grid;gap:8px}
+.welcome-presets-label{font-size:12px;font-weight:750;color:var(--muted,#a4b4c3)}
+.welcome-preset-buttons{display:flex;gap:7px;flex-wrap:wrap}
+.welcome-preset-buttons .button{min-height:34px;padding:7px 11px;font-size:11px}
+.welcome-visual-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.welcome-visual-options .bot-field.bot-toggle{min-height:54px;padding:9px 11px}
+.welcome-variables{padding:12px 13px;border:1px solid #354453;border-radius:12px;background:#111c27;display:grid;gap:5px}
+.welcome-variables strong{font-size:12px;color:#f1f5f9}
+.welcome-variables p{font-size:11px;line-height:1.6;color:#a5b6c5;margin:0;overflow-wrap:anywhere}
+.welcome-preview-card{position:sticky;top:76px}
+.welcome-preview-heading{align-items:flex-start}
+.welcome-preview-heading>strong{font-size:13px}
+.welcome-discord-window{overflow:hidden;border:1px solid #343943;border-radius:13px;background:#313338;color:#dbdee1}
+.welcome-discord-channel{padding:11px 13px;border-bottom:1px solid #42454d;color:#f2f3f5;font-size:11px;font-weight:750}
+.welcome-discord-message{display:flex;gap:10px;padding:14px 12px;align-items:flex-start}
+.welcome-discord-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ff6574,#9c263d);font-size:15px;font-weight:900;color:white}
+.welcome-discord-body{min-width:0;flex:1}
+.welcome-discord-author{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.welcome-discord-author strong{font-size:12px;color:#f2f3f5}
+.welcome-discord-author small{margin-left:auto;color:#949ba4;font-size:9px}
+.welcome-discord-bot{font-size:8px;font-weight:850;background:#5865f2;color:white;border-radius:4px;padding:2px 4px}
+.welcome-discord-embed{border-left:4px solid #16a34a;border-radius:4px;background:#2b2d31;padding:12px;min-width:0}
+.welcome-discord-title{display:block;font-size:13px;color:#f2f3f5;overflow-wrap:anywhere}
+.welcome-discord-text{margin:8px 0 0;font-size:12px;line-height:1.65;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere}
+.welcome-discord-member{display:block;margin-top:10px;color:#aeb5bf;font-size:10px}
+.welcome-generated-card{margin-top:12px;min-height:105px;padding:14px;border:1px solid #4b5663;border-radius:10px;background:radial-gradient(circle at 85% 15%,#6c344a,#252a32 56%);display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.welcome-generated-card[hidden]{display:none}
+.welcome-generated-kicker{font-size:8px;font-weight:850;letter-spacing:.13em;color:#ffb1b8}
+.welcome-generated-name{font-size:18px;color:white}
+.welcome-generated-detail{font-size:10px;color:#c1c9d3}
+.welcome-generated-card.has-avatar{padding-top:44px}
+.welcome-custom-gif{display:block;max-width:100%;max-height:190px;object-fit:contain;margin-top:10px;border-radius:8px}
+.welcome-custom-gif[hidden],.welcome-gif-error[hidden]{display:none}
+.welcome-gif-error{display:block;color:#ffc1a9;font-size:10px;margin-top:8px}
+.welcome-preview-note{font-size:10px;line-height:1.6;color:var(--muted2,#8195a8);margin:0}
+html[data-manager-theme=light] .welcome-editor-card,html[data-manager-theme=light] .welcome-preview-card{background:#fff;border-color:#e0e6ef}
+html[data-manager-theme=light] .welcome-editor-intro p,html[data-manager-theme=light] .welcome-presets-label{color:#65758b}
+html[data-manager-theme=light] .welcome-tab{background:#f8f9fd;border-color:#dce3ed;color:#26354a}
+html[data-manager-theme=light] .welcome-tab.active{background:#fff1f2;border-color:#f0b5bc;color:#772c39}
+html[data-manager-theme=light] .welcome-variables{background:#f7f9fc;border-color:#e0e6ef}
+html[data-manager-theme=light] .welcome-variables strong{color:#26354a}
+html[data-manager-theme=light] .welcome-variables p{color:#65758b}
+@media(max-width:850px){.welcome-editor-layout{grid-template-columns:1fr}.welcome-preview-card{position:static}}
+@media(max-width:560px){.welcome-tabs{grid-template-columns:1fr}.welcome-tab{min-height:52px}.welcome-editor-card,.welcome-preview-card{padding:14px}.welcome-fields-grid,.welcome-visual-options{grid-template-columns:1fr}.welcome-preset-buttons .button{flex:1 1 auto}}
