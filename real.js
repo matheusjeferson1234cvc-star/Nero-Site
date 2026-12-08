@@ -1371,24 +1371,122 @@ function botConfigPage(){
  }
 if(state.tab==='bot-boasvindas'){
   const defaults={join:{enabled:false,channelId:null,message:'Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros.'},leave:{enabled:false,channelId:null,message:'{nome} saiu do {servidor}. Até logo!'}};
-  config.welcome??=defaults;
-  for(const [kind,title] of [['join','👋 Boas-vindas'],['leave','🚪 Saída de membros']]){
-   const item=config.welcome[kind]??=defaults[kind];const c=section(title,'Escolha o canal e personalize a mensagem automática.');item.title??=kind==='join'?'👋 Bem-vindo(a)!':'👋 Até logo!';item.color??=kind==='join'?'#16a34a':'#dc2626';item.avatar??=true;item.banner??=true;
-   field(c,'Ativar sistema',item.enabled,v=>item.enabled=v,{type:'checkbox'});
-   drop(c,'Canal de publicação',channelOptions,item.channelId,v=>item.channelId=v||null);
-   const titleField=field(c,'Título da mensagem',item.title,v=>{item.title=v;sample()},{max:100});
-   field(c,'Cor do destaque',item.color,v=>{item.color=v;sample()},{type:'color'});
-   field(c,'Exibir avatar',item.avatar,v=>item.avatar=v,{type:'checkbox'});
-   field(c,'Exibir banner animado',item.banner,v=>item.banner=v,{type:'checkbox'});
-   field(c,'Link HTTPS de GIF personalizado (opcional)',item.gif||'',v=>item.gif=v||null,{max:500});
-   const lab=el('label',undefined,'bot-field');lab.append(el('span','Mensagem'));const ta=el('textarea');ta.rows=4;ta.maxLength=1000;ta.value=item.message;lab.append(ta);c.append(lab);
-   const preview=el('div',undefined,'discord-preview-embed'),pt=el('strong',kind==='join'?'👋 Bem-vindo(a)!':'👋 Até logo!'),pd=el('p');preview.append(pt,pd);c.append(preview);
-   const sample=()=>{pt.textContent=item.title;preview.style.borderLeftColor=item.color;pd.textContent=ta.value.replace(/\{(membro|nome|servidor|total)\}/g,(_,k)=>({membro:'@Membro',nome:'Membro',servidor:'Seu servidor',total:'150'}[k]));};sample();
-   ta.oninput=()=>{item.message=ta.value;sample();update()};
-   c.append(el('p','Variáveis: {membro}, {nome}, {servidor}, {total}. Use /boasvindas no Discord para testar.','hint'));
+  config.welcome??={join:{...defaults.join},leave:{...defaults.leave}};
+  for(const key of ['join','leave']){
+   config.welcome[key]??={...defaults[key]};
+   const value=config.welcome[key];
+   value.title??=key==='join'?'👋 Bem-vindo(a)!':'👋 Até logo!';
+   value.color??=key==='join'?'#16a34a':'#dc2626';
+   value.avatar??=true;value.banner??=true;
   }
- }
- if(state.tab==='bot-alertas'){
+  const kind=state.welcomeEditorKind==='leave'?'leave':'join';
+  const item=config.welcome[kind],isJoin=kind==='join';
+  const tabs=el('div',undefined,'welcome-tabs');
+  for(const [key,label,icon] of [['join','Boas-vindas','👋'],['leave','Saída de membros','🚪']]){
+   const b=el('button',undefined,'welcome-tab'+(key===kind?' active':''));
+   b.type='button';b.setAttribute('aria-pressed',String(key===kind));
+   b.append(el('span',icon+' '+label),el('small',config.welcome[key].enabled?'ATIVO':'DESATIVADO','welcome-tab-status'));
+   b.onclick=()=>{state.welcomeEditorKind=key;render()};
+   tabs.append(b);
+  }
+  grid.append(tabs);
+  const intro=el('div',undefined,'welcome-editor-intro');
+  intro.append(el('span',isJoin?'MENSAGEM DE ENTRADA':'MENSAGEM DE SAÍDA','welcome-editor-kicker'));
+  intro.append(el('h3',isJoin?'Receba novos membros com a identidade do servidor':'Personalize a mensagem de despedida'));
+  intro.append(el('p',isJoin?'Defina onde o Nero publica, ajuste o texto e confira como a mensagem ficará antes de salvar.':'Configure o canal e a mensagem exibida quando alguém sair do servidor.'));
+  grid.append(intro);
+  const layout=el('div',undefined,'welcome-editor-layout');
+  const editor=el('section',undefined,'welcome-editor-card'),preview=el('aside',undefined,'welcome-preview-card');
+  layout.append(editor,preview);grid.append(layout);
+  const top=el('div',undefined,'welcome-card-heading');
+  top.append(el('div',isJoin?'⚙️ Configuração de entrada':'⚙️ Configuração de saída'));
+  top.append(el('span',item.enabled?'Sistema ativo':'Sistema desativado','welcome-status '+(item.enabled?'is-on':'is-off')));
+  editor.append(top);
+  field(editor,'Ativar mensagem automática',item.enabled,v=>item.enabled=v,{type:'checkbox'});
+  drop(editor,'Canal onde será publicada',channelOptions,item.channelId,v=>item.channelId=v||null);
+  const pair=el('div',undefined,'welcome-fields-grid');
+  const titleInput=field(pair,'Título da mensagem',item.title,v=>{item.title=v;refreshPreview()},{max:100});
+  const colorInput=field(pair,'Cor do destaque',item.color,v=>{item.color=v;refreshPreview()},{type:'color'});
+  editor.append(pair);
+  const textLabel=el('label',undefined,'bot-field welcome-message-field');
+  textLabel.append(el('span','Texto da mensagem'));
+  const ta=el('textarea');ta.rows=5;ta.maxLength=1000;ta.value=item.message||'';
+  ta.placeholder=isJoin?'Bem-vindo(a), {membro}, ao {servidor}!':'Até logo, {nome}!';
+  textLabel.append(ta);editor.append(textLabel);
+  const templates=isJoin?[
+   ['Padrão','Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros. Leia as regras e aproveite!'],
+   ['Curta','Olá, {membro}! Que bom ter você no {servidor}.'],
+   ['Comunidade','Seja bem-vindo(a), {membro}! Você é o membro nº {total} do {servidor}.']
+  ]:[
+   ['Agradecimento','Até logo, {nome}! Obrigado por fazer parte do {servidor}.'],
+   ['Curta','{nome} saiu do {servidor}. Até mais!'],
+   ['Com membros','Sentiremos sua falta, {nome}! Agora somos {total} membros.']
+  ];
+  const presets=el('div',undefined,'welcome-presets');
+  presets.append(el('span','Modelos rápidos','welcome-presets-label'));
+  const presetButtons=el('div',undefined,'welcome-preset-buttons');
+  for(const [label,value] of templates){
+   const b=el('button',label,'button ghost');b.type='button';
+   b.onclick=()=>{item.message=value;ta.value=value;update();refreshPreview()};
+   presetButtons.append(b);
+  }
+  presets.append(presetButtons);editor.append(presets);
+  const toggles=el('div',undefined,'welcome-visual-options');
+  field(toggles,'Exibir avatar no cartão',item.avatar,v=>{item.avatar=v;refreshPreview()},{type:'checkbox'});
+  field(toggles,'Exibir cartão visual',item.banner,v=>{item.banner=v;refreshPreview()},{type:'checkbox'});
+  editor.append(toggles);
+  field(editor,'GIF personalizado (link HTTPS opcional)',item.gif||'',v=>{item.gif=v||null;refreshPreview()},{max:500});
+  const vars=el('div',undefined,'welcome-variables');
+  vars.append(el('strong','Variáveis disponíveis'));
+  vars.append(el('p','{membro} menção • {nome} nome • {servidor} nome do servidor • {total} quantidade de membros'));
+  editor.append(vars);
+  const previewHead=el('div',undefined,'welcome-preview-heading');
+  previewHead.append(el('span','PRÉVIA AO VIVO','welcome-editor-kicker'),el('strong','Como aparece no Discord'));
+  preview.append(previewHead);
+  const discord=el('div',undefined,'welcome-discord-window');
+  discord.append(el('div','# '+(isJoin?'boas-vindas':'despedidas'),'welcome-discord-channel'));
+  const message=el('div',undefined,'welcome-discord-message');
+  const botAvatar=el('span','N','welcome-discord-avatar');
+  const body=el('div',undefined,'welcome-discord-body');
+  const author=el('div',undefined,'welcome-discord-author');
+  author.append(el('strong','Nero Bot'),el('span','BOT','welcome-discord-bot'),el('small','agora'));
+  const embed=el('div',undefined,'welcome-discord-embed');
+  const previewTitle=el('strong',undefined,'welcome-discord-title');
+  const previewText=el('p',undefined,'welcome-discord-text');
+  const previewMember=el('small',undefined,'welcome-discord-member');
+  const generated=el('div',undefined,'welcome-generated-card');
+  generated.append(el('span',isJoin?'NOVO MEMBRO':'ATÉ LOGO','welcome-generated-kicker'),el('strong','Nome do membro','welcome-generated-name'),el('small','Seu servidor • Membro nº 150','welcome-generated-detail'));
+  const gif=el('img',undefined,'welcome-custom-gif');gif.alt='GIF personalizado da mensagem';gif.hidden=true;
+  const gifError=el('small','Não foi possível carregar o GIF informado.','welcome-gif-error');gif.hidden=true;
+  embed.append(previewTitle,previewText,previewMember,generated,gif,gifError);
+  body.append(author,embed);message.append(botAvatar,body);discord.append(message);preview.append(discord);
+  preview.append(el('p','Prévia ilustrativa. O cartão final é montado pelo Nero Bot com os dados reais do membro e do servidor.','welcome-preview-note'));
+  const sampleVars={membro:'@Membro',nome:'Nome do membro',servidor:'Seu servidor',total:'150'};
+  function refreshPreview(){
+   previewTitle.textContent=item.title|| (isJoin?'👋 Bem-vindo(a)!':'🚪 Até logo!');
+   previewText.textContent=String(item.message||'').replace(/\{(membro|nome|servidor|total)\}/g,(_,key)=>sampleVars[key]);
+   previewMember.textContent='👤 Membro: Nome do membro  •  👥 Total: 150';
+   embed.style.borderLeftColor=/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:(isJoin?'#16a34a':'#dc2626');
+   generated.hidden=!item.banner;
+   generated.classList.toggle('has-avatar',!!item.avatar);
+   generated.querySelector('.welcome-generated-kicker').textContent=isJoin?'CARTÃO DE BOAS-VINDAS':'CARTÃO DE DESPEDIDA';
+   generated.querySelector('.welcome-generated-name').textContent='Nome do membro';
+   generated.querySelector('.welcome-generated-detail').textContent=sampleVars.servidor+' • Membro nº 150';
+   const url=String(item.gif||'').trim();
+   gif.hidden=true;gifError.hidden=true;gif.removeAttribute('src');
+   if(url&&item.banner){
+    try{const parsed=new URL(url);if(parsed.protocol!=='https:')throw Error('HTTPS obrigatório');gif.onerror=()=>{gif.hidden=true;gifError.hidden=false};gif.onload=()=>{gif.hidden=false};gif.src=parsed.href}
+    catch{gifError.hidden=false}
+   }
+   const status=editor.querySelector('.welcome-status');
+   if(status){status.textContent=item.enabled?'Sistema ativo':'Sistema desativado';status.classList.toggle('is-on',!!item.enabled);status.classList.toggle('is-off',!item.enabled)}
+  }
+  titleInput.oninput=()=>{item.title=titleInput.value;update()};
+  colorInput.oninput=()=>{item.color=colorInput.value;update()};
+  ta.oninput=()=>{item.message=ta.value;update()};
+  livePreview=refreshPreview;
+  refreshPreview();
+ } if(state.tab==='bot-alertas'){
    const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
    field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
    c.append(el('p','Os comprovantes são enviados como mensagens organizadas no PV, sem imagens ou anexos.','hint'));
