@@ -1317,9 +1317,9 @@ function botConfigPage(){
  const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: ao salvar Justificativas, os demais ajustes do bot serão preservados.','hint'));
  rows.append(intro);
  const grid=el('div',undefined,'bot-config-form');rows.append(grid);
- let livePreview=()=>{};
+ let livePreview=null;
  const section=(heading,description)=>{const body=el('section',undefined,'bot-section');body.append(el('h3',heading),el('p',description,'bot-section-description'));grid.append(body);return body};
- const update=()=>{state.botDirty=true;state.botError='';const msg=rows.querySelector('.bot-status');if(msg)msg.textContent='Alterações não salvas. Toque em Salvar para enviar ao bot.';livePreview()};
+ const update=()=>{state.botDirty=true;state.botError='';const msg=rows.querySelector('.bot-status');if(msg)msg.textContent='Alterações não salvas. Toque em Salvar para enviar ao bot.';livePreview?.()};
  const field=(wrap,label,value,change,{type='text',max=150,min,maxNum,step}={})=>{const box=el('label',undefined,'bot-field'+(type==='checkbox'?' bot-toggle':'')),text=el('span',label),i=el('input');i.type=type;if(type==='checkbox'){i.checked=!!value;i.setAttribute('role','switch');i.setAttribute('aria-checked',String(!!value));}else i.value=value??'';if(max)i.maxLength=max;if(min!==undefined)i.min=min;if(maxNum!==undefined)i.max=maxNum;if(step)i.step=step;
   i.onchange=()=>{if(type==='checkbox')i.setAttribute('aria-checked',String(i.checked));change(type==='checkbox'?i.checked:type==='number'?Number(i.value):i.value);update()};box.append(text,i);wrap.append(box);return i};
  const drop=(wrap,label,options,value,change,{navigationOnly=false}={})=>{const box=el('label',undefined,'bot-field'),title=el('span',label),sel=el('select');for(const [name,id] of options)sel.append(option(name,id));sel.value=value??'';sel.onchange=()=>{change(sel.value);if(!navigationOnly)update()};box.append(title,sel);wrap.append(box);return sel};
@@ -1515,6 +1515,11 @@ if(state.tab==='bot-boasvindas'){
    const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
    field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
    c.append(el('p','Os comprovantes são enviados como mensagens organizadas no PV, sem imagens ou anexos.','hint'));
+  }
+  if(!livePreview){
+   const info=tabInfo[state.tab]||['Configuração do Nero Bot','Prévia da mensagem deste sistema.'];
+   const preview=makeDiscordPreview('sistema',()=>({title:info[0],description:info[1]}));
+   const layout=el('div',undefined,'discord-editor-layout');layout.append(preview.root);grid.append(layout);livePreview=preview.refresh;livePreview();
   }
   const action=el('div',undefined,'bot-actions'),save=el('button','Salvar configurações do bot','button'),reload=el('button','Descartar alterações e recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
  save.type='button';save.onclick=async()=>{const forGuild=state.guild,revision=state.botEditor?.revision,draft=JSON.parse(JSON.stringify(state.botDraft));save.disabled=true;status.textContent='Salvando no servidor selecionado…';try{
