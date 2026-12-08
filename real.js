@@ -1089,7 +1089,7 @@ function announcementPage(){
  }
  refresh.onclick=loadChannels;
  loadMessage.onclick=async()=>{
-  if(sending||!channel.value||!/^\\d{15,25}$/.test(messageId.value.trim())){status.textContent='Selecione o canal e informe o ID da mensagem que deseja carregar.';status.className='nero-announcement-status error';return}
+  if(sending||!channel.value||!/^\d{15,25}$/.test(messageId.value.trim())){status.textContent='Selecione o canal e informe o ID da mensagem que deseja carregar.';status.className='nero-announcement-status error';return}
   loadMessage.disabled=true;status.textContent='Carregando a mensagem publicada...';status.className='nero-announcement-status';
   try{
    const result=await api('announce-message?guildId='+encodeURIComponent(guild)+'&channelId='+encodeURIComponent(channel.value)+'&messageId='+encodeURIComponent(messageId.value.trim()));
