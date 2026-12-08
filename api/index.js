@@ -778,7 +778,7 @@ module.exports=async(req,res)=>{
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem carregar mensagens'});
    if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
    const channelId=String(req.query?.channelId||''),messageId=String(req.query?.messageId||'');
-   if(!/^\\d{15,25}$/.test(channelId)||!/^\\d{15,25}$/.test(messageId))return json(res,400,{error:'Canal ou ID da mensagem inválido'});
+   if(!/^\d{15,25}$/.test(channelId)||!/^\d{15,25}$/.test(messageId))return json(res,400,{error:'Canal ou ID da mensagem inválido'});
    let channels;try{channels=await discord('/guilds/'+gid+'/channels')}catch(e){return editorDiscordError(res,e)}
    if(!channels.some(c=>String(c.id)===channelId&&(c.type===0||c.type===5)))return json(res,400,{error:'O canal selecionado não pertence a este servidor'});
    let response;try{response=await fetch('https://discord.com/api/v10/channels/'+channelId+'/messages/'+messageId,{headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN}})}catch(e){return json(res,503,{error:'Não foi possível conectar ao Discord'})}
@@ -788,7 +788,7 @@ module.exports=async(req,res)=>{
    const texts=[],buttons=[];
    const walk=items=>{for(const item of Array.isArray(items)?items:[]){if(item.type===10&&typeof item.content==='string')texts.push(item.content);if(item.type===2&&item.style===5&&item.url)buttons.push(item);if(Array.isArray(item.components))walk(item.components)}};
    walk(msg.components);
-   if(texts.length){format='v2';title=(texts.find(x=>x.startsWith('## '))||'').replace(/^##\\s*/,'');message=texts.find(x=>!x.startsWith('## ')&&!x.startsWith('-# '))||''}
+   if(texts.length){format='v2';title=(texts.find(x=>x.startsWith('## '))||'').replace(/^##\s*/,'');message=texts.find(x=>!x.startsWith('## ')&&!x.startsWith('-# '))||''}
    if(buttons[0]){buttonLabel=String(buttons[0].label||'');buttonUrl=String(buttons[0].url||'')}
    if(!title&&!message)return json(res,400,{error:'Esta mensagem não contém um formato editável por este construtor. Mensagens antigas podem ser reescritas no editor.'});
    return json(res,200,{ok:true,title,message,format,buttonLabel,buttonUrl,messageId:String(msg.id)});
@@ -804,8 +804,8 @@ module.exports=async(req,res)=>{
    const format=body.format==='v2'?'v2':'classic';
    const buttonLabel=typeof body.buttonLabel==='string'?body.buttonLabel.trim():'';
    const buttonUrl=typeof body.buttonUrl==='string'?body.buttonUrl.trim():'';
-   if(!/^\\d{15,25}$/.test(channelId))return json(res,400,{error:'Selecione um canal válido'});
-   if(messageId&&!/^\\d{15,25}$/.test(messageId))return json(res,400,{error:'ID da mensagem inválido'});
+   if(!/^\d{15,25}$/.test(channelId))return json(res,400,{error:'Selecione um canal válido'});
+   if(messageId&&!/^\d{15,25}$/.test(messageId))return json(res,400,{error:'ID da mensagem inválido'});
    if(!title||title.length>180)return json(res,400,{error:'Título deve ter entre 1 e 180 caracteres'});
    if(!message||message.length>3500)return json(res,400,{error:'Mensagem deve ter entre 1 e 3500 caracteres'});
    if(buttonLabel||buttonUrl){if(!buttonLabel||buttonLabel.length>80||!buttonUrl||buttonUrl.length>500)return json(res,400,{error:'Preencha o texto e o link do botão'});try{const u=new URL(buttonUrl);if(u.protocol!=='https:')throw Error()}catch{return json(res,400,{error:'O botão exige um link HTTPS válido'})}}
@@ -831,7 +831,7 @@ module.exports=async(req,res)=>{
     return json(res,502,{error:'Discord recusou a operação (HTTP '+response.status+')'});
    }
    const sent=await response.json();
-   if(!/^\\d{15,25}$/.test(String(sent?.id||'')))return json(res,502,{error:'O Discord não confirmou a publicação'});
+   if(!/^\d{15,25}$/.test(String(sent?.id||'')))return json(res,502,{error:'O Discord não confirmou a publicação'});
    return json(res,200,{ok:true,edited:!!messageId,url:'https://discord.com/channels/'+gid+'/'+channelId+'/'+sent.id,channelId,messageId:String(sent.id)});
   }
   if(path==='data'&&req.method==='GET'){
