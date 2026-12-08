@@ -774,6 +774,25 @@ module.exports=async(req,res)=>{
     .map(c=>({id:String(c.id),name:String(c.name||'canal').slice(0,100),kind:c.type===5?'anúncios':'texto'}))
     .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))});
   }
+  if(path==='announce-message'&&req.method==='GET'){
+   if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem carregar mensagens'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
+   const channelId=String(req.query?.channelId||''),messageId=String(req.query?.messageId||'');
+   if(!/^\\d{15,25}$/.test(channelId)||!/^\\d{15,25}$/.test(messageId))return json(res,400,{error:'Canal ou ID da mensagem inválido'});
+   let channels;try{channels=await discord('/guilds/'+gid+'/channels')}catch(e){return editorDiscordError(res,e)}
+   if(!channels.some(c=>String(c.id)===channelId&&(c.type===0||c.type===5)))return json(res,400,{error:'O canal selecionado não pertence a este servidor'});
+   let response;try{response=await fetch('https://discord.com/api/v10/channels/'+channelId+'/messages/'+messageId,{headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN}})}catch(e){return json(res,503,{error:'Não foi possível conectar ao Discord'})}
+   if(!response.ok){if(response.status===404)return json(res,404,{error:'Mensagem não encontrada neste canal'});if(response.status===403)return json(res,403,{error:'O Nero Bot não tem acesso a esta mensagem'});return json(res,502,{error:'Discord não conseguiu carregar a mensagem (HTTP '+response.status+')'})}
+   const msg=await response.json();let title='',message='',buttonLabel='',buttonUrl='',format='classic';
+   if(Array.isArray(msg.embeds)&&msg.embeds[0]){title=String(msg.embeds[0].title||'');message=String(msg.embeds[0].description||'')}
+   const texts=[],buttons=[];
+   const walk=items=>{for(const item of Array.isArray(items)?items:[]){if(item.type===10&&typeof item.content==='string')texts.push(item.content);if(item.type===2&&item.style===5&&item.url)buttons.push(item);if(Array.isArray(item.components))walk(item.components)}};
+   walk(msg.components);
+   if(texts.length){format='v2';title=(texts.find(x=>x.startsWith('## '))||'').replace(/^##\\s*/,'');message=texts.find(x=>!x.startsWith('## ')&&!x.startsWith('-# '))||''}
+   if(buttons[0]){buttonLabel=String(buttons[0].label||'');buttonUrl=String(buttons[0].url||'')}
+   if(!title&&!message)return json(res,400,{error:'Esta mensagem não contém um formato editável por este construtor. Mensagens antigas podem ser reescritas no editor.'});
+   return json(res,200,{ok:true,title,message,format,buttonLabel,buttonUrl,messageId:String(msg.id)});
+  }
   if(path==='announce'&&req.method==='POST'){
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem editar e publicar comunicados'});
    if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
