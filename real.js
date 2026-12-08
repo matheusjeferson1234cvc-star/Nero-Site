@@ -1051,8 +1051,8 @@ function announcementPage(){
  const message=el('textarea');message.rows=12;message.maxLength=3500;message.value=draft.message;message.placeholder='Escreva o conteúdo da publicação...';field('Conteúdo da mensagem',message);
  const buttonLabel=el('input');buttonLabel.type='text';buttonLabel.maxLength=80;buttonLabel.value=draft.buttonLabel;field('Texto do botão (opcional)',buttonLabel);
  const buttonUrl=el('input');buttonUrl.type='url';buttonUrl.placeholder='https://...';buttonUrl.value=draft.buttonUrl;field('Link do botão (opcional)',buttonUrl);
- const row=el('div',undefined,'nero-announcement-buttons'),refresh=el('button','Atualizar canais','button ghost'),save=el('button','Salvar rascunho','button ghost'),send=el('button','Revisar e publicar','button');
- refresh.type=save.type=send.type='button';row.append(refresh,save,send);form.append(row);
+ const row=el('div',undefined,'nero-announcement-buttons'),refresh=el('button','Atualizar canais','button ghost'),loadMessage=el('button','Carregar mensagem','button ghost'),save=el('button','Salvar rascunho','button ghost'),send=el('button','Revisar e publicar','button');
+ refresh.type=loadMessage.type=save.type=send.type='button';row.append(refresh,loadMessage,save,send);form.append(row);
  const status=el('p','Edite o conteúdo e confira a prévia. Nada será enviado enquanto você não confirmar.','nero-announcement-status');status.setAttribute('role','status');form.append(status);
  preview.append(el('h3','Prévia ao vivo no Discord'),el('small','A prévia muda conforme você edita.','nero-announcement-hint'));
  const box=el('div',undefined,'nero-announcement-discord'),user=el('div',undefined,'nero-announcement-user');
@@ -1088,6 +1088,16 @@ function announcementPage(){
   finally{refresh.disabled=false;update()}
  }
  refresh.onclick=loadChannels;
+ loadMessage.onclick=async()=>{
+  if(sending||!channel.value||!/^\\d{15,25}$/.test(messageId.value.trim())){status.textContent='Selecione o canal e informe o ID da mensagem que deseja carregar.';status.className='nero-announcement-status error';return}
+  loadMessage.disabled=true;status.textContent='Carregando a mensagem publicada...';status.className='nero-announcement-status';
+  try{
+   const result=await api('announce-message?guildId='+encodeURIComponent(guild)+'&channelId='+encodeURIComponent(channel.value)+'&messageId='+encodeURIComponent(messageId.value.trim()));
+   format.value=result.format||'classic';title.value=result.title||'';message.value=result.message||'';buttonLabel.value=result.buttonLabel||'';buttonUrl.value=result.buttonUrl||'';persist();update();
+   status.textContent='Mensagem carregada. Agora você pode editar e atualizar a publicação.';status.className='nero-announcement-status success';
+  }catch(e){status.textContent=e.message||'Não foi possível carregar a mensagem.';status.className='nero-announcement-status error'}
+  finally{loadMessage.disabled=false}
+ };
  send.onclick=async()=>{
   if(sending||!channel.value||!title.value.trim()||!message.value.trim()||!validUrl())return;
   const editing=!!messageId.value.trim(),channelLabel=channel.selectedOptions[0]?.textContent||'canal escolhido';
