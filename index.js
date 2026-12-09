@@ -1,4 +1,4 @@
-const warningDecision=require('../warning-decision');
+const warningDecision=require('./warning-decision');
 const botSchema=require('../bot-config-schema');
 const crypto=require('node:crypto');
 const cookie=(req,key)=>Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split('=')))[key];
