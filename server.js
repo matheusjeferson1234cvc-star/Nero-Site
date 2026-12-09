@@ -122,7 +122,7 @@ function sendError(res, status, message) {
 
 async function handleApi(req, res, url) {
   // Mantém os endpoints próprios da área de recrutamento que já existem no projeto.
-  const recruitmentMatch = url.pathname.match(/^\\/recrutamento\\/api\\/([a-z0-9-]+)\\/?$/i);
+  const recruitmentMatch = url.pathname.match(/^\/recrutamento\/api\/([a-z0-9-]+)\/?$/i);
   if (recruitmentMatch) {
     const endpointPath = path.join(ROOT, 'recrutamento', 'api', recruitmentMatch[1] + '.js');
     if (!endpointPath.startsWith(path.join(ROOT, 'recrutamento', 'api') + path.sep) || !fs.existsSync(endpointPath)) {
