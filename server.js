@@ -9,7 +9,7 @@ const { URL } = require('node:url');
 
 const ROOT = __dirname;
 const apiHandler = require('./api/index.js');
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 8080);
 const HOST = '0.0.0.0';
 const MAX_BODY = 10 * 1024 * 1024;
 
