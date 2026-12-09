@@ -121,6 +121,24 @@ function sendError(res, status, message) {
 }
 
 async function handleApi(req, res, url) {
+  // Mantém os endpoints próprios da área de recrutamento que já existem no projeto.
+  const recruitmentMatch = url.pathname.match(/^\\/recrutamento\\/api\\/([a-z0-9-]+)\\/?$/i);
+  if (recruitmentMatch) {
+    const endpointPath = path.join(ROOT, 'recrutamento', 'api', recruitmentMatch[1] + '.js');
+    if (!endpointPath.startsWith(path.join(ROOT, 'recrutamento', 'api') + path.sep) || !fs.existsSync(endpointPath)) {
+      sendError(res, 404, 'Endpoint não encontrado');
+      return true;
+    }
+    req.query = Object.fromEntries(url.searchParams);
+    req.url = url.pathname + url.search;
+    req.body = await parseBody(req);
+    attachVercelResponseHelpers(res);
+    const endpoint = require(endpointPath);
+    await endpoint(req, res);
+    if (!res.writableEnded) res.end();
+    return true;
+  }
+
   const route = rewrites.get(url.pathname);
   if (route) {
     req.centralRoute = route[0];
