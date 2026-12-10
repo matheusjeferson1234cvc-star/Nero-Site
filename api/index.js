@@ -98,6 +98,8 @@ const editorDiscordResources=async(gid)=>Promise.all([discord(`/guilds/${gid}/ro
 const validDate=v=>typeof v==='string'&&!Number.isNaN(Date.parse(v));
 const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
 const SHIFT=['manha','tarde','noite','madrugada','all'];
+const stableValue=value=>Array.isArray(value)?value.map(stableValue):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])])):value;
+const sameJson=(a,b)=>JSON.stringify(stableValue(a))===JSON.stringify(stableValue(b));
 const safeTimeOff=input=>{
  if(!input||typeof input!=='object')throw Error('Folgas inválidas');
  const weekly={};for(const shift of SHIFT){const days=input.weekly?.[shift]||[];
@@ -1009,7 +1011,7 @@ module.exports=async(req,res)=>{
    // PATCH is intentional: do not overwrite bot settings, roles or guild name.
    const saved=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{time_off:timeOff,updated_at:new Date().toISOString()}});
    if(!saved.length)return json(res,404,{code:'GUILD_NOT_SYNCED',error:'O servidor ainda não possui registro no banco. Sincronize o Nero Bot antes de salvar as folgas.'});
-   if(String(saved[0].guild_id)!==String(gid)||JSON.stringify(saved[0].time_off)!==JSON.stringify(timeOff))return json(res,502,{code:'TIME_OFF_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação das folgas para este servidor.'});
+   if(String(saved[0].guild_id)!==String(gid)||!sameJson(saved[0].time_off,timeOff))return json(res,502,{code:'TIME_OFF_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação das folgas para este servidor.'});
    return json(res,200,{ok:true,guildId:gid,timeOff:saved[0].time_off,updatedAt:saved[0].updated_at});
   }
   if(path==='settings'&&req.method==='POST'){
