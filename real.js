@@ -260,308 +260,6 @@ function moduleCard({tab,title,description,icon,meta}){
 }
 function moduleMetric(tab){const d=state.data||{};if(moduleDefs[tab]?.comingSoon)return 'Em preparação';switch(tab){case 'presenca':return `${(d.members||[]).length} membros`;case 'ativos':return `${cards().filter(active).length} ativos`;case 'membros':return `${(d.members||[]).length} membros`;case 'justificativas':return `${(d.justifications||[]).filter(x=>x.status==='pending').length} pendentes`;case 'advertencias':return `${(d.warnings||[]).length} registros`;case 'servidores':return `${state.guilds.length} ambiente(s)`;default:return ''}}
 
-// Publicação de painel Discord sem liberar inscrições no site público.
-const recruitmentPanelUI={guild:null,channels:null,selected:'',loading:false,error:'',sending:false,lastSentUrl:''};
-function renderRecruitmentPublish(rows,guild){
- const cache=recruitmentPanelUI;
- if(cache.guild!==guild){
-  cache.guild=guild;cache.channels=null;cache.selected='';cache.loading=false;cache.error='';cache.sending=false;cache.lastSentUrl='';
- }
- const section=el('section',undefined,'recruit-editor');
- section.append(el('h3','Painel de recrutamento no Discord'),
-  el('p','Escolha um canal e publique o painel Components V2 com GIF, emojis, duração da prova e botões Participar, Pegar meu ID e Aprovados. Publicar não abre inscrições.'));
- const panelPreview=makeDiscordPreview('recrutamento',()=>({title:'📋 NERO BOT · RECRUTAMENTO',description:'Bem-vindo ao Sistema Oficial de Recrutamento. Clique em Participar para iniciar sua candidatura.'}));
- section.append(panelPreview.root);panelPreview.refresh();
- rows.append(section);
- if(cache.channels===null&&!cache.loading&&!cache.error){
-  cache.loading=true;
-  api('index?centralRoute=announce-channels&guildId='+encodeURIComponent(guild))
-   .then(data=>{if(cache.guild===guild){cache.channels=Array.isArray(data.channels)?data.channels:[];cache.error='';}})
-   .catch(err=>{if(cache.guild===guild)cache.error=err.message||'Erro ao listar os canais';})
-   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(['recrutamento','recruitment-review'].includes(state.tab))render();}});
- }
- if(cache.loading){section.append(el('p','Carregando os canais do Discord...','hint'));return;}
- if(cache.error){
-  section.append(el('p',cache.error,'error'));
-  const retry=el('button','Tentar novamente','button ghost');
-  retry.type='button';retry.onclick=()=>{cache.error='';render()};section.append(retry);return;
- }
- if(!cache.channels||!cache.channels.length){
-  section.append(el('p','Nenhum canal de texto disponível neste servidor.','warning-note'));return;
- }
- const label=el('label',undefined,'bot-field');label.append(el('span','Canal para publicar'));
- const select=el('select');
- const placeholder=el('option','Selecione um canal');placeholder.value='';select.append(placeholder);
- for(const channel of cache.channels){
-  const option=el('option','#'+channel.name+(channel.kind==='anúncios'?' · anúncios':''));
-  option.value=channel.id;select.append(option);
- }
- if(!cache.channels.some(c=>c.id===cache.selected))cache.selected='';
- select.value=cache.selected;
- label.append(select);section.append(label);
- const publish=el('button',cache.sending?'Publicando...':'Publicar painel no Discord','button');
- publish.type='button';publish.disabled=cache.sending||!cache.selected;
- select.onchange=()=>{cache.selected=select.value;publish.disabled=cache.sending||!cache.selected;};
- publish.onclick=async()=>{
-  if(cache.sending||!cache.selected)return;
-  cache.sending=true;publish.disabled=true;publish.textContent='Publicando...';
-  try{
-   const result=await api('index?centralRoute=recruitment-panel&guildId='+encodeURIComponent(guild),{
-    method:'POST',body:JSON.stringify({channelId:cache.selected,kind:state.recruitKind})
-   });
-   cache.lastSentUrl=result.url||'';
-   await uiNotice('Painel enviado para o canal escolhido. As inscrições continuam fechadas.','Painel publicado');
-  }catch(err){await uiNotice(err.message||'Falha ao publicar o painel','Publicação não realizada')}
-  finally{cache.sending=false;if(cache.guild===guild&&state.tab==='recrutamento')render();}
- };
- section.append(publish);
- if(cache.lastSentUrl){
-  const link=document.createElement('a');link.href=cache.lastSentUrl;link.target='_blank';
-  link.rel='noopener noreferrer';link.className='button';
-  link.textContent='Ver painel publicado no Discord ↗';section.append(link);
- }
-}
-// Controle de abertura/encerramento. Autorização sempre refeita no backend pelo Discord.
-const recruitmentReleaseUI={guild:null,data:null,access:null,loading:false,accessLoading:false,accessError:false,error:'',busy:false,kind:'policia',windowMinutes:120};
-function renderRecruitmentRelease(rows,guild){
- const cache=recruitmentReleaseUI;
- if(cache.guild!==guild){cache.guild=guild;cache.data=null;cache.access=null;cache.loading=false;cache.accessLoading=false;cache.accessError=false;cache.error='';cache.busy=false;}
- const box=el('section',undefined,'recruit-editor');
- box.append(el('h3','🔓 Central de liberação de provas'));
- rows.append(box);
- if(!cache.data&&!cache.loading&&!cache.error){
-  cache.loading=true;
-  api('index?centralRoute=recruitment-round&guildId='+encodeURIComponent(guild))
-   .then(d=>{if(cache.guild===guild){cache.data=d;cache.error='';}})
-   .catch(e=>{if(cache.guild===guild)cache.error=e.message||'Falha ao consultar a liberação';})
-   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(['recrutamento','recruitment-review'].includes(state.tab))render();}});
- }
- if(cache.loading){box.append(el('p','Conferindo permissões e estado do recrutamento...'));return}
- if(cache.error){
-  if(!state.canEdit)return;
-  box.append(el('p',cache.error,'warning-note'));
-  const retry=el('button','Atualizar status','button ghost');retry.onclick=()=>{cache.error='';render()};box.append(retry);return;
- }
- const data=cache.data;if(!data)return;
- const live=data.liveRound;
- const summary=live?'🟢 Inscrições abertas · '+(live.kind==='policia'?'Polícia RP':'Organização RP'):
-  '🔴 Nenhuma prova aberta neste servidor';
- box.append(el('p',summary,'recruit-count'));
- if(live){
-  const closes=new Date(live.closes_at);
-  const info=el('p','Fecha automaticamente em '+closes.toLocaleString('pt-BR')+
-   ' · tempo por candidato: '+live.duration_minutes+' minutos','hint');
-  box.append(info);
- }else box.append(el('p','Para liberar: salve as perguntas, escolha a categoria e o tempo de inscrição, depois clique em Abrir prova.','hint'));
- const fields=el('div',undefined,'recruit-actions');
- const kindLabel=el('label',undefined,'recruit-score');kindLabel.append(el('span','📋 Qual prova liberar?'));
- const kindSel=el('select');
- for(const [v,label] of [['policia','Polícia RP'],['organizacao','Organização RP']]){
-  const opt=el('option',label);opt.value=v;kindSel.append(opt);
- }
- kindSel.value=cache.kind;kindSel.disabled=!!live;
- kindSel.onchange=()=>{cache.kind=kindSel.value};kindLabel.append(kindSel);fields.append(kindLabel);
- const timeLabel=el('label',undefined,'recruit-score');timeLabel.append(el('span','⏰ Inscrições abertas por'));
- const timeSel=el('select');
- for(const m of [30,60,120,180,240,360,720,1440]){
-  const opt=el('option',m<60?m+' minutos':m/60+' hora(s)');opt.value=String(m);timeSel.append(opt);
- }
- timeSel.value=String(cache.windowMinutes);timeSel.disabled=!!live;
- timeSel.onchange=()=>{cache.windowMinutes=Number(timeSel.value)};timeLabel.append(timeSel);fields.append(timeLabel);
- box.append(fields);
- const actions=el('div',undefined,'recruit-actions');
- const open=el('button','🔓 Abrir prova agora','button');
- open.type='button';open.disabled=cache.busy||!!live||!data.enabled;
- const close=el('button','🔒 Encerrar prova agora','button ghost');
- close.type='button';close.disabled=cache.busy||!live;
- const refresh=el('button','Atualizar status','button ghost');
- refresh.type='button';refresh.disabled=cache.busy;
- const act=async action=>{
-  if(cache.busy)return;
-  if(action==='open'&&!window.confirm('Liberar o recrutamento para os candidatos deste servidor agora?'))return;
-  if(action==='close'&&!window.confirm('Encerrar as inscrições e encaminhar as provas à revisão?'))return;
-  cache.busy=true;open.disabled=true;close.disabled=true;refresh.disabled=true;
-  try{
-   await api('index?centralRoute=recruitment-round&guildId='+encodeURIComponent(guild),{
-    method:'POST',body:JSON.stringify({action,kind:cache.kind,windowMinutes:cache.windowMinutes})
-   });
-   const updated=await api('index?centralRoute=recruitment-round&guildId='+encodeURIComponent(guild));
-   cache.data=updated;
-   await uiNotice(action==='open'?'A prova foi aberta para este servidor.':'Inscrições encerradas; etapa de revisão iniciada.',action==='open'?'Recrutamento aberto':'Prova encerrada');
-  }catch(e){await uiNotice(e.message||'Falha na operação','Não foi possível alterar a prova')}
-  finally{cache.busy=false;if(cache.guild===guild)render()}
- };
- open.onclick=()=>act('open');close.onclick=()=>act('close');
- refresh.onclick=()=>{cache.data=null;cache.error='';render()};
- actions.append(open,close,refresh);box.append(actions);
- if(!data.enabled)box.append(el('p','⚠️ O botão Abrir está bloqueado porque ainda falta configurar: '+(Array.isArray(data.missing)&&data.missing.length?data.missing.join(', '):'integração pública do recrutamento')+'. Configure essas variáveis no ambiente do site na Discloud e atualize o status.','warning-note'));
- if(!state.canEdit)return;
- // Apenas o dono/administrador escolhe o cargo de recrutador.
- if(!cache.access&&!cache.accessLoading&&!cache.accessError){
-  cache.accessLoading=true;
-  api('index?centralRoute=recruitment-access&guildId='+encodeURIComponent(guild))
-   .then(d=>{if(cache.guild===guild)cache.access=d})
-   .catch(()=>{if(cache.guild===guild)cache.accessError=true})
-   .finally(()=>{if(cache.guild===guild){cache.accessLoading=false;if(state.tab==='recrutamento')render()}});
- }
- if(cache.access){
-  const roleLabel=el('label',undefined,'recruit-score');roleLabel.append(el('span','👥 Cargo autorizado a abrir/encerrar provas'));
-  const roleSel=el('select');
-  const none=el('option','Apenas administradores');none.value='';roleSel.append(none);
-  for(const role of cache.access.roles||[]){const opt=el('option',role.name);opt.value=role.id;roleSel.append(opt)}
-  roleSel.value=cache.access.roleId||'';
-  roleLabel.append(roleSel);box.append(roleLabel);
-  const save=el('button','Salvar cargo de recrutador','button ghost');
-  save.type='button';save.disabled=cache.busy;
-  save.onclick=async()=>{
-   cache.busy=true;save.disabled=true;
-   try{
-    const updated=await api('index?centralRoute=recruitment-access&guildId='+encodeURIComponent(guild),{
-     method:'POST',body:JSON.stringify({roleId:roleSel.value||null})
-    });
-    cache.access.roleId=updated.roleId;
-    cache.access=null;
-   }catch(e){await uiNotice(e.message||'Falha ao salvar','Permissão não alterada')}
-   finally{cache.busy=false;render()}
-  };
-  box.append(save);
- }
-}
-const neroReviewUI={guild:null,roundId:'',data:null,settings:null,loading:false,settingsLoading:false,error:'',busy:false};
-function renderNeroReview(rows,guild){
- const cache=neroReviewUI;
- if(cache.guild!==guild){cache.guild=guild;cache.roundId='';cache.data=null;cache.settings=null;cache.loading=false;cache.settingsLoading=false;cache.error='';cache.busy=false;}
- const block=el('section',undefined,'recruit-editor');
- block.append(el('h3','🏆 Revisão e publicação dos aprovados'),
-  el('p','Revise todas as respostas e confirme a nota. As escritas recebem somente uma sugestão automática; a decisão final é humana.'));
- rows.append(block);
- const rounds=recruitmentReleaseUI.data?.rounds||[];
- const completed=rounds.filter(x=>x.state==='review'||x.state==='complete'||x.effectiveState==='review');
- if(!completed.length){block.append(el('p','Nenhuma prova encerrada para revisão.','hint'));return;}
- const select=el('select');select.setAttribute('aria-label','Escolher recrutamento para revisão');
- for(const r of completed){const option=el('option',(r.kind==='policia'?'Polícia RP':'Organização RP')+' · '+new Date(r.opens_at).toLocaleDateString('pt-BR')+' · '+(r.state==='complete'?'Publicado':'Aguardando revisão'));option.value=r.id;select.append(option)}
- if(!completed.some(x=>x.id===cache.roundId)){cache.roundId=completed[0].id;cache.data=null}
- select.value=cache.roundId;select.onchange=()=>{cache.roundId=select.value;cache.data=null;cache.error='';render()};
- block.append(select);
- if(!cache.data&&!cache.loading&&!cache.error){
-  cache.loading=true;
-  api('index?centralRoute=recruitment-review&guildId='+encodeURIComponent(guild)+'&roundId='+encodeURIComponent(cache.roundId))
-   .then(d=>{if(cache.guild===guild&&cache.roundId===d.roundId){cache.data=d;cache.error=''}})
-   .catch(e=>{if(cache.guild===guild)cache.error=e.message||'Falha ao carregar provas'})
-   .finally(()=>{cache.loading=false;if(state.tab==='recrutamento')render()});
- }
- if(cache.loading){block.append(el('p','Carregando provas para revisão...'));return}
- if(cache.error){block.append(el('p',cache.error,'warning-note'));const retry=el('button','Tentar novamente','button ghost');retry.onclick=()=>{cache.error='';render()};block.append(retry);return}
- const d=cache.data;
- if(!d)return;
- block.append(el('p',d.items.length+' participante(s) · Nota mínima '+d.threshold+'% · '+(d.state==='complete'?'Resultado publicado':'Em revisão'),'recruit-count'));
- if(!d.items.length){block.append(el('p','Nenhuma prova enviada neste recrutamento.'));return}
- for(const item of d.items){
-  const card=el('details',undefined,'recruit-question');
-  const summary=el('summary','👤 '+item.userId+' · '+(item.state==='approved'?'✅ Aprovado':item.state==='rejected'?'❌ Reprovado':'⏳ Aguardando revisão'));
-  card.append(summary);
-  const body=el('div',undefined,'recruit-question-body');
-  body.append(el('p','Correção sugerida: '+item.assessment.provisionalScore+'% · Questões escritas precisam de revisão humana.','hint'));
-  (d.questions||[]).forEach((q,i)=>{
-   const row=el('div',undefined,'recruit-question');
-   row.append(el('strong',(i+1)+'. '+q.title));
-   const answer=Array.isArray(item.answers)?item.answers[i]:null;
-   let received='Sem resposta';
-   if(q.type==='choice'&&Number.isInteger(answer))received=q.options[answer]||'Alternativa inválida';
-   else if(typeof answer==='string'&&answer.trim())received=answer;
-   row.append(el('p','Resposta: '+received));
-   if(q.type==='written')row.append(el('p','Critério esperado: '+q.rubric,'hint'));
-   else row.append(el('p','Gabarito: '+q.options[q.correct],'hint'));
-   row.append(el('small','Pontuação sugerida: '+Math.round(100*(item.assessment.questions[i]?.score||0))+'%'));
-   body.append(row);
-  });
-  if(d.state==='review'){
-   const scoreLabel=el('label',undefined,'recruit-score');scoreLabel.append(el('span','Nota final (%)'));
-   const scoreInput=el('input');scoreInput.type='number';scoreInput.min='0';scoreInput.max='100';scoreInput.step='0.01';
-   scoreInput.value=String(item.score??item.assessment.provisionalScore);scoreLabel.append(scoreInput);body.append(scoreLabel);
-   const nameLabel=el('label',undefined,'recruit-score');nameLabel.append(el('span','Nome do personagem RP'));
-   const nameInput=el('input');nameInput.value=item.rpName||'';nameInput.maxLength=24;nameInput.placeholder='Ex.: Lucas';nameLabel.append(nameInput);body.append(nameLabel);
-   const idLabel=el('label',undefined,'recruit-score');idLabel.append(el('span','ID do personagem RP'));
-   const idInput=el('input');idInput.value=item.rpId||'';idInput.maxLength=12;idInput.placeholder='Ex.: 105';idLabel.append(idInput);body.append(idLabel);
-   const actions=el('div',undefined,'recruit-actions');
-   const decide=async decision=>{
-    if(cache.busy)return;
-    cache.busy=true;approve.disabled=true;reject.disabled=true;
-    try{
-     await api('index?centralRoute=recruitment-review&guildId='+encodeURIComponent(guild),{
-      method:'POST',body:JSON.stringify({roundId:cache.roundId,userId:item.userId,decision,
-       score:Number(scoreInput.value),rpName:nameInput.value,rpId:idInput.value})
-     });
-     cache.data=null;
-     await uiNotice(decision==='approved'?'Candidato aprovado na revisão.':'Candidato reprovado na revisão.','Decisão registrada');
-    }catch(e){await uiNotice(e.message||'Falha ao registrar a decisão','Revisão não concluída')}
-    finally{cache.busy=false;render()}
-   };
-   const approve=el('button','✅ Confirmar aprovação','button');approve.disabled=cache.busy;approve.onclick=()=>decide('approved');
-   const reject=el('button','❌ Confirmar reprovação','button ghost');reject.disabled=cache.busy;reject.onclick=()=>decide('rejected');
-   actions.append(approve,reject);body.append(actions);
-  }
-  card.append(body);block.append(card);
- }
- if(!state.canEdit)return;
- const settingsBox=el('section',undefined,'recruit-editor');
- settingsBox.append(el('h3','⚙️ Publicação no Discord'));
- block.append(settingsBox);
- if(!cache.settings&&!cache.settingsLoading){
-  cache.settingsLoading=true;
-  api('index?centralRoute=recruitment-settings&guildId='+encodeURIComponent(guild))
-   .then(d=>{if(cache.guild===guild)cache.settings=d})
-   .catch(e=>{if(cache.guild===guild)cache.error=e.message||'Falha ao carregar canais'})
-   .finally(()=>{cache.settingsLoading=false;if(state.tab==='recrutamento')render()});
- }
- if(cache.settingsLoading){settingsBox.append(el('p','Carregando configuração do Discord...'));return}
- const options=cache.settings;
- if(options){
-  const form=el('div',undefined,'recruit-question-body');
-  const picker=(title,choices,current)=>{
-   const label=el('label',undefined,'recruit-score');label.append(el('span',title));
-   const sel=el('select');const none=el('option','Selecione');none.value='';sel.append(none);
-   for(const c of choices||[]){const option=el('option',c.name);option.value=c.id;sel.append(option)}
-   sel.value=current||'';label.append(sel);form.append(label);return sel;
-  };
-  const role=picker('Cargo de aprovado',options.roles,options.config.approved_role_id);
-  const channel=picker('Canal de anúncio',options.channels,options.config.announce_channel_id);
-  const label=el('label',undefined,'recruit-score');label.append(el('span','TAG do apelido (ex.: PM)'));
-  const tag=el('input');tag.maxLength=8;tag.value=options.config.nickname_tag||'PM';label.append(tag);form.append(label);
-  const show=el('label',undefined,'recruit-score');show.append(el('span','Incluir nota no anúncio?'));
-  const showScore=el('input');showScore.type='checkbox';showScore.checked=options.config.show_scores===true;show.append(showScore);form.append(show);
-  const save=el('button','Salvar canal, cargo e TAG','button ghost');
-  save.disabled=cache.busy;
-  save.onclick=async()=>{
-   cache.busy=true;save.disabled=true;
-   try{
-    await api('index?centralRoute=recruitment-settings&guildId='+encodeURIComponent(guild),{
-     method:'POST',body:JSON.stringify({approvedRoleId:role.value,announceChannelId:channel.value,
-      nicknameTag:tag.value,showScores:showScore.checked})
-    });
-    cache.settings=null;
-   }catch(e){await uiNotice(e.message||'Falha ao salvar configuração','Erro')}
-   finally{cache.busy=false;render()}
-  };
-  form.append(save);settingsBox.append(form);
- }
- const publish=el('button',d.state==='complete'?'🏆 Resultados já publicados':'🏆 Publicar aprovados no Discord','button');
- publish.disabled=cache.busy||!d.allReviewed||d.state==='complete'||d.state==='publishing';
- publish.onclick=async()=>{
-  if(!window.confirm('Confirma publicação definitiva? Todos os aprovados receberão o cargo e o anúncio será enviado ao canal escolhido.'))return;
-  cache.busy=true;publish.disabled=true;
-  try{
-   await api('index?centralRoute=recruitment-publish&guildId='+encodeURIComponent(guild),{
-    method:'POST',body:JSON.stringify({roundId:cache.roundId})
-   });
-   cache.data=null;await uiNotice('Resultados publicados no Discord e no site.','Publicação concluída');
-  }catch(e){await uiNotice(e.message||'Falha na publicação','Publicação incompleta')}
-  finally{cache.busy=false;render()}
- };
- settingsBox.append(publish);
- if(!d.allReviewed)settingsBox.append(el('p','Para publicar, revise e confirme a decisão de todos os candidatos.','warning-note'));
-}
-
 // Configurador administrativo. A prova permanece fechada na página pública.
 function renderRecruitmentModule(rows){
  const guild=String(state.guild||''),validGuild=/^\\d{15,25}$/.test(guild);
@@ -594,9 +292,11 @@ function renderRecruitmentModule(rows){
   'Por que manter coerência com a história do personagem?','Como proceder ao perceber que cometeu uma infração?',
   'Por que conhecer as regras é essencial para um RP justo?'
  ];
- const cfg=cache.config?JSON.parse(JSON.stringify(cache.config)):{
-  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:true,questions:defaults.slice()
- };
+ if(!cache.config || !Array.isArray(cache.config.questions) || !cache.config.questions.length){
+  wrap.append(el('p','O Nero Bot ainda está sincronizando o banco de perguntas deste servidor. Atualize em alguns segundos; o editor não vai substituir suas perguntas salvas por uma lista antiga.','warning-note'));
+  const retry=el('button','↻ Consultar banco do bot','button ghost');retry.type='button';retry.onclick=()=>{state.recruitV2Cache=null;state.recruitV2Error='';render();};wrap.append(retry);rows.append(wrap);return;
+ }
+ const cfg=JSON.parse(JSON.stringify(cache.config));
  let dirty=false,saving=false;
  const mark=()=>{dirty=true;save.disabled=saving||!dirty;};
  const nav=el('nav',undefined,'recruit-v2-tabs');
@@ -640,6 +340,12 @@ function renderRecruitmentModule(rows){
  const formPage=pages.form;formPage.append(el('h3','Identificação do candidato'),el('p','O formulário inicial do bot coleta nome RP, ID RP e a imagem anexada. A inscrição continua em ticket privado.'));
  const imageRow=el('label',undefined,'recruit-v2-toggle'),imageCheck=el('input');imageCheck.type='checkbox';imageCheck.checked=!!cfg.requireImage;imageCheck.onchange=()=>{cfg.requireImage=imageCheck.checked;mark();};imageRow.append(imageCheck,el('span','Exigir imagem no formulário inicial'));formPage.append(imageRow);
  formPage.append(el('p','Quando ativada, a imagem é obrigatória. O bot aceita somente imagem e limita o arquivo a 8 MB. Não solicite documentos ou dados pessoais reais.','hint'));
+ const bannerField=makeField(formPage,'Banner do painel público','Para anexar o arquivo diretamente, use /painelrecrutamento → Configurações → Banner do painel no Discord. O link salvo aqui é compartilhado com o bot.');
+ const bannerInput=el('input');bannerInput.type='url';bannerInput.placeholder='https://.../banner.png';bannerInput.maxLength=500;bannerInput.value=cfg.bannerUrl||'';
+ bannerInput.oninput=()=>{cfg.bannerUrl=bannerInput.value.trim()||null;mark();};
+ bannerField.append(bannerInput);
+ if(cfg.bannerUrl){const preview=el('img');preview.src=cfg.bannerUrl;preview.alt='Prévia do banner do recrutamento';preview.loading='lazy';preview.style.maxWidth='100%';preview.style.maxHeight='180px';preview.style.objectFit='contain';preview.style.borderRadius='12px';bannerField.append(preview);}
+
  const qPage=pages.questions;qPage.append(el('h3','Banco de perguntas'),el('p','O candidato responde perguntas abertas diretamente no ticket privado. Cada pergunta tem o tempo definido pelo sistema do bot.'));
  const qCount=el('p',cfg.questions.length+' de 30 perguntas cadastradas','recruit-v2-count');qPage.append(qCount);
  const qList=el('div',undefined,'recruit-v2-question-list');
@@ -1568,7 +1274,7 @@ else if(moduleDefs[state.tab])moduleHub(state.tab);
 else if(state.tab==='servidores')serversPage();
 else if(state.tab==='metas'){if(window.NeroMetasAdmin)window.NeroMetasAdmin.render(rows,state.guild,api,state.canEdit,uiNotice);else note(rows,'O painel de Metas não foi carregado. Atualize a página.','error');}
 else if(state.tab==='provas')note(rows,'As provas são criadas, editadas e administradas diretamente pelo painel do Nero Bot no Discord. O site fica somente como área de consulta e não altera questões, gabaritos ou configurações.','hint');
-else if(state.tab==='recruitment-review'){if(state.canEdit){renderRecruitmentRelease(rows,String(state.guild||''));renderNeroReview(rows,String(state.guild||''));}else note(rows,'Acesso restrito à administração.','error');}
+else if(state.tab==='recruitment-review'){renderRecruitmentModule(rows);}
 else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
