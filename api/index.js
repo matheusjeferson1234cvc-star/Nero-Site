@@ -264,7 +264,7 @@ module.exports=async(req,res)=>{
    }
    if(d.type==='modules-v43'){
     const snapshot=d.snapshot;
-    if(!snapshot||!Array.isArray(snapshot.meetings)||!Array.isArray(snapshot.courses)||!Array.isArray(snapshot.tickets)||JSON.stringify(snapshot).length>700000)return json(res,400,{error:'Relatório inválido'});
+    if(!snapshot||!Array.isArray(snapshot.meetings)||!Array.isArray(snapshot.courses)||!Array.isArray(snapshot.tickets)||(snapshot.configs!==undefined&&(!snapshot.configs||typeof snapshot.configs!=='object'||Array.isArray(snapshot.configs)))||JSON.stringify(snapshot).length>700000)return json(res,400,{error:'Relatório inválido'});
     await db('nero_module_snapshots',{method:'POST',body:{guild_id:gid,snapshot,updated_at:new Date().toISOString()}});
     return json(res,200,{ok:true});
    }
