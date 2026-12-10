@@ -1109,10 +1109,10 @@ function renderNav(){
  }
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const navParent={ 'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento','bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas' };
+ const navParent={ 'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento','bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'bateponto','bot-alertas':'bateponto' };
  const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':['recrutamento','recruitment-review','provas','bot-provas'].includes(state.tab)?'recrutamento':(navParent[state.tab]||(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas'))));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
- const submenus={recrutamento:['recruitment-review','provas','bot-provas'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':[]};
+ const submenus={recrutamento:['recruitment-review','provas','bot-provas'],bateponto:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':[]};
  for(const [parent,children] of Object.entries(submenus)){const menu=document.querySelector('[data-submenu="'+parent+'"]');if(menu)menu.hidden=!(state.tab===parent||children.includes(state.tab));}
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
