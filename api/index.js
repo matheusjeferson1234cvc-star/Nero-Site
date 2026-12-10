@@ -38,7 +38,7 @@ const canManageGuild=g=>{
  try{return (BigInt(g.permissions||'0')&8n)===8n}catch{return false}
 };
 // Aceita um ou vários IDs Discord na mesma variável, separados por vírgula, espaço ou ponto e vírgula.
-const ownerDiscordIds=()=>String(process.env.BOT_OWNER_DISCORD_ID||'').split(/[\s,;]+/).map(id=>id.trim()).filter(id=>/^[0-9]{15,25}$/.test(id));
+const ownerDiscordIds=()=>[process.env.OWNER_DISCORD_IDS,process.env.BOT_OWNER_DISCORD_ID].filter(Boolean).join(',').split(/[\s,;]+/).map(id=>id.trim()).filter((id,index,all)=>/^[0-9]{15,25}$/.test(id)&&all.indexOf(id)===index);
 const isBotOwner=user=>!!user&&ownerDiscordIds().includes(String(user.id||''));
 const ownDiscordGuilds=async oauth=>{
  const response=await fetch('https://discord.com/api/v10/users/@me/guilds',{headers:{Authorization:'Bearer '+oauth.accessToken},cache:'no-store'});
@@ -871,11 +871,11 @@ module.exports=async(req,res)=>{
    ]);
    const oldSettings=settings[0]||null;
    if(oldSettings&&(!('time_off' in oldSettings)||!('point_mode' in oldSettings)))missing.push('guild_settings: folgas e modo');
-   const payload={members,cards,settings:oldSettings,attendance,justifications,warnings,missingSchema:missing,canEdit:rights.edit,accessReason:rights.accessReason||'unknown',isBotOwner:user.id===process.env.BOT_OWNER_DISCORD_ID,viewScope:rights.scope||'full',allowedShifts:rights.allowedShifts||[],permissionDetails:rights.permissionDetails||null};
+   const payload={members,cards,settings:oldSettings,attendance,justifications,warnings,missingSchema:missing,canEdit:rights.edit,accessReason:rights.accessReason||'unknown',isBotOwner:isBotOwner(user),viewScope:rights.scope||'full',allowedShifts:rights.allowedShifts||[],permissionDetails:rights.permissionDetails||null};
    return json(res,200,rights.scope==='shift'?shiftAccess.scopeData(payload,rights.allowedShifts):payload);
   }
   if(path==='warnings-preview'&&req.method==='GET'){
-   if(user.id!==process.env.BOT_OWNER_DISCORD_ID&&!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do Discord pode simular a avaliação'});
+   if(!isBotOwner(user)&&!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do Discord pode simular a avaliação'});
    const [settings,days,justifications,warnings]=await Promise.all([
     db('guild_settings',{query:`?guild_id=eq.${gid}&select=time_off`}),
     db('attendance_days',{query:`?guild_id=eq.${gid}&select=day,user_id,shift,status&order=day.desc&limit=4000`}),
