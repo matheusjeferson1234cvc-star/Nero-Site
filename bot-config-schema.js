@@ -42,7 +42,7 @@ function normalize(input){
  const c={};
  c.pointMode=['team','individual'].includes(input.pointMode)?input.pointMode:(()=>{throw Error('Modo de ponto inválido')})();
  c.timezone=str(input.timezone,60,'Fuso horário');try{new Intl.DateTimeFormat('en',{timeZone:c.timezone})}catch{throw Error('Fuso horário desconhecido')}
- c.requiredHours=num(input.requiredHours===undefined?2:input.requiredHours,1,12,'Horas obrigatórias');
+ const requiredHours=Number(input.requiredHours===undefined?2:input.requiredHours);if(!Number.isFinite(requiredHours)||requiredHours<1||requiredHours>12||!Number.isInteger(requiredHours*60))throw Error('Horas obrigatórias inválidas');c.requiredHours=requiredHours;
  c.minMembers=num(input.minMembers,2,4,'Mínimo da equipe');c.maxMembers=num(input.maxMembers,2,4,'Máximo da equipe');
  if(c.maxMembers<c.minMembers)throw Error('O máximo de integrantes não pode ser menor que o mínimo');
  c.inviteMinutes=num(input.inviteMinutes,5,60,'Validade do convite');
@@ -82,7 +82,7 @@ function assertResources(config,roles,channels,guildId){
 function toBotConfig(input){
  const normalized=normalize(input);
  const {requiredHours,presenceChannelId,...rest}=normalized;
- return {...rest,mandatoryMinutes:requiredHours*60,presenceLogChannelId:presenceChannelId};
+ return {...rest,mandatoryMinutes:Math.round(requiredHours*60),presenceLogChannelId:presenceChannelId};
 }
 function defaults(){
  return normalize({
