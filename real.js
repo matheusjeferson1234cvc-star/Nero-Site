@@ -1262,7 +1262,7 @@ function botConfigPage(){
  const rows=$('rows'),filters=$('filters');filters.hidden=false;
  if(!state.canEdit){
   const reason=state.data?.accessReason;
-  const message=reason==='discord-bot-not-configured'?'A verificação de permissões não funciona: falta DISCORD_BOT_TOKEN na Vercel. O selo de dono do bot não dá acesso automático à edição.':
+  const message=reason==='discord-bot-not-configured'?'A verificação de permissões não funciona: falta DISCORD_BOT_TOKEN nas variáveis do site na Discloud. O selo de dono do bot não dá acesso automático à edição.':
    reason==='discord-unavailable'?'A API não conseguiu confirmar seus cargos no Discord. Verifique DISCORD_BOT_TOKEN nas variáveis do site na Discloud e se o bot está neste servidor.':
    reason==='bot-owner-readonly'?'Você é dono do bot, mas isso não significa ser dono deste servidor. Para salvar, precisa ser dono deste servidor ou ter Administrador no Discord.':
    'Sua conta está em modo consulta. Para salvar, precisa ser dono deste servidor ou ter um cargo com a permissão oficial Administrador no Discord.';
