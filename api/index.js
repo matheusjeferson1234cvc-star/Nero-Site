@@ -658,6 +658,7 @@ module.exports=async(req,res)=>{
    return json(res,410,{code:'RECRUITMENT_V1_DISABLED',error:'Fluxo antigo desativado. Use o Recrutamento V2 sincronizado com o Nero Bot.'});
 
   // O site edita somente a configuração V2; inscrições, tickets e avaliação ficam no bot.
+  if(['recruitment-review','recruitment-settings','recruitment-publish'].includes(path)){
    if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Método não permitido'});
    if(req.method==='POST'){
     if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
