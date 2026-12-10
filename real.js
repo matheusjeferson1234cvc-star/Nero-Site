@@ -619,32 +619,40 @@ function renderRecruitmentModule(rows){
  const cfg=cache.config||null;
  if(!cfg){wrap.append(el('p','O Nero Bot ainda não enviou as configurações deste servidor. Abra o painel de recrutamento no Discord e salve as configurações para sincronizar.','warning-note'));rows.append(wrap);return;}
  const channels=Array.isArray(cache.channels)?cache.channels:[],roles=Array.isArray(cache.roles)?cache.roles:[];
- const channelName=id=>{const c=channels.find(x=>String(x.id)===String(id));return c?(c.type===4?c.name:'#'+c.name):'Não configurado'};
+ const channelName=id=>{const c=channels.find(x=>String(x.id)===String(id));return c?(c.type===4?'📁 ':'# ')+c.name:'Não configurado'};
  const roleName=id=>{const r=roles.find(x=>String(x.id)===String(id));return r?r.name:'Cargo não encontrado'};
- const status=el('section',undefined,'recruit-v2-status'),pill=el('span',cfg.open?'ABERTO':'FECHADO','recruit-v2-pill '+(cfg.open?'is-open':'is-closed')),copy=el('div');
- copy.append(el('strong',cfg.open?'Inscrições abertas no Discord':'Inscrições fechadas no Discord'),el('p',cfg.open?'O botão do painel publicado no Discord permite iniciar uma candidatura.':'O bot informa aos candidatos que o formulário está fechado.'));
- status.append(pill,copy);wrap.append(status);
  const stats=el('div',undefined,'recruit-v2-stats');
  for(const [name,value] of [['Perguntas cadastradas',(cfg.questions||[]).length+'/30'],['Imagem obrigatória',cfg.requireImage?'Sim':'Não'],['Cargos de aprovação',(cfg.approvedRoleIds||[]).length],['Última sincronização',cache.updatedAt?new Date(cache.updatedAt).toLocaleString('pt-BR'):'Recebida do bot']]){
   const tile=el('div',undefined,'recruit-v2-stat');tile.append(el('small',name),el('strong',String(value)));stats.append(tile);
  }wrap.append(stats);
- const channelsBox=el('section',undefined,'recruit-v2-readonly-section');channelsBox.append(el('h3','📁 Canais do recrutamento'));
- for(const [label,value] of [['Categoria dos tickets',channelName(cfg.categoryId)],['Canal de relatórios',channelName(cfg.reportChannelId)],['Canal de anúncios',channelName(cfg.announcementChannelId)]]){
-  const row=el('div',undefined,'recruit-v2-readonly-row');row.append(el('span',label),el('strong',value));channelsBox.append(row);
- }wrap.append(channelsBox);
- const rolesBox=el('section',undefined,'recruit-v2-readonly-section');rolesBox.append(el('h3','🛡️ Cargos e permissões'));
- const approved=(cfg.approvedRoleIds||[]).map(roleName),removed=(cfg.removeRoleIds||[]).map(roleName);
- for(const [label,value] of [['Equipe de recrutamento',cfg.recruiterRoleId?roleName(cfg.recruiterRoleId):'Não configurado'],['Cargos adicionados ao aprovar',approved.length?approved.join(', '):'Nenhum'],['Cargos removidos ao aprovar',removed.length?removed.join(', '):'Nenhum'],['Exigência de imagem',cfg.requireImage?'Ativada':'Desativada']]){
-  const row=el('div',undefined,'recruit-v2-readonly-row');row.append(el('span',label),el('strong',value));rolesBox.append(row);
- }wrap.append(rolesBox);
- const visual=el('section',undefined,'recruit-v2-readonly-section');visual.append(el('h3','🖼️ Identidade do painel'));
- if(cfg.bannerUrl){const img=document.createElement('img');img.className='recruit-v2-banner-preview';img.alt='Banner configurado no painel do Discord';img.loading='lazy';img.src=cfg.bannerUrl;img.onerror=()=>img.remove();visual.append(img);visual.append(el('p',cfg.bannerUrl,'hint'));}
- else visual.append(el('p','O painel está usando o banner padrão do Nero Bot.','hint'));
- wrap.append(visual);
- const questions=el('section',undefined,'recruit-v2-readonly-section');questions.append(el('h3','❓ Banco de perguntas'));
- const list=el('ol',undefined,'recruit-v2-readonly-questions');(Array.isArray(cfg.questions)?cfg.questions:[]).forEach(q=>list.append(el('li',q)));
- if(!list.childElementCount)questions.append(el('p','Nenhuma pergunta foi recebida do bot.','hint'));else questions.append(list);wrap.append(questions);
- wrap.append(el('p','As inscrições e perguntas continuam sendo administradas pelo Nero Bot no Discord. Esta tela reúne a consulta do recrutamento e a análise dos candidatos.','hint'));
+ const draft=cache.editDraft??={...cfg,approvedRoleIds:[...(cfg.approvedRoleIds||[])],removeRoleIds:[...(cfg.removeRoleIds||[])],questions:[...(cfg.questions||[])]};
+ const configBox=el('section',undefined,'recruit-v2-readonly-section');configBox.append(el('h3','⚙️ Configurações do recrutamento'),el('p','Edite aqui as perguntas, canais, cargos e imagem. As alterações serão sincronizadas com o Nero Bot.','hint'));
+ const grid=el('div',undefined,'recruit-v2-edit-grid');
+ const selectField=(parent,label,items,value,onchange)=>{const l=el('label',undefined,'recruit-score');l.append(el('span',label));const sel=el('select');const none=el('option','Não configurado');none.value='';sel.append(none);for(const item of items){const op=el('option',item.label);op.value=item.id;sel.append(op)}sel.value=value||'';sel.onchange=()=>onchange(sel.value||null);l.append(sel);parent.append(l);return sel};
+ selectField(grid,'Categoria dos tickets',channels.filter(x=>x.type===4).map(x=>({id:x.id,label:x.name})),draft.categoryId,v=>draft.categoryId=v);
+ selectField(grid,'Canal de relatórios',channels.filter(x=>[0,5].includes(x.type)).map(x=>({id:x.id,label:'#'+x.name})),draft.reportChannelId,v=>draft.reportChannelId=v);
+ selectField(grid,'Canal de anúncios',channels.filter(x=>[0,5].includes(x.type)).map(x=>({id:x.id,label:'#'+x.name})),draft.announcementChannelId,v=>draft.announcementChannelId=v);
+ selectField(grid,'Cargo da equipe de recrutamento',roles.map(x=>({id:x.id,label:'@'+x.name})),draft.recruiterRoleId,v=>draft.recruiterRoleId=v);
+ configBox.append(grid);
+ const roleChecks=(title,key)=>{const group=el('div',undefined,'recruit-v2-role-editor');group.append(el('strong',title));const list=el('div',undefined,'recruit-v2-role-list');for(const role of roles){const label=el('label');const cb=el('input');cb.type='checkbox';cb.checked=draft[key].includes(role.id);cb.onchange=()=>{draft[key]=cb.checked?[...draft[key],role.id]:draft[key].filter(id=>id!==role.id);};label.append(cb,el('span',role.name));list.append(label)}group.append(list);configBox.append(group)};
+ roleChecks('Cargos adicionados ao aprovar','approvedRoleIds');roleChecks('Cargos removidos ao aprovar','removeRoleIds');
+ const toggles=el('div',undefined,'recruit-v2-toggle-row');
+ for(const [label,key] of [['Inscrições abertas','open'],['Exigir imagem do personagem','requireImage']]){const l=el('label');const cb=el('input');cb.type='checkbox';cb.checked=!!draft[key];cb.onchange=()=>draft[key]=cb.checked;l.append(cb,el('span',label));toggles.append(l)}
+ configBox.append(toggles);
+ imageUploadField(configBox,'Banner do painel de recrutamento',draft.bannerUrl||'',v=>{draft.bannerUrl=v||null;},'recrutamento');
+ const questions=el('section',undefined,'recruit-v2-readonly-section');questions.append(el('h3','❓ Perguntas da prova'),el('p','Até 30 perguntas. Você pode editar, remover, reordenar ou adicionar novas perguntas.','hint'));
+ const questionList=el('div',undefined,'recruit-v2-question-editor');
+ const redrawQuestions=()=>{questionList.replaceChildren();draft.questions.forEach((q,i)=>{const item=el('div',undefined,'recruit-v2-question-item');const head=el('div',undefined,'recruit-v2-question-head');head.append(el('strong','QUESTÃO '+String(i+1).padStart(2,'0')));const controls=el('div',undefined,'recruit-actions');const up=el('button','↑','button ghost');up.type='button';up.disabled=i===0;up.onclick=()=>{[draft.questions[i-1],draft.questions[i]]=[draft.questions[i],draft.questions[i-1]];redrawQuestions()};const down=el('button','↓','button ghost');down.type='button';down.disabled=i===draft.questions.length-1;down.onclick=()=>{[draft.questions[i+1],draft.questions[i]]=[draft.questions[i],draft.questions[i+1]];redrawQuestions()};const remove=el('button','Remover','button ghost');remove.type='button';remove.disabled=draft.questions.length<=1;remove.onclick=()=>{draft.questions.splice(i,1);redrawQuestions()};controls.append(up,down,remove);head.append(controls);const area=el('textarea');area.rows=2;area.maxLength=900;area.value=q;area.placeholder='Digite a pergunta '+(i+1);area.oninput=()=>draft.questions[i]=area.value;item.append(head,area);questionList.append(item)});};
+ redrawQuestions();questions.append(questionList);
+ const qActions=el('div',undefined,'recruit-actions');const add=el('button','＋ Adicionar pergunta','button ghost');add.type='button';add.disabled=draft.questions.length>=30;add.onclick=()=>{draft.questions.push('');redrawQuestions()};const import=el('button','Importar perguntas por linha','button ghost');import.type='button';import.onclick=()=>{const raw=window.prompt('Cole uma pergunta por linha. Isso substituirá o banco atual.');if(raw===null)return;const items=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!items.length||items.length>30||items.some(x=>x.length<5||x.length>900)){uiNotice('Informe de 1 a 30 perguntas com 5 a 900 caracteres.');return;}draft.questions=items;redrawQuestions();};qActions.append(add,import);questions.append(qActions);
+ configBox.append(questions);
+ const save=el('button','💾 Salvar configurações e perguntas','button');save.type='button';save.disabled=!state.canEdit||cache.saving;
+ save.onclick=async()=>{if(cache.saving)return;const qs=draft.questions.map(x=>String(x||'').trim());if(qs.length<1||qs.length>30||qs.some(x=>x.length<5||x.length>900)){uiNotice('A prova precisa ter de 1 a 30 perguntas, cada uma com 5 a 900 caracteres.');return;}if(draft.approvedRoleIds.some(id=>draft.removeRoleIds.includes(id))){uiNotice('Um cargo não pode ser adicionado e removido ao mesmo tempo.');return;}cache.saving=true;save.disabled=true;try{const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({updatedAt:cache.updatedAt||null,config:{...draft,questions:qs}})});cache.config=result.config;cache.updatedAt=result.updatedAt;cache.editDraft=null;state.recruitV2Cache=cache;await uiNotice('Configurações e perguntas salvas. O Nero Bot receberá a atualização na próxima sincronização.','Recrutamento atualizado');}catch(e){await uiNotice(e.message||'Falha ao salvar recrutamento','Não foi possível salvar')}finally{cache.saving=false;render()}};
+ configBox.append(save);
+ wrap.append(configBox);
+ const summary=el('section',undefined,'recruit-v2-readonly-section');summary.append(el('h3','📌 Resumo do recrutamento'));
+ for(const [label,value] of [['Categoria',channelName(cfg.categoryId)],['Relatórios',channelName(cfg.reportChannelId)],['Anúncios',channelName(cfg.announcementChannelId)],['Equipe',cfg.recruiterRoleId?roleName(cfg.recruiterRoleId):'Não configurado']]){const row=el('div',undefined,'recruit-v2-readonly-row');row.append(el('span',label),el('strong',value));summary.append(row)}
+ wrap.append(summary);
  rows.append(wrap);
 }
 function moduleHub(key){
