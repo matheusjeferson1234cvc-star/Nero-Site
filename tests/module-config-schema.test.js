@@ -22,3 +22,11 @@ test('rejeita identificadores duplicados nas opções do Atendimento',()=>{
  const cfg=schema.defaults();cfg.modules={support:{options:[{label:'Ajuda',value:'ajuda'},{label:'Suporte',value:'ajuda'}]}};
  assert.throws(()=>schema.normalize(cfg),/devem ser únicos/);
 });
+
+test('valida três cargos exclusivos de advertência e canal de publicação',()=>{
+ const r1='423456789012345678',r2='523456789012345678',r3='623456789012345678';
+ const cfg=schema.mergeStored({modules:{hierarchy:{managerRoles:[],rankRoles:[],warnings:{enabled:true,managerRoles:[role],roleIds:[r1,r2,r3],publicationChannelId:channel}}}});
+ assert.deepEqual(cfg.modules.hierarchy.warnings.roleIds,[r1,r2,r3]);
+ assert.doesNotThrow(()=>schema.assertResources(cfg,[{id:role,managed:false},{id:r1,managed:false},{id:r2,managed:false},{id:r3,managed:false}],[{id:channel,type:0}],'999999999999999999'));
+ assert.throws(()=>schema.normalize({...schema.defaults(),modules:{hierarchy:{warnings:{roleIds:[r1,r1,r3]}}}}),/diferentes/);
+});
