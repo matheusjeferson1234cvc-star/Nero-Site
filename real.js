@@ -612,7 +612,7 @@ function renderRecruitmentModule(rows){
   'Por que conhecer as regras é essencial para um RP justo?'
  ];
  const cfg=cache.config?JSON.parse(JSON.stringify(cache.config)):{
-  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:true,questions:defaults.slice()
+  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:true,bannerUrl:null,questions:defaults.slice()
  };
  let dirty=false,saving=false;
  const mark=()=>{dirty=true;save.disabled=saving||!dirty;};
@@ -649,6 +649,7 @@ function renderRecruitmentModule(rows){
  selectField(chPage,'Categoria dos tickets',cats,cfg.categoryId,v=>{cfg.categoryId=v;mark();});
  selectField(chPage,'Canal de relatórios',texts,cfg.reportChannelId,v=>{cfg.reportChannelId=v;mark();});
  selectField(chPage,'Canal de anúncios',texts,cfg.announcementChannelId,v=>{cfg.announcementChannelId=v;mark();});
+ imageUploadField(chPage,'Banner do painel público de recrutamento',cfg.bannerUrl||'',v=>{cfg.bannerUrl=v;mark()},'recrutamento-v2');
  const rolePage=pages.roles;rolePage.append(el('h3','Cargos e permissões'),el('p','Os cargos selecionados são conferidos com os cargos reais do servidor antes de salvar.'));
  const multi=(parent,label,selected,change,hint)=>{const box=makeField(parent,label,hint),list=el('div',undefined,'recruit-v2-checklist');for(const role of roles){const item=el('label',undefined,'recruit-v2-check');const check=el('input');check.type='checkbox';check.checked=selected.includes(role.id);check.onchange=()=>{const next=check.checked?[...selected,role.id]:selected.filter(x=>x!==role.id);selected=next;change(next);};item.append(check,el('span',role.name));list.append(item);}box.append(list);return list;};
  multi(rolePage,'Cargos adicionados ao aprovar',cfg.approvedRoleIds,v=>{cfg.approvedRoleIds=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>!v.includes(x));mark();},'Pode selecionar mais de um cargo. Segure Ctrl ou toque para selecionar vários.');
