@@ -351,7 +351,7 @@
    const nav=$('sidebar')?.querySelectorAll('.v4-nav [data-tab]')||[];
    const parentFor={
      'recruitment-review':'recrutamento','provas':'recrutamento','bot-provas':'recrutamento',
-     'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento',
+     'configuracoes':'bateponto','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'bateponto','bot-alertas':'bateponto','bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento',
      'bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas'
    };
    for(const b of nav){
