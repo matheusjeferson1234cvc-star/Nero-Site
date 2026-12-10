@@ -449,3 +449,10 @@ html[data-manager-theme="light"] .recruit-v2-tab{background:#fff;color:#454653;b
 html[data-manager-theme="light"] .recruit-v2-page,html[data-manager-theme="light"] .recruit-v2-stat,html[data-manager-theme="light"] .recruit-v2-question,html[data-manager-theme="light"] .recruit-v2-footer,html[data-manager-theme="light"] .recruit-v2-publish,html[data-manager-theme="light"] .recruit-v2-field,html[data-manager-theme="light"] .recruit-v2-toggle{background:#fff;border-color:#e0e2e9;color:#242632}
 html[data-manager-theme="light"] .recruit-v2-stat strong{color:#171923}
 html[data-manager-theme="light"] .recruit-v2-field select,html[data-manager-theme="light"] .recruit-v2-question textarea{background:#f8f9fb;color:#20222b;border-color:#d9dce4}
+
+.recruit-v2-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:5px}
+.recruit-v2-check{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #34313b;border-radius:9px;background:#0f1218;color:#e7e4ec;cursor:pointer}
+.recruit-v2-check input{width:17px;height:17px;flex:0 0 auto;accent-color:#df405c}
+.recruit-v2-check span{min-width:0;overflow-wrap:anywhere;font-size:13px}
+html[data-manager-theme="light"] .recruit-v2-check{background:#f8f9fb;color:#282a34;border-color:#dfe1e8}
+@media(max-width:560px){.recruit-v2-checklist{grid-template-columns:1fr}}
