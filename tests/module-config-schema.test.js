@@ -30,3 +30,10 @@ test('valida três cargos exclusivos de advertência e canal de publicação',()
  assert.doesNotThrow(()=>schema.assertResources(cfg,[{id:role,managed:false},{id:r1,managed:false},{id:r2,managed:false},{id:r3,managed:false}],[{id:channel,type:0}],'999999999999999999'));
  assert.throws(()=>schema.normalize({...schema.defaults(),modules:{hierarchy:{warnings:{roleIds:[r1,r1,r3]}}}}),/diferentes/);
 });
+
+test('preserva e valida canal e ativação dos relatórios automáticos',()=>{
+ const cfg=schema.mergeStored({presenceLogChannelId:channel,presenceReportsEnabled:false});
+ assert.equal(cfg.presenceLogChannelId,channel);assert.equal(cfg.presenceReportsEnabled,false);
+ assert.doesNotThrow(()=>schema.assertResources(cfg,[],[{id:channel,type:0}],'999999999999999999'));
+ assert.throws(()=>schema.assertResources(cfg,[],[],'999999999999999999'),/canal inválido/);
+});
