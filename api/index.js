@@ -968,7 +968,8 @@ module.exports=async(req,res)=>{
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
      'bot-provas':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
-     'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}}
+     'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
+     'bot-relatorios':{presenceLogChannelId:normalized.presenceLogChannelId,presenceReportsEnabled:normalized.presenceReportsEnabled}
     };
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.
