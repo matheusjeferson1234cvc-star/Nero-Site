@@ -185,3 +185,9 @@ A configuração de cada imagem fica no campo do próprio painel e no namespace 
 - Esta rodada fecha lacunas de **configuração e identidade visual**. Não declara concluídos os dois desenvolvimentos comportamentais já listados na auditoria: justificativa universal com efeitos coordenados entre ponto/reunião/Academia e agendamento mensal de reuniões.
 - A publicação da nota oficial depende de selecionar o servidor de destino e ter um canal permanente configurado na aba Atualizações Oficiais.
 - A aprovação do CI não equivale a deploy na Discloud nem a teste real de upload com sessão autenticada. Isso ainda exige publicar/reiniciar os dois serviços e testar cada módulo em pelo menos dois servidores distintos.
+
+### Resultado da validação desta rodada (10/12/2026)
+
+- Site: validação e testes Node concluídos com sucesso no commit `5792e501bb6ec82f375b8dfb06196b8782056a25`.
+- Bot: verificação e pacote Discloud concluídos com sucesso no commit `c7531070280f5e91f14c98232962fb3c5ef53a46`.
+- O CI confirma sintaxe, testes e montagem do pacote. Não confirma que as aplicações foram atualizadas na Discloud nem que o Discord recebeu os painéis. A publicação/ reinicialização e o teste real continuam necessários.
