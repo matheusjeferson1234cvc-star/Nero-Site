@@ -63,17 +63,17 @@ function recruitmentPayload(guildId, guildName, baseUrl, options = {}) {
       accent_color: 0xC71E44,
       components: [
         {
+          type: 10,
+          content: animatedMarkup + '📋 **NERO BOT · RECRUTAMENTO**\n## ' + name
+        },
+
+        {
           type: 12,
           items: [{
             media: { url: gif.toString() },
             description: 'Banner animado do recrutamento'
           }]
-        },
-        {
-          type: 10,
-          content: animatedMarkup + '📋 **NERO BOT · RECRUTAMENTO**\n## ' + name
-        },
-        {
+        },        {
           type: 10,
           content: '📝 **Prova de regras gerais de RP** · ⏱️ Duração prevista: **' + duration + ' minutos**\n' +
             '🔐 O recrutamento só recebe candidaturas quando estiver aberto por um responsável autorizado.\n' +
