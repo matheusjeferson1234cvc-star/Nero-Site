@@ -4,6 +4,13 @@
 const SHIFTS=['manha','tarde','noite','madrugada'];
 const time=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const snowflake=s=>typeof s==='string'&&/^\d{15,25}$/.test(s);
+// O banco e o bot usam o contrato canônico; o editor mantém nomes amigáveis.
+function fromBotConfig(input){
+ const source=input&&typeof input==='object'&&!Array.isArray(input)?{...input}:{};
+ if(source.requiredHours===undefined&&Number.isInteger(source.mandatoryMinutes))source.requiredHours=source.mandatoryMinutes/60;
+ if(source.presenceChannelId===undefined&&source.presenceLogChannelId!==undefined)source.presenceChannelId=source.presenceLogChannelId;
+ return source;
+}
 function normalizeWelcome(input){
  const source=input??{};
  if(typeof source!=='object'||Array.isArray(source))throw Error('Configuração de entrada e saída inválida');
@@ -26,6 +33,7 @@ function normalizeWelcome(input){
 }
 function normalize(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Configuração do bot inválida');
+ input=fromBotConfig(input);
  const str=(value,max,name)=>{if(typeof value!=='string'||value.length>max)throw Error(`${name} inválido`);return value};
  const num=(v,min,max,name)=>{if(!Number.isInteger(v)||v<min||v>max)throw Error(`${name} inválido`);return v};
  const bool=(v,name)=>{if(typeof v!=='boolean')throw Error(`${name} inválido`);return v};
@@ -34,7 +42,7 @@ function normalize(input){
  const c={};
  c.pointMode=['team','individual'].includes(input.pointMode)?input.pointMode:(()=>{throw Error('Modo de ponto inválido')})();
  c.timezone=str(input.timezone,60,'Fuso horário');try{new Intl.DateTimeFormat('en',{timeZone:c.timezone})}catch{throw Error('Fuso horário desconhecido')}
- c.requiredHours=num(input.requiredHours===undefined?2:input.requiredHours,1,24,'Horas obrigatórias');
+ c.requiredHours=num(input.requiredHours===undefined?2:input.requiredHours,1,12,'Horas obrigatórias');
  c.minMembers=num(input.minMembers,2,4,'Mínimo da equipe');c.maxMembers=num(input.maxMembers,2,4,'Máximo da equipe');
  if(c.maxMembers<c.minMembers)throw Error('O máximo de integrantes não pode ser menor que o mínimo');
  c.inviteMinutes=num(input.inviteMinutes,5,60,'Validade do convite');
@@ -71,6 +79,11 @@ function assertResources(config,roles,channels,guildId){
  if(roleIds.some(id=>!availableRoles.has(id)))throw Error('Há um cargo inválido, gerenciado ou de outro servidor');
  if(channelIds.some(id=>!availableChannels.has(id)))throw Error('Há um canal inválido ou de outro servidor');
 }
+function toBotConfig(input){
+ const normalized=normalize(input);
+ const {requiredHours,presenceChannelId,...rest}=normalized;
+ return {...rest,mandatoryMinutes:requiredHours*60,presenceLogChannelId:presenceChannelId};
+}
 function defaults(){
  return normalize({
   pointMode:'team',timezone:'America/Sao_Paulo',requiredHours:2,minMembers:2,maxMembers:4,inviteMinutes:15,
@@ -82,7 +95,7 @@ function defaults(){
  });
 }
 function mergeStored(raw){
- const base=defaults(),source=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+ const base=defaults(),source=fromBotConfig(raw);
  const merged={
   ...base,...source,
   notifications:{...base.notifications,...(source.notifications||{})},
@@ -93,4 +106,4 @@ function mergeStored(raw){
  };
  return normalize(merged);
 }
-module.exports={normalize,assertResources,SHIFTS,normalizeWelcome,defaults,mergeStored};
+module.exports={normalize,assertResources,SHIFTS,normalizeWelcome,defaults,mergeStored,fromBotConfig,toBotConfig};
