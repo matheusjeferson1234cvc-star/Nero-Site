@@ -61,7 +61,7 @@ const db=async(table,options={})=>{
  const headers={apikey:key,'Content-Type':'application/json',Prefer:options.prefer||'resolution=merge-duplicates,return=representation'};
  // Chaves sb_secret_ não são JWT e não devem ser enviadas como Bearer.
  if(!key.startsWith('sb_secret_'))headers.Authorization=`Bearer ${key}`;
- const r=await fetch(endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined});
+ const r=await fetch(endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined,signal:AbortSignal.timeout(15000)});
  if(!r.ok)throw Error(`Supabase ${r.status}: ${(await r.text()).slice(0,180)}`);
  return r.json();
 };
@@ -72,15 +72,15 @@ const discord=async(path,token)=>{const r=await fetch(`https://discord.com/api/v
 const editorDbError=(res,e)=>{
  if(missingSchema(e))return json(res,409,{code:'BOT_CONFIG_SCHEMA_MISSING',error:'O Supabase está sem colunas da configuração do bot. Execute a atualização SQL v5.8 (bot_config e revisões) no projeto certo.'});
  console.error('Configurações do bot / Supabase:',e);
- return json(res,503,{code:'BOT_CONFIG_DATABASE_UNAVAILABLE',error:'Não foi possível ler as configurações no Supabase. Confira as variáveis SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel e os logs da implantação.'});
+ return json(res,503,{code:'BOT_CONFIG_DATABASE_UNAVAILABLE',error:'Não foi possível ler as configurações no Supabase. Confira SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis do Nero Site na Discloud e consulte os logs do aplicativo.'});
 };
 const editorDiscordError=(res,e)=>{
  const status=Number(String(e?.message||'').match(/Discord (\d{3})/)?.[1]||0);
- if(status===401)return json(res,503,{code:'DISCORD_BOT_TOKEN_INVALID',error:'O Discord rejeitou o token do bot (401). Atualize DISCORD_BOT_TOKEN na Vercel com o token do mesmo bot instalado no servidor e faça Redeploy.'});
+ if(status===401)return json(res,503,{code:'DISCORD_BOT_TOKEN_INVALID',error:'O Discord rejeitou o token do bot (401). Atualize DISCORD_BOT_TOKEN nas variáveis do Nero Site na Discloud com o token do bot correto e reinicie o aplicativo.'});
  if(status===403||status===404)return json(res,503,{code:'DISCORD_BOT_NO_GUILD_ACCESS',error:'O bot não conseguiu acessar os cargos e canais deste servidor no Discord. Confira se o bot correto está no servidor selecionado.'});
  if(status===429)return json(res,503,{code:'DISCORD_RATE_LIMIT',error:'O Discord limitou temporariamente a consulta. Aguarde um pouco e tente novamente.'});
  console.error('Configurações do bot / Discord:',e);
- return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira o token do bot e a conexão da Vercel.'});
+ return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira o token do bot e a conexão do Nero Site na Discloud.'});
 };
 const editorDiscordResources=async(gid)=>Promise.all([discord(`/guilds/${gid}/roles`),discord(`/guilds/${gid}/channels`)]);
 const validDate=v=>typeof v==='string'&&!Number.isNaN(Date.parse(v));
@@ -221,7 +221,7 @@ module.exports=async(req,res)=>{
    const configured={supabase:!!(process.env.SUPABASE_URL&&(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)),discordOAuth:!!(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI&&process.env.SESSION_SECRET),discordBot:!!process.env.DISCORD_BOT_TOKEN,botSync:!!process.env.BOT_SYNC_SECRET};
    const result={ok:true,version:'6.7.0',configured};
    if(req.query?.check==='database'){
-    if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel'}});
+    if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configure SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis do Nero Site na Discloud'}});
     const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings'];
     const checks=await Promise.all(names.map(async name=>{try{await db(name,{query:'?select=*&limit=0'});return [name,true]}catch(e){return [name,false]}}));
     let botConfigReady=false;
@@ -350,7 +350,7 @@ module.exports=async(req,res)=>{
    if(req.method!=='GET')return json(res,405,{error:'Método não permitido'});
    // ID público da aplicação: o token do bot nunca vai para o navegador.
    const appId=String(process.env.DISCORD_BOT_CLIENT_ID||process.env.DISCORD_CLIENT_ID||'').trim();
-   if(!/^\d{15,25}$/.test(appId))return json(res,503,{error:'Convite indisponível. Configure DISCORD_BOT_CLIENT_ID ou DISCORD_CLIENT_ID na Vercel.'});
+   if(!/^\d{15,25}$/.test(appId))return json(res,503,{error:'Convite indisponível. Configure DISCORD_BOT_CLIENT_ID ou DISCORD_CLIENT_ID nas variáveis do Nero Site na Discloud.'});
    // Manage Roles, View Channel, Send Messages, Manage Messages, Embed Links,
    // Attach Files e Read Message History; sem exigir Administrator.
    const requested=String(process.env.DISCORD_BOT_INVITE_PERMISSIONS||'268561408');
@@ -795,7 +795,7 @@ module.exports=async(req,res)=>{
   }
   if(path==='recruitment-panel'&&req.method==='POST'){
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem publicar o painel de recrutamento'});
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado nas variáveis do Nero Site na Discloud'});
    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
    try{
     const origin=new URL(req.headers.origin);
@@ -940,13 +940,13 @@ module.exports=async(req,res)=>{
    let stored;
    try{stored=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=bot_config,bot_config_revision,bot_config_applied_revision,bot_config_applied_at`})}
    catch(e){return editorDbError(res,e)}
-   if(!stored.length)return json(res,404,{code:'GUILD_NOT_SYNCED',error:'Servidor ainda não sincronizado pelo bot. Confira BOT_SYNC_SECRET no bot e na Vercel.'});
+   if(!stored.length)return json(res,404,{code:'GUILD_NOT_SYNCED',error:'Servidor ainda não sincronizado pelo bot. Confira se BOT_SYNC_SECRET é igual no Nero Bot e no Nero Site na Discloud.'});
    const config=stored[0];
    if(req.method==='GET'&&req.query?.modules==='1'){
     const result=await db('nero_module_snapshots',{query:`?guild_id=eq.${gid}&select=snapshot,updated_at`});
     return json(res,200,{snapshot:result[0]?.snapshot||null,updatedAt:result[0]?.updated_at||null});
    }
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{code:'DISCORD_BOT_TOKEN_MISSING',error:'Falta DISCORD_BOT_TOKEN nas variáveis da Vercel. Configure o token do bot, faça Redeploy e tente novamente.'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{code:'DISCORD_BOT_TOKEN_MISSING',error:'Falta DISCORD_BOT_TOKEN nas variáveis do Nero Site na Discloud. Configure o token do bot e reinicie o aplicativo.'});
    if(req.method==='GET'){
     let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
