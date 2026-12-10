@@ -7,7 +7,8 @@ const recruitmentReviewAdmin=require('../recruitment-review-admin');
 const recruitmentPublish=require('../recruitment-publish');
 const neroUpdates=require('../nero-updates');
 const crypto=require('node:crypto');
-const cookie=(req,key)=>Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split('=')))[key];
+const cookieValues=(req,key)=>String(req.headers.cookie||'').split(';').map(part=>{const i=part.indexOf('=');return i<0?null:[part.slice(0,i).trim(),part.slice(i+1).trim()]}).filter(pair=>pair&&pair[0]===key).map(pair=>pair[1]);
+const cookie=(req,key)=>cookieValues(req,key).at(-1)||'';
 const json=(res,status,data)=>{res.status(status).setHeader('Cache-Control','no-store');res.json(data)};
 const sign=v=>crypto.createHmac('sha256',process.env.SESSION_SECRET||'').update(v).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length>0&&x.length===y.length&&crypto.timingSafeEqual(x,y)};
@@ -369,12 +370,24 @@ module.exports=async(req,res)=>{
     return res.end();
    }
    const nonce=crypto.randomBytes(20).toString('hex');
-   res.setHeader('Set-Cookie',`ch_state=${nonce}.${sign(nonce)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`);
+   res.setHeader('Set-Cookie',`nero_oauth_state=${nonce}.${sign(nonce)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`);
    return res.redirect(`https://discord.com/oauth2/authorize?${new URLSearchParams({client_id:process.env.DISCORD_CLIENT_ID,redirect_uri:process.env.DISCORD_REDIRECT_URI,response_type:'code',scope:'identify guilds',state:nonce})}`);
   }
   if(path==='callback'){
-   const state=req.query.state,raw=cookie(req,'ch_state'),[nonce,sig]=(raw||'').split('.');
-   if(!nonce||nonce!==state||!same(sign(nonce),sig))return json(res,403,{error:'Estado OAuth inválido'});
+   const state=String(req.query?.state||'');
+   // Accept the new isolated cookie name and the previous name during rollout.
+   // Check every duplicate cookie: browsers do not guarantee their ordering.
+   const stateCookies=[...cookieValues(req,'nero_oauth_state'),...cookieValues(req,'ch_state')];
+   const validState=!!state&&stateCookies.some(raw=>{
+    const separator=raw.indexOf('.');
+    if(separator<=0)return false;
+    const nonce=raw.slice(0,separator),sig=raw.slice(separator+1);
+    return nonce===state&&same(sign(nonce),sig);
+   });
+   if(!validState){
+    console.warn('Nero OAuth state validation failed',{statePresent:!!state,cookiePresent:stateCookies.length>0,cookieCount:stateCookies.length});
+    return json(res,403,{error:'Estado OAuth inválido',detail:!state?'state_ausente':stateCookies.length===0?'cookie_nao_recebido':'cookie_nao_corresponde'});
+   }
    if(typeof req.query?.code!=='string'||!req.query.code)return json(res,400,{error:'Código OAuth ausente'});
    const r=await fetch('https://discord.com/api/v10/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:process.env.DISCORD_CLIENT_ID,client_secret:process.env.DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code:req.query.code,redirect_uri:process.env.DISCORD_REDIRECT_URI})});
    if(!r.ok){
