@@ -1084,7 +1084,7 @@ function renderWorkspaceShortcuts(){
  const nav=$('workspaceShortcuts');if(nav)nav.remove();
 }
 function renderNav(){
- const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['justificativas','cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
+ const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-provas','bot-boletins','bot-relatorios','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['justificativas','cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
  $('pageTitle').textContent=state.tab==='inicio'?'🏠 Painel de Controle':title;$('pageDescription').textContent=state.tab==='inicio'?'Visão geral dos sistemas do Nero Manager':description;
  document.body.classList.toggle('manager-overview',state.tab==='inicio');
  $('pageEyebrow').textContent=admin?'NERO BOT / ADMINISTRAÇÃO':config?'NERO BOT / CONFIGURAÇÕES':pointPages.has(state.tab)?'NERO BOT / BATE-PONTO':'NERO BOT / SISTEMAS';
@@ -1107,7 +1107,7 @@ function renderNav(){
  }
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(['metas','boletins'].includes(state.tab)?state.tab:(pointPages.has(state.tab)?'bateponto':'sistemas'));
+ const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas')));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
