@@ -349,17 +349,14 @@
    if(!state)return;
    const group=state.tab;
    const nav=$('sidebar')?.querySelectorAll('.v4-nav [data-tab]')||[];
-   const related={
-     bateponto:new Set(['bateponto','ativos','presenca','jornada','turno','mensal','membros','justificativas','cancelados']),
-     relatorios:new Set(['relatorios','resultados']),
-     ranking:new Set(['ranking']),
-     administracao:new Set(['administracao','advertencias','folgas']),
-     configuracoes:new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes','site-preferencias']),
-     recrutamento:new Set(['recrutamento','recruitment-review','provas','bot-provas'])
+   const parentFor={
+     'recruitment-review':'recrutamento','provas':'recrutamento','bot-provas':'recrutamento',
+     'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento',
+     'bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas'
    };
    for(const b of nav){
      const tab=b.dataset.tab;
-     const current=tab===group||(![...nav].some(x=>x.dataset.tab===group)&&(related[tab]?.has(group)===true));
+     const current=tab===group||parentFor[group]===tab;
      b.classList.toggle('active',current);
      if(current)b.setAttribute('aria-current','page');
      else b.removeAttribute('aria-current');
