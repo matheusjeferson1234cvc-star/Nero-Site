@@ -5,6 +5,23 @@ const state={guild:null,data:null,guilds:[],managedGuilds:[],reauthRequired:fals
 const shifts=['Manhã','Tarde','Noite','Madrugada'];
 const visibleShifts=()=>state.data?.viewScope==='shift'?shifts.filter(k=>(state.data.allowedShifts||[]).includes(shortShift[k])):shifts;
 const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API não respondeu em JSON. Confira se a rota da API está publicada na aplicação do site na Discloud (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
+function imageUploadField(container,label,value,onChange,purpose='panel'){
+ const box=el('div',undefined,'bot-field nero-image-upload'),title=el('span',label),preview=el('img'),status=el('small','Anexe PNG, JPG, WEBP ou GIF (até 6 MB).','hint'),input=el('input'),actions=el('div',undefined,'field-row'),remove=el('button','Remover imagem','button ghost');
+ input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif';input.disabled=!state.canEdit;
+ preview.alt='Prévia da imagem';preview.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin:8px 0';
+ const refresh=()=>{preview.hidden=!value;if(value)preview.src=value;else preview.removeAttribute('src');remove.hidden=!value};
+ refresh();remove.type='button';remove.hidden=!value;remove.disabled=!state.canEdit;
+ remove.onclick=()=>{value=null;onChange(null);refresh();status.textContent='Imagem removida. Salve as configurações para confirmar.'};
+ input.onchange=async()=>{const file=input.files?.[0];if(!file)return;
+  if(file.size>6*1024*1024){status.textContent='A imagem ultrapassa 6 MB.';input.value='';return}
+  status.textContent='Enviando imagem para este servidor...';input.disabled=true;
+  try{const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   const result=await api('image-upload?guildId='+encodeURIComponent(state.guild),{method:'POST',body:JSON.stringify({fileName:file.name,mimeType:file.type,data:btoa(binary),purpose})});
+   value=result.url;onChange(value);refresh();status.textContent='Imagem anexada a este servidor. Salve as configurações para aplicar.';
+  }catch(e){status.textContent=e.message}finally{input.disabled=!state.canEdit;input.value=''}
+ };
+ box.append(title,preview,input,actions,status);actions.append(remove);container.append(box);return box;
+}
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 // Caixas escuras acessíveis para avisos e confirmações da plataforma.
 function uiModal({title='Confirmação',message='',confirmLabel='Continuar',cancelLabel='Voltar'}={}){
@@ -1367,8 +1384,7 @@ function botConfigPage(){
   const titleInput=field(visual,'Título do painel',jp.title,v=>jp.title=v,{max:100});
   titleInput.addEventListener('input',()=>{jp.title=titleInput.value;update()});
   const lab=el('label',undefined,'bot-field');lab.append(el('span','Descrição do painel'));const ta=el('textarea');ta.rows=5;ta.maxLength=1600;ta.value=jp.description;ta.oninput=()=>{jp.description=ta.value;update()};lab.append(ta);visual.append(lab);
-  const gifInput=field(visual,'Link HTTPS do GIF (opcional)',jp.customGif||'',v=>jp.customGif=v||null,{max:500});
-  gifInput.addEventListener('input',()=>{jp.customGif=gifInput.value||null;update()});
+  imageUploadField(visual,'Imagem/GIF do painel',jp.customGif||'',v=>{jp.customGif=v;update()},'justificativas');
   const preview=makeDiscordPreview('justificativa',()=>jp),layout=el('div',undefined,'discord-editor-layout');
   grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
@@ -1376,7 +1392,7 @@ function botConfigPage(){
 if(state.tab==='bot-atendimento-config'){
  config.modules??={};const x=config.modules.support??={title:'Central de Atendimento',description:'Olá! Seja bem-vindo(a) à nossa central de atendimento.',rules:'',footer:'Nero Bot • Sistema de Atendimento',color:'#DC2626',bannerUrl:null,iconUrl:null,categoryId:null,logChannelId:null,roleIds:[],limit:1,deleteDelay:5,mentionStaff:false,allowClaim:true,allowOwnerClose:false,allowTransfer:true,requestRating:false,opening:'Seu atendimento foi aberto. Aguarde nossa equipe.',inactivity:0};
  const visual=section('Identidade e painel','Personalize o painel público de atendimento.');
- field(visual,'Título',x.title,v=>x.title=v,{max:100});field(visual,'Descrição',x.description,v=>x.description=v,{max:1000});field(visual,'Regras',x.rules,v=>x.rules=v,{max:1000});field(visual,'Rodapé',x.footer,v=>x.footer=v,{max:100});field(visual,'Cor hexadecimal',x.color,v=>x.color=v,{max:7});field(visual,'Banner HTTPS',x.bannerUrl||'',v=>x.bannerUrl=v||null,{max:500});field(visual,'Ícone HTTPS',x.iconUrl||'',v=>x.iconUrl=v||null,{max:500});
+ field(visual,'Título',x.title,v=>x.title=v,{max:100});field(visual,'Descrição',x.description,v=>x.description=v,{max:1000});field(visual,'Regras',x.rules,v=>x.rules=v,{max:1000});field(visual,'Rodapé',x.footer,v=>x.footer=v,{max:100});field(visual,'Cor hexadecimal',x.color,v=>x.color=v,{max:7});imageUploadField(visual,'Banner do atendimento',x.bannerUrl||'',v=>x.bannerUrl=v||null,'atendimento-banner');imageUploadField(visual,'Ícone do atendimento',x.iconUrl||'',v=>x.iconUrl=v||null,'atendimento-icone');
  const channels=section('Canais, categoria e equipe','Defina destinos e responsáveis.');drop(channels,'Categoria dos tickets',categoryOptions,x.categoryId,v=>x.categoryId=v||null);drop(channels,'Canal privado de logs',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);rolesMulti(channels,'Cargos de atendimento',x.roleIds,v=>x.roleIds=v,10);
  const behavior=section('Comportamento dos tickets','Limites e ações disponíveis.');const pair=el('div',undefined,'bot-two-cols');behavior.append(pair);field(pair,'Tickets por membro',x.limit,v=>x.limit=v,{type:'number',min:1,maxNum:10});drop(pair,'Excluir ticket após fechar', [['Imediatamente','0'],['5 segundos','5'],['10 segundos','10'],['30 segundos','30']],String(x.deleteDelay),v=>x.deleteDelay=Number(v));field(pair,'Inatividade para encerrar (horas)',x.inactivity,v=>x.inactivity=v,{type:'number',min:0,maxNum:720});field(behavior,'Mensagem inicial',x.opening,v=>x.opening=v,{max:1000});
  for(const [label,key] of [['Mencionar equipe','mentionStaff'],['Permitir assumir ticket','allowClaim'],['Solicitante pode fechar','allowOwnerClose'],['Permitir transferência','allowTransfer'],['Solicitar avaliação por DM','requestRating']])field(behavior,label,x[key],v=>x[key]=v,{type:'checkbox'});
@@ -1403,12 +1419,12 @@ if(state.tab==='bot-hierarquia'){
 }
 if(state.tab==='bot-competicoes'){
  config.modules??={};const x=config.modules.competitions??={announce:null,logs:null,winners:null,roleIds:[],dm:true,warn:true,bannerUrl:null};const c=section('Canais da competição','Separe anúncios, registros internos e vencedores.');drop(c,'Canal de anúncios',channelOptions,x.announce,v=>x.announce=v||null);drop(c,'Canal de registros privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de vencedores',channelOptions,x.winners,v=>x.winners=v||null);
- const p=section('Permissões e notificações','Defina quem pode pontuar e quais avisos serão enviados.');rolesMulti(p,'Cargos autorizados a aplicar pontos',x.roleIds,v=>x.roleIds=v,10);field(p,'Enviar resultado por mensagem privada',x.dm,v=>x.dm=v,{type:'checkbox'});field(p,'Enviar avisos de prazo',x.warn,v=>x.warn=v,{type:'checkbox'});
+ const p=section('Permissões e notificações','Defina quem pode pontuar e quais avisos serão enviados.');rolesMulti(p,'Cargos autorizados a aplicar pontos',x.roleIds,v=>x.roleIds=v,10);field(p,'Enviar resultado por mensagem privada',x.dm,v=>x.dm=v,{type:'checkbox'});field(p,'Enviar avisos de prazo',x.warn,v=>x.warn=v,{type:'checkbox'});imageUploadField(p,'Banner das competições',x.bannerUrl||'',v=>x.bannerUrl=v||null,'competicoes');
 }
 if(state.tab==='bot-boletins'){
  config.modules??={};const x=config.modules.boletins??={prisonChannelId:null,vehicleChannelId:null,prisonRoleId:null,vehicleRoleId:null};const c=section('Boletim de prisão','Canal de publicação e cargo autorizado.');drop(c,'Canal do boletim de prisão',channelOptions,x.prisonChannelId,v=>x.prisonChannelId=v||null);drop(c,'Cargo autorizado',roleOptions,x.prisonRoleId,v=>x.prisonRoleId=v||null);
  const v=section('Apreensão de veículo','Canal e cargo específicos deste formulário.');drop(v,'Canal de apreensão',channelOptions,x.vehicleChannelId,z=>x.vehicleChannelId=z||null);drop(v,'Cargo autorizado',roleOptions,x.vehicleRoleId,z=>x.vehicleRoleId=z||null);
- field(v,'Banner HTTPS da Central de Boletins',x.bannerUrl||'',z=>x.bannerUrl=z||null,{max:500});
+ imageUploadField(v,'Banner da Central de Boletins',x.bannerUrl||'',z=>x.bannerUrl=z||null,'boletins');
 }
 if(state.tab==='bot-relatorios'){
  const c=section('Relatórios de Presença / APF','Publica automaticamente o resumo por turno usando os registros de ponto, justificativas e folgas sincronizadas.');
