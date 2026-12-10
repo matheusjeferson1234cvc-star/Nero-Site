@@ -1,7 +1,7 @@
 'use strict';
 
 // Servidor HTTP para hospedagem Node.js (Discloud e ambientes semelhantes).
-// Reutiliza o mesmo handler da Vercel para manter autenticação, Discord e Supabase.
+// Compartilha o handler da API com o servidor HTTP da Discloud.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -33,7 +33,7 @@ const mime = {
   '.xml': 'application/xml; charset=utf-8'
 };
 
-// Equivalentes das rewrites usadas pela Vercel.
+// Rotas especiais resolvidas diretamente pelo servidor da Discloud.
 const rewrites = new Map([
   ['/api/time-off', ['time-off']],
   ['/api/warnings-preview', ['warnings-preview']],
@@ -86,7 +86,7 @@ function parseBody(req) {
   });
 }
 
-function attachVercelResponseHelpers(res) {
+function attachResponseHelpers(res) {
   res.status = code => {
     res.statusCode = Number(code) || 200;
     return res;
@@ -144,7 +144,7 @@ async function handleApi(req, res, url) {
 
   req.url = url.pathname + url.search;
   req.body = await parseBody(req);
-  attachVercelResponseHelpers(res);
+  attachResponseHelpers(res);
   await apiHandler(req, res);
   if (!res.writableEnded) res.end();
   return true;
