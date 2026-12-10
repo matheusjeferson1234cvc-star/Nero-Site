@@ -170,7 +170,8 @@ const tabInfo={
  'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
  'bot-competicoes':['Configuração de Competições','Canais, cargos autorizados e notificações'],
  'bot-provas':['Configuração de Provas','Categoria, canais de resultados e cargos avaliadores'],
- 'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários']
+ 'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários'],
+ 'bot-relatorios':['Relatórios de Presença / APF','Canal e ativação dos relatórios automáticos por turno']
 };
 // Os sistemas são agrupados por função. Cada ferramenta mantém sua tela independente.
 const moduleDefs={
@@ -229,6 +230,7 @@ const moduleDefs={
   ['bot-competicoes','Competições · Configurações','Canais, cargos, avisos e identidade visual.','ico-bar'],
   ['bot-provas','Provas · Configurações','Tickets, avaliadores e canais de resultado.','ico-file'],
   ['bot-boletins','Boletins · Configurações','Canais e permissões de cada formulário.','ico-file'],
+  ['bot-relatorios','Relatórios / APF','Canal de publicação e relatórios automáticos por turno.','ico-chart'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
   ['cancelados','Auditoria dos cartões','Consulte pontos cancelados e os motivos registrados.','ico-file'],
@@ -243,7 +245,7 @@ const parentTab=tab=>{
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
-const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-provas','bot-boletins','site-preferencias']);
+const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-provas','bot-boletins','bot-relatorios','site-preferencias']);
 const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
@@ -1384,6 +1386,12 @@ if(state.tab==='bot-provas'){
 if(state.tab==='bot-boletins'){
  config.modules??={};const x=config.modules.boletins??={prisonChannelId:null,vehicleChannelId:null,prisonRoleId:null,vehicleRoleId:null};const c=section('Boletim de prisão','Canal de publicação e cargo autorizado.');drop(c,'Canal do boletim de prisão',channelOptions,x.prisonChannelId,v=>x.prisonChannelId=v||null);drop(c,'Cargo autorizado',roleOptions,x.prisonRoleId,v=>x.prisonRoleId=v||null);
  const v=section('Apreensão de veículo','Canal e cargo específicos deste formulário.');drop(v,'Canal de apreensão',channelOptions,x.vehicleChannelId,z=>x.vehicleChannelId=z||null);drop(v,'Cargo autorizado',roleOptions,x.vehicleRoleId,z=>x.vehicleRoleId=z||null);
+}
+if(state.tab==='bot-relatorios'){
+ const c=section('Relatórios de Presença / APF','Publica automaticamente o resumo por turno usando os registros de ponto, justificativas e folgas sincronizadas.');
+ drop(c,'Canal de relatórios automáticos',channelOptions,config.presenceLogChannelId,v=>config.presenceLogChannelId=v||null);
+ field(c,'Ativar relatórios automáticos',config.presenceReportsEnabled,v=>config.presenceReportsEnabled=v,{type:'checkbox'});
+ c.append(el('p','O bot precisa de Ver canal e Enviar mensagens no canal escolhido. A configuração vale por servidor.','hint'));
 }
 if(state.tab==='bot-boasvindas'){
   const defaults={join:{enabled:false,channelId:null,message:'Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros.'},leave:{enabled:false,channelId:null,message:'{nome} saiu do {servidor}. Até logo!'}};
