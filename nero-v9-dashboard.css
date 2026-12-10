@@ -10,7 +10,7 @@ html[data-manager-theme="dark"] .sidebar .v4-nav button.active{background:linear
 html[data-manager-theme="dark"] .brand-mark,html[data-manager-theme="dark"] .brand-ico{background:linear-gradient(145deg,#f23552,#891328)!important;box-shadow:0 8px 24px #e52b4938}
 html[data-manager-theme="dark"] .brand-mark .ico,html[data-manager-theme="dark"] .brand-ico .ico{display:none}
 html[data-manager-theme="dark"] .brand-mark:after,html[data-manager-theme="dark"] .brand-ico:after{content:"N";font-weight:950;font-size:22px;color:white;letter-spacing:-2px}
-html[data-manager-theme="dark"] .v4-dashboard:before{content:"";display:block;width:100%;min-height:158px;margin:0 0 22px;border:1px solid #692235;border-radius:18px;background:#13090d url("/nero-dashboard-banner.svg?v=1") center/cover no-repeat;box-shadow:0 14px 36px #0006;position:relative;overflow:hidden}
+html[data-manager-theme="dark"] .v4-dashboard:before{content:"";display:block;width:100%;min-height:158px;margin:0 0 22px;border:1px solid #692235;border-radius:18px;background:#13090d url("/nero-dashboard-banner.svg?v=2") center/cover no-repeat;box-shadow:0 14px 36px #0006;position:relative;overflow:hidden}
 html[data-manager-theme="dark"] .v4-dashboard .manager-metrics-section{margin-bottom:20px}
 html[data-manager-theme="dark"] .v4-metrics{gap:14px}
 html[data-manager-theme="dark"] .v4-metric,html[data-manager-theme="dark"] .v4-surface,html[data-manager-theme="dark"] .v4-tool,html[data-manager-theme="dark"] .manager-dashboard-details{background:linear-gradient(145deg,#1b0c12,#11090d)!important;border:1px solid #51202b!important;box-shadow:0 10px 26px #0004}
@@ -46,3 +46,19 @@ html[data-manager-theme="dark"] .manager-avatar{border:1px solid #8f263d}
  html[data-manager-theme="dark"] .v4-metrics{grid-template-columns:1fr}
  .manager-owner{display:none}
 }
+/* Nero reference layout: black panels, crimson accents, and full-width hero banner. */
+html[data-manager-theme="dark"] .sidebar{background:linear-gradient(180deg,#09090c,#050507 82%)!important;border-right:1px solid #3b111d!important}
+html[data-manager-theme="dark"] .top{background:#08080bee!important;border-bottom:1px solid #32101a!important}
+html[data-manager-theme="dark"] .page-content{padding:12px clamp(12px,1.6vw,26px) 34px!important;max-width:none!important}
+html[data-manager-theme="dark"] .v4-dashboard{gap:16px!important}
+html[data-manager-theme="dark"] .v4-dashboard:before{min-height:190px!important;border-radius:13px!important;background-position:center 48%!important;border-color:#7c1a31!important;box-shadow:0 10px 32px #0009!important}
+html[data-manager-theme="dark"] .v4-metric,html[data-manager-theme="dark"] .v4-surface,html[data-manager-theme="dark"] .v4-tool,html[data-manager-theme="dark"] .manager-dashboard-details{background:linear-gradient(145deg,#17171b,#0e0e12)!important;border:1px solid #343039!important;box-shadow:0 8px 24px #0006!important}
+html[data-manager-theme="dark"] .v4-metric{border-radius:12px!important}
+html[data-manager-theme="dark"] .v4-tool{background:#151519!important;border-color:#343039!important}
+html[data-manager-theme="dark"] .v4-tool:hover,html[data-manager-theme="dark"] .v4-shortcut:hover{border-color:#e52b49!important}
+html[data-manager-theme="dark"] .v4-metric-icon,html[data-manager-theme="dark"] .v4-module-icon{background:#35101b!important;border-color:#702035!important;color:#ff3c59!important}
+html[data-manager-theme="dark"] .v4-section-title,html[data-manager-theme="dark"] .v4-surface h3{color:#fff!important}
+html[data-manager-theme="dark"] .brand-wordmark strong{font-size:0!important}
+html[data-manager-theme="dark"] .brand-wordmark strong:after{content:"NERO";font-size:23px;font-weight:950;font-style:italic;letter-spacing:-.07em;color:#fff}
+html[data-manager-theme="dark"] .brand-wordmark small{font-size:9px!important;letter-spacing:.16em;color:#c2aab0!important}
+@media(max-width:640px){html[data-manager-theme="dark"] .v4-dashboard:before{min-height:122px!important;background-position:64% center!important}}
