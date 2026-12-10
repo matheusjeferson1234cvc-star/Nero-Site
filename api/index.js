@@ -654,8 +654,8 @@ module.exports=async(req,res)=>{
    return json(res,200,{ok:true,config:changed[0].recruitment_v2_config,updatedAt:changed[0].recruitment_v2_updated_at,message:'Configurações salvas. O Nero Bot receberá a atualização na próxima sincronização.'});
   }
   // Rotas do fluxo legado V1 ficam bloqueadas: candidaturas e configuração são do Nero Bot V2.
-  if(['recruitment-review','recruitment-settings','recruitment-publish','recruitment-access','recruitment-round','recruitment-config','recruitment-panel'].includes(path))
-   return json(res,410,{code:'RECRUITMENT_V1_DISABLED',error:'Fluxo antigo desativado. Use o Recrutamento V2 sincronizado com o Nero Bot.'});
+  if(['recruitment-v2-config','recruitment-review','recruitment-settings','recruitment-publish','recruitment-access','recruitment-round','recruitment-config','recruitment-panel'].includes(path))
+   return json(res,410,{code:'RECRUITMENT_V1_DISABLED',error:'Recrutamento é Discord-only. Use /painelrecrutamento e configure tudo pelo painel Components V2 do Nero Bot.'});
 
   // O site edita somente a configuração V2; inscrições, tickets e avaliação ficam no bot.
   if(['recruitment-review','recruitment-settings','recruitment-publish'].includes(path)){
