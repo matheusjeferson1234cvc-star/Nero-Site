@@ -1386,6 +1386,7 @@ if(state.tab==='bot-provas'){
 if(state.tab==='bot-boletins'){
  config.modules??={};const x=config.modules.boletins??={prisonChannelId:null,vehicleChannelId:null,prisonRoleId:null,vehicleRoleId:null};const c=section('Boletim de prisão','Canal de publicação e cargo autorizado.');drop(c,'Canal do boletim de prisão',channelOptions,x.prisonChannelId,v=>x.prisonChannelId=v||null);drop(c,'Cargo autorizado',roleOptions,x.prisonRoleId,v=>x.prisonRoleId=v||null);
  const v=section('Apreensão de veículo','Canal e cargo específicos deste formulário.');drop(v,'Canal de apreensão',channelOptions,x.vehicleChannelId,z=>x.vehicleChannelId=z||null);drop(v,'Cargo autorizado',roleOptions,x.vehicleRoleId,z=>x.vehicleRoleId=z||null);
+ field(v,'Banner HTTPS da Central de Boletins',x.bannerUrl||'',z=>x.bannerUrl=z||null,{max:500});
 }
 if(state.tab==='bot-relatorios'){
  const c=section('Relatórios de Presença / APF','Publica automaticamente o resumo por turno usando os registros de ponto, justificativas e folgas sincronizadas.');
