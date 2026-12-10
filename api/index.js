@@ -579,8 +579,9 @@ module.exports=async(req,res)=>{
     const validRoles=new Set(guildRoles.filter(r=>r.id!==gid&&!r.managed).map(r=>r.id)),validChannels=new Set(guildChannels.filter(ch=>[0,5].includes(ch.type)).map(ch=>ch.id));
     if([...participantRoles,...reviewerRoles].some(x=>!validRoles.has(x))||!validChannels.has(c.autoLogChannelId)||!validChannels.has(c.resultChannelId)||!validChannels.has(c.reviewChannelId))return json(res,400,{error:'Cargo ou canal não pertence a este servidor'});
     const rows=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),config={...(rows[0]?.meta_config||{}),participantRoles,reviewerRoles,autoLogChannelId:c.autoLogChannelId,resultChannelId:c.resultChannelId,reviewChannelId:c.reviewChannelId,bannerUrl:String(c.bannerUrl||''),gifUrl:String(c.gifUrl||'')};
-    await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:config,updated_at:new Date().toISOString()}});
-    return json(res,200,{ok:true,config});
+    const saved=await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:config,updated_at:new Date().toISOString()}});
+    if(!saved.length||String(saved[0].guild_id)!==String(gid)||!sameJson(saved[0].meta_config,config))return json(res,502,{code:'METAS_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação das configurações de Metas.'});
+    return json(res,200,{ok:true,guildId:gid,config:saved[0].meta_config,updatedAt:saved[0].updated_at});
    }
    if(action==='boletins-settings'){
     const c=d.config||{},ids=['prisonChannelId','vehicleChannelId','prisonRoleId','vehicleRoleId'];
