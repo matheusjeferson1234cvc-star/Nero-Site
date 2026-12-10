@@ -1,0 +1,23 @@
+/* NERO V8 — navegação em acordeão e contexto de página. */
+.nero-nav-group{display:block;margin:8px 0 12px}
+.nero-nav-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:0;background:transparent;color:var(--muted,#a9a9b2);font-size:10px;font-weight:800;letter-spacing:.12em;text-align:left;cursor:pointer;border-radius:9px}
+.nero-nav-toggle:hover,.nero-nav-toggle:focus-visible{background:var(--panel2,#201014);color:var(--ink,#fff);outline:none}
+.nero-nav-chevron{font-size:16px;transition:transform .18s ease}
+.nero-nav-toggle[aria-expanded="false"] .nero-nav-chevron{transform:rotate(-90deg)}
+.nero-nav-items{display:grid;gap:4px}
+.nero-nav-items[hidden]{display:none}
+.nero-nav-items>button{width:100%}
+#sidebar .sidebar-scroll>#managerGuildWrap{position:relative;margin:10px 12px 14px}
+#sidebar .manager-guild{width:100%;max-width:100%}
+.nero-page-context{display:grid;gap:9px;margin:0 0 20px;padding:0 0 17px;border-bottom:1px solid var(--border,#34343b)}
+.nero-breadcrumb{font-size:11px;font-weight:650;letter-spacing:.035em;color:var(--muted,#9696a0)}
+.nero-context-copy h1{margin:0;color:var(--ink,#fff);font-size:clamp(20px,2vw,27px);font-weight:800;letter-spacing:-.035em}
+.nero-context-copy p{margin:5px 0 0;max-width:760px;color:var(--muted,#a5a5ae);font-size:13px;line-height:1.55}
+html[data-manager-theme="light"] .nero-nav-toggle{color:#667080}
+html[data-manager-theme="light"] .nero-nav-toggle:hover,html[data-manager-theme="light"] .nero-nav-toggle:focus-visible{background:#fff0f2;color:#a91f36}
+html[data-manager-theme="light"] .nero-page-context{border-color:#e1e5eb}
+html[data-manager-theme="light"] .nero-context-copy h1{color:#17191d}
+html[data-manager-theme="light"] .nero-context-copy p,html[data-manager-theme="light"] .nero-breadcrumb{color:#657080}
+html[data-manager-theme="dark"] .nero-nav-toggle{color:#c17a89}
+html[data-manager-theme="dark"] .nero-nav-toggle:hover,html[data-manager-theme="dark"] .nero-nav-toggle:focus-visible{background:#32131d;color:#fff}
+@media(max-width:760px){.nero-page-context{margin-bottom:14px;padding-bottom:13px}.nero-context-copy p{font-size:12px}}
