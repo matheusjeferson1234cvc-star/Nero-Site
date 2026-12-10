@@ -15,15 +15,15 @@ test('formato canônico converte minutos e canal de presença para o editor',()=
 
 test('editor envia minutos e canal com os nomes esperados pelo bot',()=>{
  const editor=schema.defaults();
- editor.requiredHours=3;
+ editor.requiredHours=2.5;
  editor.presenceChannelId='234567890123456789';
  const canonical=schema.toBotConfig(editor);
- assert.equal(canonical.mandatoryMinutes,180);
+ assert.equal(canonical.mandatoryMinutes,150);
  assert.equal(canonical.presenceLogChannelId,'234567890123456789');
  assert.equal(Object.hasOwn(canonical,'requiredHours'),false);
  assert.equal(Object.hasOwn(canonical,'presenceChannelId'),false);
  const roundTrip=schema.mergeStored(canonical);
- assert.equal(roundTrip.requiredHours,3);
+ assert.equal(roundTrip.requiredHours,2.5);
  assert.equal(roundTrip.presenceChannelId,'234567890123456789');
 });
 
