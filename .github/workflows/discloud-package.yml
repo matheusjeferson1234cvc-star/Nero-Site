@@ -1,0 +1,36 @@
+name: Nero Site - Pacote Discloud
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar projeto
+        run: npm test
+      - name: Montar pacote Discloud
+        run: |
+          zip -r Nero-Site-Discloud.zip . \
+            -x '.git/*' \
+            -x 'node_modules/*' \
+            -x '.env' \
+            -x '.env.*' \
+            -x 'Nero-Site-Discloud.zip'
+      - name: Publicar pacote
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nero-Site-Discloud
+          path: Nero-Site-Discloud.zip
+          retention-days: 30
