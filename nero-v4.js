@@ -100,7 +100,7 @@
    metrics.append(metric('Membros',(data.members||[]).length,'Com acesso ao ponto','users'));
    metrics.append(metric('Justificativas',pending,'Pendentes de análise','file'));
    section.append(metrics);dash.append(section);
-   const modules=group(ctx,[['bateponto','Sistema de Bate-ponto','Controle de horas, equipes, turnos e registros dos membros.','clock'],['metas','Metas diárias','Registros, comprovantes, análises e fechamento automático.','check'],['recrutamento','Sistema de Recrutamento','Processo seletivo, provas, aprovação e revisão de candidatos.','users'],['provas','Sistema de Provas','Avaliações escritas por ticket, notas e resultados.','file'],['bot-reunioes','Sistema de Reuniões','Organize reuniões, presença, faltas e justificativas.','calendar'],['bot-atendimento','Sistema de Tickets','Atendimentos, responsáveis e histórico de solicitações.','users'],['justificativas','Sistema de Justificativas','Solicitações de ausência, análise e histórico.','file'],['bot-boasvindas','Boas-vindas e saída','Personalize mensagens automáticas de entrada e saída.','users'],['administracao','Central do líder','Consulte advertências, folgas e registros administrativos.','shield'],['configuracoes','Configurações','Personalize os painéis, canais, cargos e regras.','settings']],'','');
+   const modules=group(ctx,[['bateponto','Sistema de Bate-ponto','Controle de horas, equipes, turnos e registros dos membros.','clock'],['metas','Metas diárias','Registros, comprovantes, análises e fechamento automático.','check'],['recrutamento','Sistema de Recrutamento','Processo seletivo, provas, aprovação e revisão de candidatos.','users'],['provas','Sistema de Provas','Avaliações escritas por ticket, notas e resultados.','file'],['bot-reunioes','Sistema de Reuniões','Organize reuniões, presença, faltas e justificativas.','calendar'],['bot-atendimento','Sistema de Tickets','Atendimentos, responsáveis e histórico de solicitações.','users'],['justificativas','Sistema de Justificativas','Solicitações de ausência, análise e histórico.','file'],['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','users'],['administracao','Central do líder','Consulte advertências, folgas e registros administrativos.','shield'],['configuracoes','Configurações','Personalize os painéis, canais, cargos e regras.','settings']],'','');
    if(modules){
     modules.classList.add('manager-modules');
     const stats={bateponto:[[all.length,'Total'],[live.length,'Em aberto']],justificativas:[[(data.justifications||[]).length,'Total'],[pending,'Pendentes']], 'bot-reunioes':meetings?[[meetings.length,'Recentes']]:null,'bot-atendimento':tickets?[[tickets.length,'Recentes'],[tickets.filter(t=>!t.closed).length,'Abertos']]:null};
@@ -355,7 +355,7 @@
      relatorios:new Set(['relatorios','resultados']),
      ranking:new Set(['ranking']),
      administracao:new Set(['administracao','advertencias','folgas']),
-     configuracoes:new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-painel-just','bot-alertas','permissoes','site-preferencias']),
+     configuracoes:new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes','site-preferencias']),
      recrutamento:new Set(['recrutamento'])
    };
    for(const b of nav){
