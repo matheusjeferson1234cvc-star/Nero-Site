@@ -1229,8 +1229,8 @@ function moduleReportPage(){
    if(typeof value==='boolean')return value?'Ativado':'Desativado';
    if(Array.isArray(value))return value.length?value.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' · '):'Nenhum';
    if(typeof value==='object')return '';
-   if(/role/i.test(key)&&/^\\d{15,25}$/.test(String(value)))return '<@&'+value+'>';
-   if(/channel/i.test(key)&&/^\\d{15,25}$/.test(String(value)))return '<#'+value+'>';
+   if(/role/i.test(key)&&/^\d{15,25}$/.test(String(value)))return '<@&'+value+'>';
+   if(/channel/i.test(key)&&/^\d{15,25}$/.test(String(value)))return '<#'+value+'>';
    return String(value);
   };
   const appendFields=(parent,obj)=>{
