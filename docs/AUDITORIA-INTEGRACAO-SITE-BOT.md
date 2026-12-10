@@ -162,3 +162,26 @@ Em 10/12/2026 foi criada a primeira versão do fluxo de anexos diretos:
 - Os dois workflows do repositório do site (Nero Site - Validacao e Testes Nero Recrutamento) concluíram com sucesso no commit de código `bcfb8c14b045788d4fe413e15a258becc757e18e`.
 - A análise de segurança do Supabase não retornou alertas no nível warning ou superior.
 - **Não significa deploy na Discloud:** o código está no GitHub/main e validado pelo CI; ainda é necessário publicar/reiniciar o site na Discloud e testar um upload real em cada tipo de módulo. Nenhum deploy do bot foi realizado nesta etapa.
+
+
+## 15. Fechamento da comparação de configurações e banners individuais
+
+Nesta rodada, a comparação dos contratos do bot com os editores do site encontrou e corrigiu lacunas de ida e volta:
+
+- **Atendimento:** o contrato do site agora preserva o banner que já era aceito pelo bot. Cada opção expõe emoji, cargos responsáveis e categoria própria, além de manter os campos gerais.
+- **Boas-vindas:** o site agora configura também o cargo automático de entrada, que já existia no contrato do bot.
+- **Reuniões:** banner independente na Central de Reuniões; a sincronização solicita atualização da mensagem publicada quando a imagem muda.
+- **Hierarquia:** banner independente para a Central e para o efetivo; a sincronização atualiza painéis existentes registrados pelo bot.
+- **Competições:** o banner do site agora chega ao módulo do bot e é exibido na Central.
+- **Provas:** o editor próprio do site permite anexar o banner, que é validado, sincronizado como tarefa e exibido em novas publicações.
+- **Boletins:** corrigida a chamada do parâmetro de banner personalizado; o painel volta à imagem padrão quando o banner do site é removido.
+- **Recrutamento V2:** banner anexado pelo site passa pela validação, é persistido na configuração daquele servidor e chega ao painel público do bot.
+- **Bate-ponto, Justificativas e Boas-vindas:** validação agora aceita PNG, JPG, WEBP e GIF, não apenas GIF.
+
+A configuração de cada imagem fica no campo do próprio painel e no namespace do servidor Discord. O upload é segregado por ID de servidor e módulo; remover ou trocar uma imagem só altera o campo da configuração daquele servidor. Os anexos antigos não são apagados automaticamente.
+
+### Limites restantes do escopo
+
+- Esta rodada fecha lacunas de **configuração e identidade visual**. Não declara concluídos os dois desenvolvimentos comportamentais já listados na auditoria: justificativa universal com efeitos coordenados entre ponto/reunião/Academia e agendamento mensal de reuniões.
+- A publicação da nota oficial depende de selecionar o servidor de destino e ter um canal permanente configurado na aba Atualizações Oficiais.
+- A aprovação do CI não equivale a deploy na Discloud nem a teste real de upload com sessão autenticada. Isso ainda exige publicar/reiniciar os dois serviços e testar cada módulo em pelo menos dois servidores distintos.
