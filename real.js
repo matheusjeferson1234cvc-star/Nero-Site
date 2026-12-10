@@ -418,7 +418,7 @@ function renderRecruitmentRelease(rows,guild){
      method:'POST',body:JSON.stringify({roleId:roleSel.value||null})
     });
     cache.access.roleId=updated.roleId;
-    await uiNotice('Permissão salva. O bot consultará os cargos reais no Discord.','Cargo configurado');
+    cache.access=null;
    }catch(e){await uiNotice(e.message||'Falha ao salvar','Permissão não alterada')}
    finally{cache.busy=false;render()}
   };
@@ -537,7 +537,7 @@ function renderNeroReview(rows,guild){
      method:'POST',body:JSON.stringify({approvedRoleId:role.value,announceChannelId:channel.value,
       nicknameTag:tag.value,showScores:showScore.checked})
     });
-    cache.settings=null;await uiNotice('Configurações de aprovação salvas.','Discord configurado');
+    cache.settings=null;
    }catch(e){await uiNotice(e.message||'Falha ao salvar configuração','Erro')}
    finally{cache.busy=false;render()}
   };
@@ -565,7 +565,7 @@ function renderRecruitmentModule(rows){
  const guild=String(state.guild||''),validGuild=/^\\d{15,25}$/.test(guild);
  const wrap=el('section',undefined,'recruit-v2-shell');
  const top=el('div',undefined,'recruit-v2-top');
- const intro=el('div');intro.append(el('span','PAINEL ADMINISTRATIVO · V2','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','As configurações abaixo são as mesmas utilizadas pelo Nero Bot no Discord. As alterações são sincronizadas entre os dois painéis.'));top.append(intro);
+ const intro=el('div');intro.append(el('span','PAINEL ADMINISTRATIVO · V2','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','Gerencie as etapas e permissões do recrutamento deste servidor.'));top.append(intro);
  const reload=el('button','↻ Atualizar','button ghost');reload.type='button';reload.onclick=()=>{state.recruitV2Cache=null;render()};top.append(reload);wrap.append(top);
  if(!validGuild){wrap.append(el('p','Selecione um servidor para carregar as configurações de recrutamento.','warning-note'));rows.append(wrap);return;}
  if(!state.canEdit){wrap.append(el('p','Somente o dono ou alguém com a permissão Administrador real neste servidor pode alterar o recrutamento.','warning-note'));rows.append(wrap);return;}
@@ -659,11 +659,11 @@ function renderRecruitmentModule(rows){
   try{
    const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({config:cfg,updatedAt:cache.updatedAt||null})});
    state.recruitV2Cache={...cache,config:result.config,updatedAt:result.updatedAt};dirty=false;
-   await uiNotice('As configurações foram salvas. O Nero Bot vai receber a atualização pela sincronização.','Recrutamento atualizado');
+   const savedLabel=el('span','Alterações salvas.','hint');footer.prepend(savedLabel);
   }catch(e){await uiNotice(e.message||'Não foi possível salvar','Erro ao salvar recrutamento');}
   finally{saving=false;save.textContent='Salvar configurações';save.disabled=!dirty;}
  };
- footer.append(el('span','As alterações são aplicadas ao bot pela sincronização segura.','hint'),save);wrap.append(footer);
+ footer.append(save);wrap.append(footer);
  rows.append(wrap);
 }
 function moduleHub(key){
@@ -1273,7 +1273,7 @@ function botConfigPage(){
  if(state.botLoading&&state.botLoadingGuild===state.guild){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
  if(!config){note(rows,'As configurações deste servidor ainda não estão disponíveis. Confira se o Nero Bot está ativo e tente novamente.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
- const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: ao salvar Justificativas, os demais ajustes do bot serão preservados.','hint'));
+ const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configurações do servidor':'Visualização sem permissão de edição'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: ao salvar Justificativas, os demais ajustes do bot serão preservados.','hint'));
  rows.append(intro);
  const grid=el('div',undefined,'bot-config-form');rows.append(grid);
  let livePreview=null;
@@ -1531,7 +1531,7 @@ if(state.tab==='bot-boasvindas'){
    if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
    const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft})});if(forGuild!==state.guild)return;
    state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botError='';
-   status.textContent='Configurações salvas neste servidor. Aguardando sincronização do Nero Bot.';await load();
+   status.textContent='';status.hidden=true;await load();
   }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{save.disabled=false}}
   reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
  action.append(save,reload);grid.append(action,status);
