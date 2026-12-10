@@ -181,7 +181,10 @@ function serveStatic(req, res, url) {
     res.setHeader('Content-Type', mime[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Cache-Control', path.extname(filePath) === '.html' ? 'no-store' : 'public, max-age=3600');
+    // Revalida os arquivos estáticos em toda visita para impedir que CSS/JS antigos
+    // continuem presos no navegador depois de uma publicação na Discloud.
+    res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    res.setHeader('Last-Modified', stat.mtime.toUTCString());
     res.setHeader('Content-Length', stat.size);
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(filePath).on('error', () => {
