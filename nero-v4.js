@@ -145,11 +145,11 @@
   content.querySelector('[data-metas-root]')?.remove();
   const guildId=String(ctx.state.guild||'');
   const area=node('section','v4-surface');area.dataset.metasRoot='true';area.append(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
-  const status=node('div','v4-help','Carregando configurações e entregas…');area.append(status);content.append(area);
+  const status=node('div','v4-help','');status.hidden=true;area.append(status);content.append(area);
   const api=async(method='GET',body)=>{const r=await fetch('/api/metas?guildId='+encodeURIComponent(guildId),{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Falha ao carregar Metas');return d};
   try{
    const data=await api(),cfg=data.config||{},submissions=data.submissions||[];
-   area.replaceChildren(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));status.textContent='Configurações e entregas carregadas.';area.append(status);
+   area.replaceChildren(head('Painel de metas','Meta diária: 00:00 até 00:00 · horário de Brasília.'));
    const metrics=node('div','v4-metrics');
    const count=(s)=>submissions.filter(x=>x.status===s).length;
    metrics.append(metric('Entregas',submissions.length,'Registros recebidos','file'),metric('Pendentes',count('pending'),'Aguardando análise','alert'),metric('Aprovadas',count('approved'),'Metas cumpridas','check'),metric('Reprovadas',count('rejected'),'Com motivo registrado','shield'));
@@ -169,7 +169,7 @@
    gif.addEventListener('input',()=>{gifPreview.src=gif.value.trim();gifPreview.style.display=gif.value.trim()?'block':'none';});
    form.append(field('Cargos que participam',roles),field('Cargos que analisam os comprovantes',reviewers),field('Canal do autolog (quem enviou / não enviou)',autoLogChannel),field('Canal do resultado (meta cumprida / não cumprida)',resultChannel),field('Canal de análise dos comprovantes',reviewChannel),field('Banner do painel (URL HTTPS)',banner),field('GIF do painel (URL HTTPS)',gif),gifPreview);
    const save=node('button','button','Salvar configurações');save.type='submit';form.append(save);
-   form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await api('POST',{action:'settings',config:{participantRoles:[...roles.selectedOptions].map(o=>o.value),reviewerRoles:[...reviewers.selectedOptions].map(o=>o.value),autoLogChannelId:autoLogChannel.value,resultChannelId:resultChannel.value,reviewChannelId:reviewChannel.value,bannerUrl:banner.value.trim(),gifUrl:gif.value.trim()}});status.textContent='Configurações salvas e sincronizadas com o Discord.';status.className='v4-help';}catch(err){status.textContent=err.message;}finally{save.disabled=false;}});
+   form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await api('POST',{action:'settings',config:{participantRoles:[...roles.selectedOptions].map(o=>o.value),reviewerRoles:[...reviewers.selectedOptions].map(o=>o.value),autoLogChannelId:autoLogChannel.value,resultChannelId:resultChannel.value,reviewChannelId:reviewChannel.value,bannerUrl:banner.value.trim(),gifUrl:gif.value.trim()}});status.textContent='';status.hidden=true;}catch(err){status.textContent=err.message;status.hidden=false;status.className='v4-help v4-error';}finally{save.disabled=false;}});
    area.append(form);
    const list=node('section','v4-surface');list.style.marginTop='18px';list.append(head('Entregas e análises','Comprovantes enviados pelos membros.'));
    if(!submissions.length)list.append(node('div','v4-empty','Nenhuma meta registrada neste servidor.'));
@@ -196,7 +196,7 @@
   const guildId=String(ctx.state.guild||'');
   const area=node('section','v4-surface');area.dataset.boletinsRoot='true';
   area.append(head('Central de Boletins','Configure separadamente os canais e cargos dos boletins de prisão e apreensão de veículo.'));
-  const status=node('div','v4-help','Carregando configurações do servidor…');area.append(status);content.append(area);
+  const status=node('div','v4-help','');status.hidden=true;area.append(status);content.append(area);
   const api=async(method='GET',body)=>{const r=await fetch('/api/metas?guildId='+encodeURIComponent(guildId),{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Falha ao carregar Boletins');return d};
   const field=(label,element)=>{const wrap=node('label','v4-field');wrap.append(node('span','',label),element);return wrap};
   const makeSelect=(items,current,emptyLabel)=>{const s=node('select','');const empty=node('option','',emptyLabel);empty.value='';s.append(empty);for(const item of items){const o=node('option','',item.name.startsWith('#')?item.name:'#'+item.name);o.value=item.id;o.selected=String(current||'')===String(item.id);s.append(o);}return s;};
@@ -211,7 +211,7 @@
    const vehicleRole=makeSelect(data.roles||[],cfg.vehicleRoleId,'Todos os membros (sem restrição de cargo)');
    vehicle.append(field('Canal da apreensão de veículo',vehicleChannel),field('Cargo autorizado para apreensão',vehicleRole));
    const save=node('button','button','Salvar configurações dos Boletins');save.type='button';
-   save.onclick=async()=>{save.disabled=true;status.textContent='Salvando e sincronizando com o Nero Bot…';try{await api('POST',{action:'boletins-settings',config:{prisonChannelId:prisonChannel.value||null,prisonRoleId:prisonRole.value||null,vehicleChannelId:vehicleChannel.value||null,vehicleRoleId:vehicleRole.value||null}});status.textContent='Configurações dos Boletins salvas. O bot aplicará na próxima interação do painel.';status.className='v4-help';}catch(err){status.textContent=err.message;status.className='v4-help';}finally{save.disabled=false;}};
+   save.onclick=async()=>{save.disabled=true;status.hidden=true;status.textContent='';try{await api('POST',{action:'boletins-settings',config:{prisonChannelId:prisonChannel.value||null,prisonRoleId:prisonRole.value||null,vehicleChannelId:vehicleChannel.value||null,vehicleRoleId:vehicleRole.value||null}});status.textContent='';status.hidden=true;}catch(err){status.textContent=err.message;status.hidden=false;status.className='v4-help v4-error';}finally{save.disabled=false;}};
    area.append(panel,vehicle,save);
   }catch(err){status.textContent=err.message;status.className='v4-help';}
  }
@@ -341,8 +341,8 @@
      content.append(status);
    }
    for(const [title,description,items] of def.groups){const section=group(ctx,items,title,description);if(section)content.append(section)}
-   if(key==='sistemas')content.append(alertNote('Módulos independentes: as horas do bate-ponto não são misturadas com outras modalidades.'));
-   if(key==='configuracoes')content.append(alertNote('Mudanças são salvas pela API e sincronizadas com o bot. As permissões continuam verificadas no Discord.'));
+   
+   
    root.append(content);return true;
  }
  function onRenderNav(state){
