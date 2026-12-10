@@ -11,15 +11,16 @@ test('bloqueia a antiga área pública e APIs do recrutamento separado',()=>{
  assert.match(server,/\/painelrecrutamento/);
 });
 
-test('site usa somente o editor V2 sincronizado com o banco do Nero Bot',()=>{
+test('recrutamento do site informa o fluxo Discord-only e bloqueia editores antigos',()=>{
  const api=fs.readFileSync(path.join(__dirname,'..','api','index.js'),'utf8');
  const ui=fs.readFileSync(path.join(__dirname,'..','real.js'),'utf8');
  assert.match(api,/RECRUITMENT_V1_DISABLED/);
  assert.match(api,/recruitment-v2-config/);
+ assert.match(api,/Recrutamento é Discord-only/);
  assert.match(ui,/renderRecruitmentModule\(rows\)/);
- assert.match(ui,/cache\.config\.questions/);
- assert.match(ui,/cfg\.bannerUrl/);
+ assert.match(ui,/Candidaturas, perguntas, tickets privados, anexos, correção e aprovação são executados diretamente no Discord/);
  assert.doesNotMatch(ui,/function renderRecruitmentRelease/);
  assert.doesNotMatch(ui,/function renderNeroReview/);
- assert.doesNotMatch(ui,/const defaults=\[/);
+ assert.doesNotMatch(ui,/cache\.config\.questions/);
+ assert.doesNotMatch(ui,/cfg\.bannerUrl/);
 });
