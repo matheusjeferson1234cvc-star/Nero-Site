@@ -656,16 +656,17 @@ function renderRecruitmentModule(rows){
  };
  drawQuestions();qPage.append(qList);
  const addQuestion=el('button','＋ Adicionar pergunta','button ghost');addQuestion.type='button';addQuestion.disabled=cfg.questions.length>=30;addQuestion.onclick=()=>{if(cfg.questions.length>=30)return;cfg.questions.push('Nova pergunta de RP');mark();drawQuestions();addQuestion.disabled=cfg.questions.length>=30;};qPage.append(addQuestion);
- const footer=el('div',undefined,'recruit-v2-footer'),save=el('button','Salvar configurações','button');save.type='button';save.disabled=true;
- save.onclick=async()=>{if(saving)return;saving=true;save.disabled=true;save.textContent='Salvando...';
+ const footer=el('div',undefined,'recruit-v2-footer'),save=el('button','Salvar configurações','button'),saveStatus=el('p','','recruit-v2-save-status');save.type='button';save.disabled=true;
+ save.onclick=async()=>{if(saving)return;saving=true;save.disabled=true;save.textContent='Salvando...';saveStatus.textContent='Gravando as opções deste servidor...';saveStatus.className='recruit-v2-save-status';
   try{
    const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({config:cfg,updatedAt:cache.updatedAt||null})});
    state.recruitV2Cache={...cache,config:result.config,updatedAt:result.updatedAt};dirty=false;
-   
-  }catch(e){await uiNotice(e.message||'Não foi possível salvar','Erro ao salvar recrutamento');}
+   saveStatus.textContent='Configurações confirmadas no banco. O Nero Bot busca a atualização automaticamente em até 60 segundos.';
+   saveStatus.className='recruit-v2-save-status success';
+  }catch(e){saveStatus.textContent=e.message||'Não foi possível salvar';saveStatus.className='recruit-v2-save-status error';await uiNotice(saveStatus.textContent,'Erro ao salvar recrutamento');}
   finally{saving=false;save.textContent='Salvar configurações';save.disabled=!dirty;}
  };
- footer.append(save);wrap.append(footer);
+ footer.append(save,saveStatus);wrap.append(footer);
  rows.append(wrap);
 }
 function moduleHub(key){
