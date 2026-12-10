@@ -171,7 +171,6 @@ const tabInfo={
  'bot-reunioes-config':['Configuração de Reuniões','Canal de avisos, categoria e relatórios'],
  'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
  'bot-competicoes':['Configuração de Competições','Canais, cargos autorizados e notificações'],
- 'bot-provas':['Configuração de Provas','Categoria, canais de resultados e cargos avaliadores'],
  'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários'],
  'bot-relatorios':['Relatórios de Presença / APF','Canal e ativação dos relatórios automáticos por turno']
 };
@@ -1113,9 +1112,9 @@ function renderNav(){
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
  const navParent={ 'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento','bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas','bot-hierarquia':'bot-hierarquia','bot-competicoes':'bot-competicoes','bot-relatorios':'bot-relatorios','bot-alertas':'bot-alertas','configuracoes':'bateponto','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'justificativas' };
- const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':['recrutamento','recruitment-review'].includes(state.tab)?'recrutamento':(['provas','bot-provas'].includes(state.tab)?'provas':(state.tab==='bot-justificativas'?'justificativas':(navParent[state.tab]||(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas'))))));
+ const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':['recrutamento','recruitment-review'].includes(state.tab)?'recrutamento':(state.tab==='provas'?'provas':(state.tab==='bot-justificativas'?'justificativas':(navParent[state.tab]||(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas'))))));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
- const submenus={recrutamento:['recruitment-review'],provas:['bot-provas'],justificativas:['bot-justificativas'],bateponto:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':['bot-boasvindas'],'bot-hierarquia':['bot-hierarquia'],'bot-competicoes':['bot-competicoes'],'bot-relatorios':['bot-relatorios'],'bot-alertas':['bot-alertas']};
+ const submenus={recrutamento:['recruitment-review'],provas:[],justificativas:['bot-justificativas'],bateponto:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':['bot-boasvindas'],'bot-hierarquia':['bot-hierarquia'],'bot-competicoes':['bot-competicoes'],'bot-relatorios':['bot-relatorios'],'bot-alertas':['bot-alertas']};
  for(const [parent,children] of Object.entries(submenus)){const menu=document.querySelector('[data-submenu="'+parent+'"]');if(menu)menu.hidden=!(state.tab===parent||children.includes(state.tab));}
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
@@ -1386,10 +1385,6 @@ if(state.tab==='bot-hierarquia'){
 if(state.tab==='bot-competicoes'){
  config.modules??={};const x=config.modules.competitions??={announce:null,logs:null,winners:null,roleIds:[],dm:true,warn:true,bannerUrl:null};const c=section('Canais da competição','Separe anúncios, registros internos e vencedores.');drop(c,'Canal de anúncios',channelOptions,x.announce,v=>x.announce=v||null);drop(c,'Canal de registros privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de vencedores',channelOptions,x.winners,v=>x.winners=v||null);
  const p=section('Permissões e notificações','Defina quem pode pontuar e quais avisos serão enviados.');rolesMulti(p,'Cargos autorizados a aplicar pontos',x.roleIds,v=>x.roleIds=v,10);field(p,'Enviar resultado por mensagem privada',x.dm,v=>x.dm=v,{type:'checkbox'});field(p,'Enviar avisos de prazo',x.warn,v=>x.warn=v,{type:'checkbox'});
-}
-if(state.tab==='bot-provas'){
- config.modules??={};const x=config.modules.exams??={category:null,logs:null,approved:null,rejected:null,reviewRoles:[]};const c=section('Central de Provas','Configure tickets, análise e divulgação dos resultados.');
- drop(c,'Categoria dos tickets',categoryOptions,x.category,v=>x.category=v||null);drop(c,'Canal de logs privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de aprovações',channelOptions,x.approved,v=>x.approved=v||null);drop(c,'Canal de reprovações',channelOptions,x.rejected,v=>x.rejected=v||null);rolesMulti(c,'Cargos avaliadores',x.reviewRoles,v=>x.reviewRoles=v,10);
 }
 if(state.tab==='bot-boletins'){
  config.modules??={};const x=config.modules.boletins??={prisonChannelId:null,vehicleChannelId:null,prisonRoleId:null,vehicleRoleId:null};const c=section('Boletim de prisão','Canal de publicação e cargo autorizado.');drop(c,'Canal do boletim de prisão',channelOptions,x.prisonChannelId,v=>x.prisonChannelId=v||null);drop(c,'Cargo autorizado',roleOptions,x.prisonRoleId,v=>x.prisonRoleId=v||null);
