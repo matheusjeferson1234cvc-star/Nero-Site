@@ -2,7 +2,7 @@
 // Painel publicado no Discord; inscrições e gestão acontecem no próprio bot.
 const V2_FLAG=1<<15;
 const BUTTON_MY_ID='nero:recruit:my-id';
-const safe=v=>String(v||'').replace(/[\r\n<>@\x60*_~|]/g,'').trim().slice(0,90)||'Servidor Discord';
+const safe=v=>String(v||'').replace(/@(everyone|here)/gi,'').replace(/[\\r\\n<>@\\x60*_~|]/g,'').trim().slice(0,90)||'Servidor Discord';
 function recruitmentPayload(guildId,guildName,options={}){
  if(typeof guildId!=='string'||!/^\d{15,25}$/.test(guildId))throw Error('ID do servidor inválido');
  if(!options||typeof options!=='object'||Array.isArray(options))throw Error('Configuração do painel inválida');
