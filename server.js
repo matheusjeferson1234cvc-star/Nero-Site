@@ -211,6 +211,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (url.pathname === '/health' && ['GET', 'HEAD'].includes(req.method || 'GET')) {
+      const body = JSON.stringify({ ok: true, service: 'nero-site', runtime: 'discloud' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Length', Buffer.byteLength(body));
+      return req.method === 'HEAD' ? res.end() : res.end(body);
+    }
     if (url.pathname.startsWith('/api/') || rewrites.has(url.pathname)) {
       const handled = await handleApi(req, res, url);
       if (handled) return;
