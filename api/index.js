@@ -38,7 +38,7 @@ const canManageGuild=g=>{
  try{return (BigInt(g.permissions||'0')&8n)===8n}catch{return false}
 };
 // Aceita um ou vários IDs Discord na mesma variável, separados por vírgula, espaço ou ponto e vírgula.
-const ownerDiscordIds=()=>String(process.env.BOT_OWNER_DISCORD_ID||'').split(/[\\s,;]+/).map(id=>id.trim()).filter(id=>/^[0-9]{15,25}$/.test(id));
+const ownerDiscordIds=()=>String(process.env.BOT_OWNER_DISCORD_ID||'').split(/[\s,;]+/).map(id=>id.trim()).filter(id=>/^[0-9]{15,25}$/.test(id));
 const isBotOwner=user=>!!user&&ownerDiscordIds().includes(String(user.id||''));
 const ownDiscordGuilds=async oauth=>{
  const response=await fetch('https://discord.com/api/v10/users/@me/guilds',{headers:{Authorization:'Bearer '+oauth.accessToken},cache:'no-store'});
