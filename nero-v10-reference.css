@@ -111,7 +111,7 @@ html[data-manager-theme="light"] .workspace-header p,html[data-manager-theme="li
  #sidebar.sidebar{width:min(300px,86vw)!important;flex-basis:min(300px,86vw)!important}
  .page-content{padding:22px 18px 90px!important}
  .top{padding:10px 16px!important;min-height:64px!important}
- .main-column:before{inset-left:0}
+ .main-column:before{left:0}
 }
 @media(max-width:640px){
  .top{align-items:flex-start!important}
