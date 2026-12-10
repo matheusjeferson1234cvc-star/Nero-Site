@@ -504,7 +504,7 @@ module.exports=async(req,res)=>{
    const key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
    if(!base||!key)return json(res,503,{error:'Armazenamento de imagens não está configurado'});
    const uploadUrl=base+'/storage/v1/object/nero-guild-assets/'+objectPath.split('/').map(encodeURIComponent).join('/');
-   let response;try{response=await fetch(uploadUrl,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(30000)})}catch{return json(res,503,{error:'Não foi possível enviar a imagem ao armazenamento'})}
+   let response;try{response=await fetch(uploadUrl,{method:'POST',headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(30000)})}catch{return json(res,503,{error:'Não foi possível enviar a imagem ao armazenamento'})}
    if(!response.ok){const detail=(await response.text()).slice(0,180);console.error('Nero Storage upload:',response.status,detail);return json(res,502,{error:'O armazenamento recusou a imagem. Tente novamente.'})}
    const publicUrl=base+'/storage/v1/object/public/nero-guild-assets/'+objectPath.split('/').map(encodeURIComponent).join('/');
    return json(res,201,{ok:true,guildId:gid,path:objectPath,url:publicUrl,fileName:name,mimeType:mime,size:bytes.length});
