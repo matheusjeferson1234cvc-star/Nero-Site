@@ -894,8 +894,8 @@ const NERO_LANCAMENTO=[
 '✅ Registro por equipes e turnos','✅ Iniciar, pausar e encerrar pontos',
 '✅ Horas normais e extras','✅ Cartões ativos e cancelados',
 '✅ Justificativas e advertências','✅ Rankings, relatórios e logs','',
-'🌐 **Site:** https://central-de-horas1.vercel.app',
-'🤖 **Adicionar o bot:** https://central-de-horas1.vercel.app/api/invite',
+'🌐 **Site:** '+window.location.origin,
+'🤖 **Adicionar o bot:** '+window.location.origin+'/api/invite',
 '💬 **Discord oficial:** https://discord.gg/SWTnKfXJ8R','',
 '💡 **SUGIRA NOVOS SISTEMAS!** Tem uma ideia para o bot? Compartilhe no Discord oficial!','',
 '❤️ Obrigado pelo apoio!','**NERO BOT — Uma plataforma. Vários sistemas.**','*Desenvolvido por Cetus.*'
