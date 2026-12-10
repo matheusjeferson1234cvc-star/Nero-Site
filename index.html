@@ -18,17 +18,18 @@
   <link rel="stylesheet" href="/nero-exams.css?v=3">
   <link rel="stylesheet" href="/nero-theme-light-fix.css?v=3">
   <link rel="stylesheet" href="/nero-v8-redesign.css?v=1">
-  <link rel="stylesheet" href="/nero-v8-layout.css?v=1">
+  <link rel="stylesheet" href="/nero-v8-layout.css?v=2">
   <link rel="stylesheet" href="/nero-public-home.css?v=3">
   <link rel="stylesheet" href="/nero-public-motion.css?v=3">
   <link rel="stylesheet" href="/nero-public-refresh.css?v=1">
   <script defer src="/nero-exams.js?v=5"></script>
   <script defer src="/nero-public-motion.js?v=1"></script>
-  <script defer src="/real.js?v=857"></script>
+  <script defer src="/real.js?v=858"></script>
+  <script defer src="/metas-admin.js?v=1"></script>
   <script defer src="/nero-v4.js?v=853"></script>
   <script defer src="/site-preferences-v6.js?v=671"></script>
   <script defer src="/quick-navigation-v6.js?v=671"></script>
-  <script defer src="/nero-v8-navigation.js?v=3"></script>
+  <script defer src="/nero-v8-navigation.js?v=4"></script>
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -72,20 +73,17 @@
 <button type="button" data-tab="bot-turnos"><span>🕒</span><span>Turnos e cargos</span></button>
 <button type="button" data-tab="bot-canais"><span>📡</span><span>Canais e logs</span></button>
 <button type="button" data-tab="bot-painel"><span>🖥️</span><span>Painel do Discord</span></button>
-<button type="button" data-tab="bot-justificativas"><span>📝</span><span>Configuração de justificativas</span></button>
 </div>
 <button type="button" data-tab="recrutamento"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Recrutamento</span></button>
 <div class="nav-submenu" data-submenu="recrutamento" hidden>
-<button type="button" data-tab="recrutamento"><span>⚙️</span><span>Configuração do recrutamento</span></button>
-<button type="button" data-tab="recruitment-review"><span>📝</span><span>Correção de provas</span></button>
-<button type="button" data-tab="provas"><span>📚</span><span>Provas</span></button>
-<button type="button" data-tab="bot-provas"><span>⚙️</span><span>Configuração de provas</span></button>
+<button type="button" data-tab="recruitment-review"><span>📝</span><span>Análise de candidatos</span></button>
 </div>
+<button type="button" data-tab="provas"><span class="manager-nav-emoji" aria-hidden="true">📚</span><span>Provas da Academia</span></button><div class="nav-submenu" data-submenu="provas" hidden><button type="button" data-tab="bot-provas"><span>⚙️</span><span>Configuração das provas</span></button></div>
 <button type="button" data-tab="metas"><span class="manager-nav-emoji" aria-hidden="true">🎯</span><span>Metas diárias</span></button><div class="nav-submenu" data-submenu="metas" hidden><button type="button" data-tab="metas"><span>⚙️</span><span>Configuração e entregas</span></button></div>
 <button type="button" data-tab="boletins"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Boletins</span></button><div class="nav-submenu" data-submenu="boletins" hidden><button type="button" data-tab="bot-boletins"><span>⚙️</span><span>Configuração de boletins</span></button></div>
 <button type="button" data-tab="bot-reunioes"><span class="manager-nav-emoji" aria-hidden="true">📅</span><span>Reuniões</span></button><div class="nav-submenu" data-submenu="bot-reunioes" hidden><button type="button" data-tab="bot-reunioes-config"><span>⚙️</span><span>Configuração de reuniões</span></button></div>
 <button type="button" data-tab="bot-atendimento"><span class="manager-nav-emoji" aria-hidden="true">🎫</span><span>Tickets</span></button><div class="nav-submenu" data-submenu="bot-atendimento" hidden><button type="button" data-tab="bot-atendimento-config"><span>⚙️</span><span>Configuração de atendimento</span></button></div>
-<button type="button" data-tab="justificativas"><span class="manager-nav-emoji" aria-hidden="true">🌙</span><span>Histórico de justificativas</span></button>
+<button type="button" data-tab="justificativas"><span class="manager-nav-emoji" aria-hidden="true">📝</span><span>Justificativas</span></button><div class="nav-submenu" data-submenu="justificativas" hidden><button type="button" data-tab="bot-justificativas"><span>⚙️</span><span>Configuração de justificativas</span></button></div>
 <button type="button" data-tab="bot-boasvindas"><span class="manager-nav-emoji" aria-hidden="true">👋</span><span>Boas-vindas e saída</span></button>
 <div class="nav-submenu" data-submenu="bot-boasvindas" hidden><button type="button" data-tab="bot-boasvindas"><span>⚙️</span><span>Configuração de boas-vindas</span></button></div>
 <button type="button" data-tab="bot-hierarquia"><span class="manager-nav-emoji" aria-hidden="true">🛡️</span><span>Hierarquia</span></button>
