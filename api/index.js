@@ -263,9 +263,10 @@ module.exports=async(req,res)=>{
    const gid=d.guildId;
    if(d.type==='recruitment-v2-settings'){
     const c=d.config||{},updatedAt=String(d.updatedAt||'');
-    if(typeof c.open!=='boolean'||!Array.isArray(c.questions)||c.questions.length>30||!Number.isFinite(Date.parse(updatedAt)))return json(res,400,{error:'Configuração V2 inválida'});
+    const validBanner=x=>x===null||x===undefined||x===''||(typeof x==='string'&&x.length<=500&&/^https:\/\//i.test(x));
+    if(typeof c.open!=='boolean'||!Array.isArray(c.questions)||c.questions.length<1||c.questions.length>30||!validBanner(c.bannerUrl)||!Number.isFinite(Date.parse(updatedAt)))return json(res,400,{error:'Configuração V2 inválida'});
     const validId=x=>x===null||x===undefined||x===''||/^[0-9]{15,25}$/.test(String(x));
-    if(!validId(c.categoryId)||!validId(c.reportChannelId)||!validId(c.announcementChannelId)||!validId(c.recruiterRoleId)||!Array.isArray(c.approvedRoleIds)||!Array.isArray(c.removeRoleIds)||c.approvedRoleIds.length>20||c.removeRoleIds.length>20||![c.approvedRoleIds,c.removeRoleIds].flat().every(validId)||typeof c.requireImage!=='boolean'||!c.questions.every(q=>typeof q==='string'&&q.trim().length>=5&&q.length<=900))return json(res,400,{error:'Campos do recrutamento inválidos'});
+    if(!validId(c.categoryId)||!validId(c.reportChannelId)||!validId(c.announcementChannelId)||!validId(c.recruiterRoleId)||!Array.isArray(c.approvedRoleIds)||!Array.isArray(c.removeRoleIds)||c.approvedRoleIds.length>20||c.removeRoleIds.length>20||![c.approvedRoleIds,c.removeRoleIds].flat().every(validId)||typeof c.requireImage!=='boolean'||!validBanner(c.bannerUrl)||c.questions.length<1||!c.questions.every(q=>typeof q==='string'&&q.trim().length>=5&&q.length<=900))return json(res,400,{error:'Campos do recrutamento inválidos'});
     const current=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=recruitment_v2_updated_at`});
     if(!current.length)return json(res,404,{error:'Servidor ainda não sincronizado'});
     const existing=Date.parse(current[0].recruitment_v2_updated_at||'')||0;
@@ -634,7 +635,8 @@ module.exports=async(req,res)=>{
    }
    const d=req.body||{},c=d.config||{};
    const validId=x=>x===null||x===undefined||x===''||/^[0-9]{15,25}$/.test(String(x));
-   if(typeof c.open!=='boolean'||typeof c.requireImage!=='boolean'||!validId(c.categoryId)||!validId(c.reportChannelId)||!validId(c.announcementChannelId)||!validId(c.recruiterRoleId)||!Array.isArray(c.approvedRoleIds)||!Array.isArray(c.removeRoleIds)||c.approvedRoleIds.length>20||c.removeRoleIds.length>20||![c.approvedRoleIds,c.removeRoleIds].flat().every(x=>/^[0-9]{15,25}$/.test(String(x)))||!Array.isArray(c.questions)||c.questions.length>30||!c.questions.every(q=>typeof q==='string'&&q.trim().length>=5&&q.length<=900))return json(res,400,{error:'Revise os campos: são aceitas de 1 a 30 perguntas com pelo menos 5 caracteres.'});
+   const validBanner=x=>x===null||x===undefined||x===''||(typeof x==='string'&&x.length<=500&&/^https:\/\//i.test(x));
+   if(typeof c.open!=='boolean'||typeof c.requireImage!=='boolean'||!validId(c.categoryId)||!validId(c.reportChannelId)||!validId(c.announcementChannelId)||!validId(c.recruiterRoleId)||!Array.isArray(c.approvedRoleIds)||!Array.isArray(c.removeRoleIds)||c.approvedRoleIds.length>20||c.removeRoleIds.length>20||![c.approvedRoleIds,c.removeRoleIds].flat().every(x=>/^[0-9]{15,25}$/.test(String(x)))||!Array.isArray(c.questions)||c.questions.length<1||c.questions.length>30||!c.questions.every(q=>typeof q==='string'&&q.trim().length>=5&&q.length<=900)||!validBanner(c.bannerUrl))return json(res,400,{error:'Revise os campos: são aceitas de 1 a 30 perguntas com pelo menos 5 caracteres.'});
    if(c.recruiterRoleId&&c.removeRoleIds.includes(c.recruiterRoleId)||c.approvedRoleIds.some(x=>c.removeRoleIds.includes(x)))return json(res,400,{error:'Um cargo não pode ser aprovado e removido ao mesmo tempo.'});
    let roles,channels;try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
    const roleSet=new Set(roles.filter(r=>r.id!==gid&&!r.managed).map(r=>r.id)),channelMap=new Map(channels.map(ch=>[ch.id,ch]));
@@ -647,7 +649,7 @@ module.exports=async(req,res)=>{
    if(expected!==currentAt)return json(res,409,{error:'As configurações foram alteradas em outro lugar. Recarregue antes de salvar.'});
    const updatedAt=new Date().toISOString();
    const filter=currentAt?`&recruitment_v2_updated_at=eq.${encodeURIComponent(currentAt)}`:'&recruitment_v2_updated_at=is.null';
-   const changed=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`+filter,body:{recruitment_v2_config:{open:c.open,categoryId:c.categoryId||null,reportChannelId:c.reportChannelId||null,announcementChannelId:c.announcementChannelId||null,approvedRoleIds:c.approvedRoleIds,removeRoleIds:c.removeRoleIds,recruiterRoleId:c.recruiterRoleId||null,requireImage:c.requireImage,questions:c.questions.map(q=>q.trim())},recruitment_v2_updated_at:updatedAt}});
+   const changed=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`+filter,body:{recruitment_v2_config:{open:c.open,categoryId:c.categoryId||null,reportChannelId:c.reportChannelId||null,announcementChannelId:c.announcementChannelId||null,approvedRoleIds:c.approvedRoleIds,removeRoleIds:c.removeRoleIds,recruiterRoleId:c.recruiterRoleId||null,requireImage:c.requireImage,bannerUrl:c.bannerUrl||null,questions:c.questions.map(q=>q.trim())},recruitment_v2_updated_at:updatedAt}});
    if(!changed.length)return json(res,409,{error:'O recrutamento foi atualizado em outra sessão. Recarregue as configurações.'});
    return json(res,200,{ok:true,config:changed[0].recruitment_v2_config,updatedAt:changed[0].recruitment_v2_updated_at,message:'Configurações salvas. O Nero Bot receberá a atualização na próxima sincronização.'});
   }
