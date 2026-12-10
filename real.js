@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const state={guild:null,data:null,guilds:[],managedGuilds:[],reauthRequired:false,canEdit:false,tab:'inicio',period:'week',month:null,shift:'Noite',presenceDate:null,offShift:'all',search:'',status:'todos',kind:'todos',reportShift:'todos',roles:null,botEditor:null,botEditorGuild:null,botDraft:null,botLoading:false,botLoadingGuild:null,botError:'',botDirty:false,botShift:'manha',navOrigin:null,recruitKind:'policia',recruitKey:null,recruitData:null,recruitLoading:false,recruitSaving:false,recruitError:'',recruitDirty:false};
 const shifts=['Manhã','Tarde','Noite','Madrugada'];
 const visibleShifts=()=>state.data?.viewScope==='shift'?shifts.filter(k=>(state.data.allowedShifts||[]).includes(shortShift[k])):shifts;
-const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API não respondeu em JSON. Confira se a pasta api foi publicada na raiz do projeto Vercel (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
+const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API do Nero Site não respondeu em JSON. Confira os logs do serviço na Discloud.')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 // Caixas escuras acessíveis para avisos e confirmações da plataforma.
 function uiModal({title='Confirmação',message='',confirmLabel='Continuar',cancelLabel='Voltar'}={}){
@@ -376,7 +376,7 @@ function renderRecruitmentRelease(rows,guild){
  open.onclick=()=>act('open');close.onclick=()=>act('close');
  refresh.onclick=()=>{cache.data=null;cache.error='';render()};
  actions.append(open,close,refresh);box.append(actions);
- if(!data.enabled)box.append(el('p','⚠️ O botão Abrir está bloqueado porque ainda falta configurar: '+(Array.isArray(data.missing)&&data.missing.length?data.missing.join(', '):'integração pública do recrutamento')+'. Configure essas variáveis no projeto nero-recrutamento da Vercel e atualize o status.','warning-note'));
+ if(!data.enabled)box.append(el('p','⚠️ O botão Abrir está bloqueado porque ainda falta configurar: '+(Array.isArray(data.missing)&&data.missing.length?data.missing.join(', '):'integração pública do recrutamento')+'. O recrutamento deve ser operado pelo painel do Discord; não configure um site externo de inscrições.','warning-note'));
  if(!state.canEdit)return;
  // Apenas o dono/administrador escolhe o cargo de recrutador.
  if(!cache.access&&!cache.accessLoading&&!cache.accessError){
@@ -734,7 +734,7 @@ function moduleHub(key){
   const explanation=state.canEdit?'Sua conta foi verificada pela API do Discord. Você pode alterar as configurações deste servidor.':
    state.data?.viewScope==='shift'?'Seus cargos de responsável foram validados pelo Discord. O site mostra apenas os dados, relatórios e cancelamentos dos turnos autorizados.':
    state.data?.accessReason==='bot-owner-readonly'?'Você é dono global do bot, mas este servidor não está autorizado para edição. É necessário ser dono ou Administrador deste servidor.':
-   state.data?.accessReason==='discord-bot-not-configured'?'Falta DISCORD_BOT_TOKEN na Vercel para verificar seus cargos e permissões.':
+   state.data?.accessReason==='discord-bot-not-configured'?'Falta DISCORD_BOT_TOKEN nas variáveis do Nero Site na Discloud para verificar seus cargos e permissões.':
    state.data?.accessReason==='discord-unavailable'?'Não foi possível conferir os seus cargos no Discord. Confirme o token do bot e se ele está neste servidor.':
    'Seu cargo precisa ter a permissão oficial Administrador no Discord. Somente o nome do cargo não libera a edição.';
   const accessCopy=el('div',undefined,'bot-access-copy');
@@ -1243,8 +1243,8 @@ function botConfigPage(){
  const rows=$('rows'),filters=$('filters');filters.hidden=false;
  if(!state.canEdit){
   const reason=state.data?.accessReason;
-  const message=reason==='discord-bot-not-configured'?'A verificação de permissões não funciona: falta DISCORD_BOT_TOKEN na Vercel. O selo de dono do bot não dá acesso automático à edição.':
-   reason==='discord-unavailable'?'A API não conseguiu confirmar seus cargos no Discord. Verifique o token do bot na Vercel e se ele está neste servidor.':
+  const message=reason==='discord-bot-not-configured'?'A verificação de permissões não funciona: falta DISCORD_BOT_TOKEN nas variáveis do Nero Site na Discloud. O selo de dono do bot não dá acesso automático à edição.':
+   reason==='discord-unavailable'?'A API não conseguiu confirmar seus cargos no Discord. Verifique o token do bot nas variáveis da Discloud e se ele está neste servidor.':
    reason==='bot-owner-readonly'?'Você é dono do bot, mas isso não significa ser dono deste servidor. Para salvar, precisa ser dono deste servidor ou ter Administrador no Discord.':
    'Sua conta está em modo consulta. Para salvar, precisa ser dono deste servidor ou ter um cargo com a permissão oficial Administrador no Discord.';
   note(rows,message,'warning-note');
@@ -1536,7 +1536,7 @@ async function start(){
  if(inviteHelp)inviteHelp.onclick=()=>uiNotice('Clique em “Adicionar bot ao meu servidor”, escolha no Discord um servidor que você administra e autorize as permissões solicitadas. Mantenha o Nero Bot online na Discloud para usar a Central.','Como adicionar o bot');
  const oauthError=new URLSearchParams(window.location.search).get('oauth_error');
  const oauthMessages={
-  invalid_client:'O Discord recusou as credenciais da aplicação. O administrador precisa conferir DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET na Vercel e no Discord Developer Portal.',
+  invalid_client:'O Discord recusou as credenciais da aplicação. O administrador precisa conferir DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET na Discloud e no Discord Developer Portal.',
   invalid_grant:'O Discord recusou o código de autorização. Ele pode ter expirado, ter sido usado ou o endereço de retorno pode estar diferente. Tente novamente pelo endereço oficial do Nero.',
   invalid_request:'O Discord recusou a solicitação de autenticação. Confira a configuração OAuth2 do aplicativo.',
   unauthorized_client:'O Discord não autorizou o aplicativo. Confira a configuração OAuth2 no Discord Developer Portal.',
