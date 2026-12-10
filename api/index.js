@@ -814,9 +814,8 @@ module.exports=async(req,res)=>{
     const kind=recruitment.kinds.includes(String(req.body?.kind||''))?String(req.body.kind):'policia';
     const selected=await db('nero_recruitment_templates',{query:'?guild_id=eq.'+gid+'&kind=eq.'+kind+'&select=config&limit=1'});
     const cfg=selected[0]?.config||recruitment.starting(kind);
-    payload=recruitmentPanel.recruitmentPayload(gid,rows[0].name,
-     process.env.NERO_RECRUITMENT_SITE_URL||'https://nero-recrutamento.vercel.app/',cfg);
-   }catch{return json(res,503,{error:'Link público de recrutamento inválido no servidor'})}
+    payload=recruitmentPanel.recruitmentPayload(gid,rows[0].name,cfg);
+   }catch{return json(res,503,{error:'Configuração do painel de recrutamento inválida'})}
    payload.nonce=crypto.randomBytes(12).toString('hex');
    let response;
    try{response=await fetch('https://discord.com/api/v10/channels/'+channelId+'/messages',{
