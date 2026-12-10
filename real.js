@@ -158,8 +158,8 @@ const tabInfo={
  laboratorio:['Laboratório do dono','Teste configurações com segurança, sem mudar dados reais'],
  'site-preferencias':['Preferências do site','Navegação, visual e atualização do painel'],
  'bot-geral':['Regras do ponto','Meta global de horas, modo de ponto, fuso e tamanho da equipe'],
- 'bot-turnos':['Turnos e cargos','Horários, cargos e responsáveis por turno'],
- 'bot-canais':['Canais e cargos gerais','Presença, auditoria e canais operacionais'],
+ 'bot-turnos':['Turnos ativos','Horários, cargos, responsáveis e canal de log individual de cada turno'],
+ 'bot-canais':['Canais gerais','Auditoria e canal de resumo geral de presença; os logs individuais ficam em cada turno'],
  'bot-painel':['Painel de bate-ponto','Título, descrição e GIF do painel de ponto'],
  'bot-justificativas':['Configuração de justificativas','Canais de análise, histórico e aparência do painel'],
  'bot-reunioes':['Reuniões V2','Presença, faltas e justificativas independentes'],
@@ -172,7 +172,7 @@ const tabInfo={
  'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
  'bot-competicoes':['Configuração de Competições','Canais, cargos autorizados e notificações'],
  'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários'],
- 'bot-relatorios':['Relatórios de Presença / APF','Canal e ativação dos relatórios automáticos por turno'],
+ 'bot-relatorios':['Resumo geral de presença / APF','Canal e ativação do resumo consolidado de presença'],
  'bot-logs':['Central de logs do bot','Trilha de auditoria unificada dos sistemas e ações registradas pelo Nero Bot']
 };
 // Os sistemas são agrupados por função. Cada ferramenta mantém sua tela independente.
@@ -199,8 +199,8 @@ const moduleDefs={
   ['configuracoes','Configurar Bate-ponto','Todos os ajustes e painéis do sistema em um só lugar.','ico-settings'],
   ['bot-painel','Painel de ponto no Discord','Título, descrição e GIF do bate-ponto.','ico-clock'],
   ['bot-justificativas','Configuração de justificativas','Canais de análise e logs, título, descrição e GIF em uma única tela.','ico-file'],
-  ['bot-canais','Logs e canais','Canal único de presença, cargos e auditorias de registros.','ico-shield'],
-  ['bot-turnos','Turnos e cargos','Cargos, horários e responsáveis de cada turno.','ico-calendar'],
+  ['bot-canais','Canais gerais e auditoria','Canal de resumo geral de presença e auditoria. Cada turno mantém seu próprio log.','ico-shield'],
+  ['bot-turnos','Turnos ativos','Horários, cargos, responsáveis e log separado de cada turno.','ico-calendar'],
   ['bot-geral','Regras e convites','Configure a meta global, equipes, convites e regras do ponto.','ico-users']]},
 
  recrutamento:{title:'Recrutamento',intro:'Processo seletivo independente: candidatos, perguntas, tickets, aprovação e publicação.',icon:'ico-users',items:[['recruitment-review','Análise de candidatos','Revise respostas do processo seletivo e publique os resultados.','ico-file']]},
@@ -220,7 +220,7 @@ const moduleDefs={
   ['cancelados','Cancelamentos','Auditoria dos cartões de ponto cancelados.','ico-x']]},
  configuracoes:{title:'Central de configurações',intro:'Configurações do bot e do site reunidas e organizadas, com acesso por busca e categorias.',icon:'ico-settings',items:[
   ['bot-geral','Horas obrigatórias e regras do ponto','Configure a meta única, equipes, convites e fuso.','ico-clock'],
-  ['bot-turnos','Turnos e cargos','Horários, cargos de turno, responsáveis e logs.','ico-calendar'],
+  ['bot-turnos','Turnos ativos','Horários, cargos, responsáveis e log individual de cada turno.','ico-calendar'],
   ['bot-canais','Canais e cargos','Configure auditoria, presença e canais operacionais.','ico-shield'],
   ['bot-painel','Painel de bate-ponto','Personalize o painel principal do ponto.','ico-clock'],
   ['bot-justificativas','Justificativas','Configure análise, logs e aparência do painel em uma única tela.','ico-file'],
@@ -1324,7 +1324,7 @@ function botConfigPage(){
   field(teamFields,'Máximo de integrantes',config.maxMembers,v=>config.maxMembers=v,{type:'number',min:2,maxNum:4});
  }
  if(state.tab==='bot-turnos'){
-  const c=section('Turnos e escalas','Configure um turno por vez. Você pode voltar para outro turno sem perder o que ainda não salvou.');
+  const c=section('Turnos ativos e logs individuais','Configure cada turno separadamente. Cada turno tem seu próprio canal de log no Discord; os registros não são misturados. Você pode alternar entre turnos sem perder alterações ainda não salvas.');
   drop(c,'Turno',[['Manhã','manha'],['Tarde','tarde'],['Noite','noite'],['Madrugada','madrugada']],state.botShift,v=>{state.botShift=v;render()},{navigationOnly:true});
   const t=config.shifts[state.botShift];
   const fields=el('div',undefined,'bot-two-cols');c.append(fields);
@@ -1333,16 +1333,17 @@ function botConfigPage(){
   rolesMulti(c,'Cargos pertencentes ao turno',t.roleIds,v=>t.roleIds=v);
   rolesMulti(c,'Responsáveis pelo turno',t.supervisorRoles,v=>t.supervisorRoles=v);
   c.append(el('p','No site, estes cargos podem consultar exclusivamente o turno selecionado: cartões, cancelamentos, presença, advertências e relatórios. Administração do servidor continua com acesso geral.','hint'));
-  drop(c,'Canal de logs deste turno',channelOptions,t.logChannelId,v=>t.logChannelId=v||null);
+  drop(c,'Canal exclusivo de logs deste turno',channelOptions,t.logChannelId,v=>t.logChannelId=v||null);
+  c.append(el('p','O log selecionado recebe os registros operacionais deste turno. Configure manhã, tarde, noite e madrugada individualmente.','hint'));
  }
  if(state.tab==='bot-canais'){
   const core=section('Serviço e auditoria','Selecione o cargo temporário de quem está em serviço e o canal de auditoria.');
   const coreFields=el('div',undefined,'bot-two-cols');core.append(coreFields);
   drop(coreFields,'Cargo temporário: Em serviço',roleOptions,config.serviceRoleId,v=>config.serviceRoleId=v||null);
   drop(coreFields,'Canal de auditoria',channelOptions,config.auditChannelId,v=>config.auditChannelId=v||null);
-  const presence=section('📋 Logs de Presença','Escolha um único canal para os relatórios automáticos de manhã, tarde, noite e madrugada.');
+  const presence=section('📋 Resumo geral de presença','Este canal recebe o relatório consolidado de presença do servidor. Ele não substitui os logs individuais configurados dentro de cada turno.');
   drop(presence,'Canal dos relatórios de presença',channelOptions,config.presenceChannelId,v=>config.presenceChannelId=v||null);
-  presence.append(el('p','Cada turno envia seu relatório depois do encerramento no canal escolhido. Requer a versão corrigida do Nero Bot na Discloud.','hint'));
+  presence.append(el('p','Os registros detalhados de cada turno continuam sendo enviados ao canal exclusivo configurado em Turnos Ativos. Este destino é apenas o resumo geral consolidado.','hint'));
    }
  if(state.tab==='bot-painel'){
   const c=section('Painel de bate-ponto no Discord','Edite título, descrição e GIF do painel de ponto.');
