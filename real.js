@@ -659,7 +659,7 @@ function renderRecruitmentModule(rows){
   try{
    const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({config:cfg,updatedAt:cache.updatedAt||null})});
    state.recruitV2Cache={...cache,config:result.config,updatedAt:result.updatedAt};dirty=false;
-   const savedLabel=el('span','Alterações salvas.','hint');footer.prepend(savedLabel);
+   
   }catch(e){await uiNotice(e.message||'Não foi possível salvar','Erro ao salvar recrutamento');}
   finally{saving=false;save.textContent='Salvar configurações';save.disabled=!dirty;}
  };
