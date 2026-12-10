@@ -324,14 +324,13 @@
      },
      boletins:{
        kicker:'NERO V4 • REGISTROS RP',title:'Central de Boletins',desc:'Configure os canais de publicação e os cargos autorizados de cada tipo de boletim.',icon:'file',
-       groups:[['Configuração dos formulários','Cada tipo de registro possui canal e permissão próprios.',[['boletins','Configurações dos Boletins','Boletim de prisão e apreensão de veículo.','file','CONFIGURAR',true]]]]
+       groups:[['Configuração dos formulários','Cada tipo de registro possui canal e permissão próprios.',[['bot-boletins','Configurações dos Boletins','Boletim de prisão e apreensão de veículo.','file','CONFIGURAR',true]]]]
      }
    };
    const def=topics[key];if(!def)return false;
    const content=node('div','v4-module');
    content.append(intro(def.kicker,def.title,def.desc,def.icon));
    if(key==='metas'){renderMetas(ctx,content);root.append(content);return true;}
-   if(key==='boletins'){renderBoletins(ctx,content);root.append(content);return true;}
    if(key==='bateponto'){
      const bar=node('div','v4-nav-line');
      bar.append(mini(ctx,'Trocar servidor','servidores'),mini(ctx,'Meu painel de configurações','bot-geral'));
