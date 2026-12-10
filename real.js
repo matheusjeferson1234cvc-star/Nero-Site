@@ -135,7 +135,6 @@ const tabInfo={
  recrutamento:['Recrutamento','Inscrições, provas, correção e publicação em abas'],
  provas:['Central de Provas','Criação de provas escritas, tickets e avaliação manual'],
  atualizacoes:['Atualizações do Nero','Canal permanente, novas versões e histórico de comunicados'],
- gestao:['Gestão de cargos','Novo módulo em preparação'],
  jornada:['Jornada e cartões','Acompanhe turnos, presença e horas registradas'],
  resultados:['Resultados e relatórios','Ranking, membros e consultas em telas separadas'],
  administracao:['Administração','Justificativas, advertências, folgas e auditoria'],
@@ -196,7 +195,6 @@ const moduleDefs={
   ['bot-geral','Regras e convites','Configure a meta global, equipes, convites e regras do ponto.','ico-users']]},
 
  recrutamento:{title:'Recrutamento',intro:'Provas, inscrições, correções e Discord em abas, com visual próprio para cada servidor.',icon:'ico-users',items:[]},
- gestao:{title:'Gestão de cargos',intro:'Módulo reservado para promoções, rebaixamentos e gestão de advertências. O histórico atual segue disponível em Administração.',icon:'ico-shield',comingSoon:true,items:[]},
  jornada:{title:'Central de Horas · Tradicional',intro:'Bate-ponto por equipe e turno, com horas normais, extras e cartões registrados. As regras e os dados atuais foram preservados.',icon:'ico-clock',items:[
   ['presenca','Controle de presença','Acompanhe a meta diária, os turnos e as ausências confirmadas.','ico-check'],
   ['turno','Escalas e turnos','Membros do turno e horas extras realizadas.','ico-clock'],
@@ -1124,7 +1122,7 @@ function overview(){
 
   ['recrutamento','Recrutamento · Completo','Provas, inscrições, correção e anúncios.','ico-users','Sistema disponível'],
    ['atualizacoes','Atualizações oficiais','Canal permanente de lançamentos e novidades.','ico-file','Publicar no Discord'],
-  ['gestao','Hierarquia','Gerencie cargos e movimentações pelo painel do Discord.','ico-shield','Sistema ativo no bot']]){
+]){
   const b=el('button',undefined,'home-module');b.type='button';const avatar=el('span',undefined,'home-module-icon');avatar.append(svgIcon(ico));const copy=el('span',undefined,'home-module-copy');copy.append(el('strong',title),el('small',descr),el('em',foot));const arrow=el('span',undefined,'home-module-arrow');arrow.append(svgIcon('ico-arrow'));b.append(avatar,copy,arrow);b.onclick=()=>openTab(key);cardsGrid.append(b)}rows.append(cardsGrid);
  const fullCatalog=el('button','Abrir catálogo completo de sistemas','button hub-explore');fullCatalog.type='button';fullCatalog.onclick=()=>openTab('sistemas');rows.append(fullCatalog);
  if(state.canEdit){const b=el('button','Publicar comunicado no Discord','button hub-explore');b.type='button';b.onclick=()=>openTab('comunicados');rows.append(b)}
