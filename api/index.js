@@ -652,8 +652,8 @@ module.exports=async(req,res)=>{
   }
 
   if(path==='recruitment-v2-config'){
-   if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Método não permitido'});
-   const rights=await authorized(gid,user,req);if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador deste servidor pode configurar o recrutamento'});
+   if(req.method!=='GET')return json(res,405,{error:'As configurações do recrutamento são gerenciadas pelo Nero Bot no Discord.'});
+   const rights=await authorized(gid,user,req);if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador deste servidor pode consultar as configurações do recrutamento'});
    let stored;try{stored=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=recruitment_v2_config,recruitment_v2_updated_at`})}catch(e){if(missingSchema(e))return json(res,409,{code:'RECRUITMENT_V2_SCHEMA_MISSING',error:'A tabela de configurações ainda precisa receber a migração do Recrutamento V2.'});throw e}
    if(!stored.length)return json(res,404,{error:'Servidor ainda não sincronizado pelo Nero Bot'});
    if(req.method==='GET'){
