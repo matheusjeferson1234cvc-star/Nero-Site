@@ -37,3 +37,9 @@ test('preserva e valida canal e ativação dos relatórios automáticos',()=>{
  assert.doesNotThrow(()=>schema.assertResources(cfg,[],[{id:channel,type:0}],'999999999999999999'));
  assert.throws(()=>schema.assertResources(cfg,[],[],'999999999999999999'),/canal inválido/);
 });
+
+test('aceita banner HTTPS da Central de Boletins',()=>{
+ const cfg=schema.mergeStored({modules:{boletins:{bannerUrl:'https://cdn.example.com/boletim.png'}}});
+ assert.equal(cfg.modules.boletins.bannerUrl,'https://cdn.example.com/boletim.png');
+ assert.throws(()=>schema.normalize({...schema.defaults(),modules:{boletins:{bannerUrl:'http://cdn.example.com/boletim.png'}}}),/HTTPS/);
+});
