@@ -34,3 +34,11 @@ test('gera anúncio único, menções limitadas aos aprovados',()=>{
  assert.deepEqual(payload.allowed_mentions.users,['123456789012345678']);
  assert.throws(()=>announcement([]),/inválida/);
 });
+
+test('corrige provas V2 com até 30 perguntas sem truncar o resultado',()=>{
+ const questions=Array.from({length:30},(_,i)=>({type:'written',title:'Questão '+(i+1),rubric:'respeito comunicação regras'}));
+ const result=assess({passPercent:70,questions},Array.from({length:30},()=> 'respeito e comunicação'));
+ assert.equal(result.questions.length,30);
+ assert.equal(result.reviewRequired,true);
+ assert.throws(()=>assess({passPercent:70,questions:[...questions,questions[0]]},[]),/Prova inválida/);
+});
