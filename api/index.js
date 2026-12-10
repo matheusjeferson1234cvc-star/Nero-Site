@@ -61,9 +61,21 @@ const db=async(table,options={})=>{
  const headers={apikey:key,'Content-Type':'application/json',Prefer:options.prefer||'resolution=merge-duplicates,return=representation'};
  // Chaves sb_secret_ não são JWT e não devem ser enviadas como Bearer.
  if(!key.startsWith('sb_secret_'))headers.Authorization=`Bearer ${key}`;
- const r=await fetch(endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined});
- if(!r.ok)throw Error(`Supabase ${r.status}: ${(await r.text()).slice(0,180)}`);
- return r.json();
+ let response,lastError;
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   response=await fetch(endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});
+   if(response.ok)return response.json();
+   const detail=(await response.text()).slice(0,180);
+   if(![429,502,503,504].includes(response.status)||attempt===2)throw Error(`Supabase ${response.status}: ${detail}`);
+   lastError=Error(`Supabase ${response.status}`);
+  }catch(error){
+   lastError=error;
+   if(attempt===2||/^Supabase (?!429|502|503|504)/.test(error.message))throw error;
+  }
+  await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+ }
+ throw lastError||Error('Supabase indisponível após 3 tentativas');
 };
 const missingSchema=e=>/PGRST205|PGRST204|42P01|42703|could not find the table|schema cache|does not exist|column .* does not exist/i.test(String(e?.message||e));
 const supplemental=async(table,query,missing)=>{try{return await db(table,{query})}catch(e){if(!missingSchema(e))throw e;missing.push(table);return []}};
@@ -971,9 +983,12 @@ module.exports=async(req,res)=>{
      'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
      'bot-relatorios':{presenceLogChannelId:normalized.presenceLogChannelId,presenceReportsEnabled:normalized.presenceReportsEnabled}
     };
+    // Nunca confirmar silenciosamente uma aba sem mapeamento: isso gravava
+    // a seção de justificativas mesmo quando o usuário editava outro módulo.
+    if(!Object.hasOwn(sectionConfigParts,firstSection))return json(res,400,{code:'UNKNOWN_CONFIG_SECTION',error:'A seção de configuração enviada não é reconhecida. Recarregue o painel e tente novamente.'});
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.
-    const sectionPatch=sectionConfigParts[firstSection]||{justifications:normalized.justifications};
+    const sectionPatch=sectionConfigParts[firstSection];
     const configToSave={...(config.bot_config||{}),...sectionPatch};
     try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}${revisionFilter}`,body:{bot_config:configToSave,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
     catch(e){return editorDbError(res,e)}
@@ -992,8 +1007,10 @@ module.exports=async(req,res)=>{
    if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do Discord pode configurar folgas'});
    const timeOff=safeTimeOff(req.body||{});
    // PATCH is intentional: do not overwrite bot settings, roles or guild name.
-   await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{time_off:timeOff,updated_at:new Date().toISOString()}});
-   return json(res,200,{ok:true,timeOff});
+   const saved=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{time_off:timeOff,updated_at:new Date().toISOString()}});
+   if(!saved.length)return json(res,404,{code:'GUILD_NOT_SYNCED',error:'O servidor ainda não possui registro no banco. Sincronize o Nero Bot antes de salvar as folgas.'});
+   if(String(saved[0].guild_id)!==String(gid)||JSON.stringify(saved[0].time_off)!==JSON.stringify(timeOff))return json(res,502,{code:'TIME_OFF_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação das folgas para este servidor.'});
+   return json(res,200,{ok:true,guildId:gid,timeOff:saved[0].time_off,updatedAt:saved[0].updated_at});
   }
   if(path==='settings'&&req.method==='POST'){
    if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do Discord pode configurar'});
@@ -1004,8 +1021,9 @@ module.exports=async(req,res)=>{
    if(d.allowedRoles.some(r=>!allowed.has(r)))return json(res,400,{error:'Um cargo não pertence a este servidor'});
    const settings=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=*`});
    if(!settings.length)return json(res,404,{error:'Servidor ainda não foi sincronizado'});
-   await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{roles:{...(settings[0].roles||{}),allowed:d.allowedRoles},updated_at:new Date().toISOString()}});
-   return json(res,200,{ok:true});
+   const saved=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{roles:{...(settings[0].roles||{}),allowed:d.allowedRoles},updated_at:new Date().toISOString()}});
+   if(!saved.length||String(saved[0].guild_id)!==String(gid))return json(res,502,{code:'SETTINGS_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação das permissões para este servidor.'});
+   return json(res,200,{ok:true,guildId:gid,updatedAt:saved[0].updated_at});
   }
   return json(res,404,{error:'Rota não encontrada'});
  }catch(e){console.error(e);return json(res,500,{error:'Falha na integração; confira as configurações do servidor'})}
