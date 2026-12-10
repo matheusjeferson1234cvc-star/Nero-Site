@@ -905,7 +905,7 @@ function renderServerPicker(){
   const section=el('section',undefined,'server-picker-group');
   section.append(el('h2',title),el('p',desc,'server-picker-group-desc'));
   const cards=el('div',undefined,'server-select-grid');
-  for(const g of entries)cards.append(serverCard(g,linkedOnly||known.has(String(g.guild_id))));
+  for(const g of entries)cards.append(serverCard(g,linkedOnly||known.has(String(g.guild_id))||g.installed===true));
   section.append(cards);rows.append(section);
  };
  group('Servidores que você administra','Dono ou cargo com a permissão Administrador.',managed);
@@ -923,7 +923,8 @@ function showServerPicker(){
  window.scrollTo({top:0,behavior:'auto'});
 }
 async function chooseServer(id){
- if(!state.guilds.some(g=>String(g.guild_id)===String(id)))return;
+ const available=state.guilds.some(g=>String(g.guild_id)===String(id))||(state.managedGuilds||[]).some(g=>String(g.guild_id)===String(id)&&g.installed===true);
+ if(!available)return;
  ++botEditorLoadSequence;state.botLoading=false;state.botLoadingGuild=null;
  state.guild=String(id);state.moduleReports=null;state.data=null;state.canEdit=false;state.roles=null;state.botEditor=null;state.botEditorGuild=null;state.botDraft=null;
  state.botDirty=false;state.botError='';state.navOrigin=null;state.tab='inicio';state.search='';
