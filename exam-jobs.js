@@ -8,7 +8,7 @@ function validateJob(action,p){need(p&&typeof p==='object'&&!Array.isArray(p),'D
  if(action==='assign'){need(key(p.examId)&&snow(p.userId),'Prova ou integrante inválido.');return {examId:p.examId,userId:p.userId};}
  if(action==='publish'){need(key(p.id)&&snow(p.channelId),'Prova ou canal inválido.');return {id:p.id,channelId:p.channelId};}
  if(action==='grade'){const grade=String(p.grade??'').trim().replace(',','.');need(key(p.id)&&['approved','rejected'].includes(p.status)&&/^\d{1,2}(?:\.\d{1,2})?$/.test(grade)&&Number(grade)<=10,'Resultado ou nota inválida (0 a 10).');return {id:p.id,status:p.status,grade:Number(grade),observation:str(p.observation||'',800)};}
- if(action==='config'){const result={};for(const k of ['category','logs','approved','rejected']){need(!p[k]||snow(p[k]),'Canal inválido.');result[k]=p[k]||null;}result.reviewRoles=ids(p.reviewRoles||[],10);return result;}
+ if(action==='config'){const result={};for(const k of ['category','logs','approved','rejected']){need(!p[k]||snow(p[k]),'Canal inválido.');result[k]=p[k]||null;}result.reviewRoles=ids(p.reviewRoles||[],10);const bannerUrl=p.bannerUrl==null||p.bannerUrl===''?null:String(p.bannerUrl);if(bannerUrl){let u;try{u=new URL(bannerUrl)}catch{throw Error('Banner inválido.')}need(u.protocol==='https:'&&!u.username&&!u.password&&bannerUrl.length<=500&&['.png','.jpg','.jpeg','.webp','.gif'].some(ext=>u.pathname.toLowerCase().endsWith(ext)),'Banner precisa ser uma imagem HTTPS válida.');}result.bannerUrl=bannerUrl;return result;}
  throw Error('Ação inválida.');
 }
 module.exports={validateJob};
