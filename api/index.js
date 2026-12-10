@@ -147,17 +147,7 @@ const authorized=async(guild,user,req=null)=>{
   throw e;
  }
 };
-const checkRecruitmentPublicReady=async()=>{
- try{
-  const base=process.env.NERO_RECRUITMENT_SITE_URL||'https://nero-recrutamento.vercel.app/';
-  const url=new URL('/api/pronto',base);
-  if(url.protocol!=='https:'||url.username||url.password)throw Error('URL inválida');
-  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(6500)});
-  if(!response.ok)throw Error('Serviço não disponível');
-  const data=await response.json();
-  return {ready:data.ready===true,missing:Array.isArray(data.missing)?data.missing.slice(0,12):[]};
- }catch{return {ready:false,missing:['Site separado de recrutamento indisponível']}}
-};
+const checkRecruitmentPublicReady=async()=>({ready:false,mode:'discord-only',missing:['As inscrições e as perguntas são realizadas no Discord pelo comando /painelrecrutamento.']});
 
 const yesterdayBR=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Date.now()-86400000));return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value+'-'+parts.find(p=>p.type==='day').value};
 module.exports=async(req,res)=>{
