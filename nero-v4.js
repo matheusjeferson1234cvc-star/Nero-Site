@@ -221,19 +221,23 @@
    const d=ctx.state.data||{};
    const topics={
      sistemas:{
-       kicker:'NERO V4 • PLATAFORMA',title:'Central de Sistemas',desc:'Cada sistema tem sua própria área. Escolha o que deseja administrar neste servidor.',icon:'spark',
+       kicker:'NERO V4 • PLATAFORMA',title:'Central de Sistemas',desc:'Os sistemas estão separados por área para facilitar a navegação, principalmente pelo celular.',icon:'spark',
        groups:[
-        ['Sistemas disponíveis','Selecione uma ferramenta para começar.',[
+        ['Operação do servidor','Ferramentas usadas no dia a dia.',[
          ['bateponto','Bate-ponto','Jornada, equipes, cartões e presença.','clock','SISTEMA ATIVO',true],
-         ['metas','Metas diárias','Comprovantes, análises e relatório automático à meia-noite.','check','NOVO'],
-         ['recrutamento','Recrutamento','Provas, candidatos e resultados no Discord.','users','SISTEMA ATIVO'],
-         ['provas','Provas','Avaliações escritas, tickets e notas manuais.','file','NOVO'],
-         ['bot-reunioes','Reuniões V2','Presenças, faltas e justificativas em um relatório.','calendar','NOVO'],
-         ['bot-atendimento','Atendimento','Histórico de tickets.','users','NOVO'],
-         ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','users','SISTEMA ATIVO'],
-         ['atualizacoes','Atualizações oficiais','Publicações permanentes no seu servidor.','file'],
+         ['bot-atendimento','Atendimento','Tickets, histórico e relatórios de atendimento.','users','SISTEMA ATIVO'],
+         ['bot-reunioes','Reuniões','Presenças, faltas e justificativas.','calendar','SISTEMA ATIVO']
         ]],
-        ['Organização e acesso','Outras ferramentas da plataforma.',[
+        ['Recrutamento e formação','Processos seletivos e avaliações.',[
+         ['recrutamento','Recrutamento','Configurações recebidas do bot, perguntas e status.','users','SISTEMA ATIVO'],
+         ['provas','Provas','Avaliações administradas diretamente pelo Nero Bot.','file','SISTEMA ATIVO']
+        ]],
+        ['Gestão e comunicação','Ferramentas administrativas e avisos.',[
+         ['metas','Metas diárias','Comprovantes, análises e relatório automático.','check','SISTEMA ATIVO'],
+         ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','users','SISTEMA ATIVO'],
+         ['atualizacoes','Atualizações oficiais','Publicações permanentes no seu servidor.','file']
+        ]],
+        ['Administração da plataforma','Acesso e publicação pelo Nero.',[
          ['servidores','Meus servidores','Gerencie os ambientes autorizados.','users'],
          ['configuracoes','Configurações','Ajuste o Nero e os painéis do seu servidor.','settings'],
          ['comunicados','Comunicados','Publique mensagens no Discord.','file']
