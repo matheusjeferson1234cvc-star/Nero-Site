@@ -53,11 +53,10 @@ const db=async(table,options={})=>{
  let base;
  try{base=new URL(rawUrl)}catch{throw Error('SUPABASE_URL inválida. Use somente a URL raiz do projeto Supabase.')}
  if(!/^https?:$/.test(base.protocol))throw Error('SUPABASE_URL deve usar HTTPS');
- base.pathname=base.pathname.replace(/\/rest\/v1\/?$/i,'').replace(/\/+$/,'');
- base.search='';base.hash='';
+ const basePath=base.pathname.replace(/\/rest\/v1\/?$/i,'').replace(/\/+$/,'');
  const tableName=String(table||'').trim();
  if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName))throw Error('Nome de tabela inválido na requisição ao Supabase');
- const endpoint=`${base.origin}${base.pathname}/rest/v1/${tableName}${options.query||''}`;
+ const endpoint=`${base.origin}${basePath}/rest/v1/${tableName}${options.query||''}`;
  const headers={apikey:key,'Content-Type':'application/json',Prefer:options.prefer||'resolution=merge-duplicates,return=representation'};
  // Chaves sb_secret_ não são JWT e não devem ser enviadas como Bearer.
  if(!key.startsWith('sb_secret_'))headers.Authorization=`Bearer ${key}`;
