@@ -4,19 +4,37 @@ const $=id=>document.getElementById(id);
 const state={guild:null,data:null,guilds:[],managedGuilds:[],reauthRequired:false,canEdit:false,tab:'inicio',period:'week',month:null,shift:'Noite',presenceDate:null,offShift:'all',search:'',status:'todos',kind:'todos',reportShift:'todos',roles:null,botEditor:null,botEditorGuild:null,botDraft:null,botLoading:false,botLoadingGuild:null,botError:'',botDirty:false,botShift:'manha',navOrigin:null,recruitKind:'policia',recruitKey:null,recruitData:null,recruitLoading:false,recruitSaving:false,recruitError:'',recruitDirty:false};
 const shifts=['Manhã','Tarde','Noite','Madrugada'];
 const visibleShifts=()=>state.data?.viewScope==='shift'?shifts.filter(k=>(state.data.allowedShifts||[]).includes(shortShift[k])):shifts;
-const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API não respondeu em JSON. Confira se a rota da API está publicada na aplicação do site na Discloud (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
+const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error(r.status===444?'O servidor de hospedagem encerrou o envio da imagem. Tente novamente com um arquivo menor.':'A API não respondeu em JSON. Confira se a rota da API está publicada na aplicação do site na Discloud (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
+async function preparePanelImage(file){
+ if(file.type==='image/gif'){if(file.size>3.5*1024*1024)throw Error('GIF animado: use um arquivo de até 3,5 MB.');return file;}
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Formato não suportado. Use PNG, JPG, WEBP ou GIF.');
+ if(file.size>15*1024*1024)throw Error('A imagem original ultrapassa 15 MB.');
+ if(typeof createImageBitmap!=='function')return file.size<=3.5*1024*1024?file:(()=>{throw Error('Seu navegador não permite reduzir esta imagem. Envie uma versão menor.');})();
+ const bitmap=await createImageBitmap(file);
+ try{
+  for(const maxSide of [1600,1280,1024]){
+   const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+   for(const quality of [0.84,0.74,0.64,0.54]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+    if(blob&&blob.size<=3.5*1024*1024)return new File([blob],(file.name.replace(/\.[^.]+$/,'')||'nero-painel')+'.webp',{type:'image/webp',lastModified:Date.now()});
+   }
+  }
+  throw Error('Não foi possível reduzir a imagem para o limite seguro de envio.');
+ }finally{bitmap.close?.();}
+}
 function imageUploadField(container,label,value,onChange,purpose='panel'){
- const guildId=state.guild;const box=el('div',undefined,'bot-field nero-image-upload'),title=el('span',label),preview=el('img'),status=el('small','Anexe PNG, JPG, WEBP ou GIF (até 6 MB).','hint'),input=el('input'),actions=el('div',undefined,'field-row'),remove=el('button','Remover imagem','button ghost');
+ const guildId=state.guild;const box=el('div',undefined,'bot-field nero-image-upload'),title=el('span',label),preview=el('img'),status=el('small','PNG, JPG e WEBP são reduzidos automaticamente. GIF animado: até 3,5 MB.','hint'),input=el('input'),actions=el('div',undefined,'field-row'),remove=el('button','Remover imagem','button ghost');
  input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif';input.disabled=!state.canEdit;
  preview.alt='Prévia da imagem';preview.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin:8px 0';
  const refresh=()=>{preview.hidden=!value;if(value)preview.src=value;else preview.removeAttribute('src');remove.hidden=!value};
  refresh();remove.type='button';remove.hidden=!value;remove.disabled=!state.canEdit;
  remove.onclick=()=>{value=null;onChange(null);refresh();status.textContent='Imagem removida. Salve as configurações para confirmar.'};
  input.onchange=async()=>{const file=input.files?.[0];if(!file)return;
-  if(file.size>6*1024*1024){status.textContent='A imagem ultrapassa 6 MB.';input.value='';return}
-  status.textContent='Enviando imagem para este servidor...';input.disabled=true;
-  try{const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-   const result=await api('image-upload?guildId='+encodeURIComponent(guildId),{method:'POST',body:JSON.stringify({fileName:file.name,mimeType:file.type,data:btoa(binary),purpose})});
+  status.textContent='Preparando imagem...';input.disabled=true;
+  try{const upload=await preparePanelImage(file);const bytes=new Uint8Array(await upload.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   status.textContent='Enviando imagem otimizada...';const result=await api('image-upload?guildId='+encodeURIComponent(guildId),{method:'POST',body:JSON.stringify({fileName:upload.name,mimeType:upload.type,data:btoa(binary),purpose})});
    value=result.url;onChange(value);refresh();status.textContent='Imagem anexada a este servidor. Salve as configurações para aplicar.';
   }catch(e){status.textContent=e.message}finally{input.disabled=!state.canEdit;input.value=''}
  };
@@ -185,7 +203,8 @@ const tabInfo={
  'bot-boasvindas':['Configurações de boas-vindas','Canais, mensagens e identidade visual de entrada e saída'],
  'bot-alertas':['Advertências e notificações','Controle de avisos automáticos e mensagens'],
  'bot-atendimento-config':['Configuração do Atendimento','Categoria, cargos, opções, limites e aparência dos tickets'],
- 'bot-reunioes-config':['Configuração de Reuniões','Canal de avisos, categoria e relatórios'],
+ 'bot-reunioes-config':['Logs e canais de reuniões','Canal de avisos, categoria e relatórios'],
+ 'bot-reunioes-painel':['Painel e publicação de reuniões','Banner, prévia e publicação da central no Discord'],
  'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
  'bot-competicoes':['Configuração de Competições','Canais, cargos autorizados e notificações'],
  'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários'],
@@ -266,7 +285,7 @@ const parentTab=tab=>{
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
-const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-boletins','bot-relatorios','site-preferencias']);
+const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-reunioes-painel','bot-hierarquia','bot-competicoes','bot-boletins','bot-relatorios','site-preferencias']);
 const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas','recruitment-review'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
@@ -583,7 +602,7 @@ function renderNeroReview(rows,guild){
 function renderRecruitmentModule(rows){
  const guild=String(state.guild||''),validGuild=/^\d{15,25}$/.test(guild);
  const wrap=el('section',undefined,'recruit-v2-shell'),top=el('div',undefined,'recruit-v2-top'),intro=el('div');
- intro.append(el('span','PAINEL SINCRONIZADO COM O DISCORD','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','Consulta das configurações que o Nero Bot utiliza neste servidor. As alterações são feitas pelo painel de recrutamento no Discord.'));
+ intro.append(el('span','RECRUTAMENTO DO SERVIDOR','recruit-v2-kicker'),el('h2','Recrutamento'),el('p','Acompanhe as configurações e os candidatos do processo seletivo neste servidor.'));
  const reload=el('button','↻ Atualizar','button ghost');reload.type='button';reload.onclick=()=>{state.recruitV2Cache=null;state.recruitV2Error='';render()};top.append(intro,reload);wrap.append(top);
  if(!validGuild){wrap.append(el('p','Selecione um servidor para consultar as configurações recebidas do bot.','warning-note'));rows.append(wrap);return;}
  if(!state.canEdit){wrap.append(el('p','A consulta das configurações do recrutamento exige permissão de administrador neste servidor.','warning-note'));rows.append(wrap);return;}
@@ -625,7 +644,7 @@ function renderRecruitmentModule(rows){
  const questions=el('section',undefined,'recruit-v2-readonly-section');questions.append(el('h3','❓ Banco de perguntas'));
  const list=el('ol',undefined,'recruit-v2-readonly-questions');(Array.isArray(cfg.questions)?cfg.questions:[]).forEach(q=>list.append(el('li',q)));
  if(!list.childElementCount)questions.append(el('p','Nenhuma pergunta foi recebida do bot.','hint'));else questions.append(list);wrap.append(questions);
- wrap.append(el('p','Este painel é apenas uma visualização. Para alterar status, canais, cargos, banner ou perguntas, use as configurações do recrutamento diretamente no Discord.','hint'));
+ wrap.append(el('p','As inscrições e perguntas continuam sendo administradas pelo Nero Bot no Discord. Esta tela reúne a consulta do recrutamento e a análise dos candidatos.','hint'));
  rows.append(wrap);
 }
 function moduleHub(key){
@@ -1048,7 +1067,7 @@ function renderWorkspaceShortcuts(){
  const nav=$('workspaceShortcuts');if(nav)nav.remove();
 }
 function renderNav(){
- const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-boletins','bot-relatorios','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
+ const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-reunioes-painel','bot-hierarquia','bot-competicoes','bot-boletins','bot-relatorios','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
  $('pageTitle').textContent=state.tab==='inicio'?'🏠 Painel de Controle':title;$('pageDescription').textContent=state.tab==='inicio'?'Visão geral dos sistemas do Nero Manager':description;
  document.body.classList.toggle('manager-overview',state.tab==='inicio');
  $('pageEyebrow').textContent=admin?'NERO BOT / ADMINISTRAÇÃO':config?'NERO BOT / CONFIGURAÇÕES':pointPages.has(state.tab)?'NERO BOT / BATE-PONTO':'NERO BOT / SISTEMAS';
@@ -1059,10 +1078,10 @@ function renderNav(){
  const crumbs=$('breadcrumbs');if(crumbs){crumbs.replaceChildren();crumbs.hidden=true;}
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const navParent={ 'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento','bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas','bot-hierarquia':'bot-hierarquia','bot-competicoes':'bot-competicoes','bot-relatorios':'bot-relatorios','bot-alertas':'bot-alertas','configuracoes':'bateponto','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'justificativas' };
+ const navParent={ 'bot-reunioes-config':'bot-reunioes','bot-reunioes-painel':'bot-reunioes','bot-atendimento-config':'bot-atendimento','bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas','bot-hierarquia':'bot-hierarquia','bot-competicoes':'bot-competicoes','bot-relatorios':'bot-relatorios','bot-alertas':'bot-alertas','configuracoes':'bateponto','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'justificativas' };
  const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':['recrutamento','recruitment-review'].includes(state.tab)?'recrutamento':(state.tab==='provas'?'provas':(state.tab==='bot-justificativas'?'justificativas':(navParent[state.tab]||(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas'))))));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
- const submenus={recrutamento:['recruitment-review'],provas:[],justificativas:['bot-justificativas'],bateponto:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':['bot-boasvindas'],'bot-hierarquia':['bot-hierarquia'],'bot-competicoes':['bot-competicoes'],'bot-relatorios':['bot-relatorios'],'bot-alertas':['bot-alertas']};
+ const submenus={recrutamento:['recruitment-review'],provas:[],justificativas:['bot-justificativas'],bateponto:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config','bot-reunioes-painel'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':['bot-boasvindas'],'bot-hierarquia':['bot-hierarquia'],'bot-competicoes':['bot-competicoes'],'bot-relatorios':['bot-relatorios'],'bot-alertas':['bot-alertas']};
  for(const [parent,children] of Object.entries(submenus)){const menu=document.querySelector('[data-submenu="'+parent+'"]');if(menu)menu.hidden=!(state.tab===parent||children.includes(state.tab));}
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
@@ -1347,11 +1366,16 @@ if(state.tab==='bot-atendimento-config'){
  for(const option of x.options||[]){const item=section('Configurar opção: '+option.label,'Emoji, cargos e categoria específicos desta opção. Se deixar vazio, usa as configurações gerais.');field(item,'Emoji da opção',option.emoji||'',v=>{option.emoji=v;update()},{max:64});rolesMulti(item,'Cargos responsáveis por esta opção',option.roleIds||[],v=>{option.roleIds=v;update()},10);drop(item,'Categoria específica',categoryOptions,option.categoryId||null,v=>{option.categoryId=v||null;update()});}
 }
 if(state.tab==='bot-reunioes-config'){
- config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null,publishRequestId:null};const c=section('Central de Reuniões','Configure os destinos e publique o painel interativo do Discord sem precisar usar comando no servidor.');
+ config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null,publishRequestId:null};const c=section('Logs e canais de reuniões','Defina onde os avisos e relatórios das reuniões serão enviados.');
  drop(c,'Canal de avisos e painel público',channelOptions,x.noticeChannelId,v=>x.noticeChannelId=v||null);drop(c,'Categoria de reuniões',categoryOptions,x.categoryId,v=>x.categoryId=v||null);drop(c,'Canal de relatórios e análise',channelOptions,x.reportChannelId,v=>x.reportChannelId=v||null);
- imageUploadField(c,'Banner da Central de Reuniões',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'reunioes');
- const publish=el('button','Publicar / atualizar Central de Reuniões','button');publish.type='button';publish.onclick=()=>{if(!x.noticeChannelId){uiNotice('Selecione primeiro o canal de avisos e salve as configurações.');return;}if(!state.canEdit)return;try{x.publishRequestId=crypto.randomUUID()}catch{x.publishRequestId='nero-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}update();publish.textContent='Solicitação pronta · salvando…';save.click()};c.append(publish,el('p','A publicação cria a central Components V2 no canal escolhido. Se já existir uma central do Nero nesse canal, ela será atualizada no lugar. Mensagens de outros bots nunca serão editadas.','hint'));
- const preview=makeDiscordPreview('reunioes',()=>({title:'NERO | CENTRAL DE REUNIÕES',description:'Agendadas: 0 • Em andamento: 0 • Encerradas: 0\\nCanal de avisos: '+(x.noticeChannelId?(channelOptions.find(v=>v[1]===x.noticeChannelId)?.[0]||'Canal selecionado'):'Não configurado')+'\\nUse /presenca para publicar a presença.'}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
+ c.append(el('p','Os destinos são independentes da aparência do painel. Para trocar o banner ou publicar a central, use a aba Painel e publicação.','hint'));
+}
+if(state.tab==='bot-reunioes-painel'){
+ config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null,publishRequestId:null,bannerUrl:null};const c=section('Painel e publicação de reuniões','Personalize o visual e publique ou atualize a central interativa no Discord.');
+ imageUploadField(c,'Banner da central de reuniões',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'reunioes');
+ const publish=el('button','Publicar / atualizar painel de reuniões','button');publish.type='button';publish.onclick=()=>{if(!x.noticeChannelId){uiNotice('Configure e salve primeiro o canal de avisos na aba Logs e canais.');return;}if(!state.canEdit)return;try{x.publishRequestId=crypto.randomUUID()}catch{x.publishRequestId='nero-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}update();publish.textContent='Solicitação pronta · salvando…';save.click()};c.append(publish,el('p','Depois de publicar, abra o canal escolhido no Discord e use o botão Criar reunião da central. A equipe poderá iniciar, acompanhar presença e encerrar cada reunião pelo próprio painel.','hint'));
+ const open=el('a','Abrir canal no Discord','button ghost');open.target='_blank';open.rel='noopener noreferrer';open.href=x.noticeChannelId?'https://discord.com/channels/'+state.guild+'/'+x.noticeChannelId:'#';open.setAttribute('aria-disabled',x.noticeChannelId?'false':'true');if(!x.noticeChannelId)open.onclick=e=>{e.preventDefault();uiNotice('Selecione primeiro o canal de avisos na aba Logs e canais.');};c.append(open);
+ const preview=makeDiscordPreview('reunioes',()=>({title:'NERO | REUNIÕES',description:'Agendadas: 0 • Em andamento: 0 • Encerradas: 0\\nCanal de avisos: '+(x.noticeChannelId?(channelOptions.find(v=>v[1]===x.noticeChannelId)?.[0]||'Canal selecionado'):'Não configurado')+'\\nUse Criar reunião para agendar um encontro.'}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
 }
 if(state.tab==='bot-hierarquia'){
  config.modules??={};const x=config.modules.hierarchy??={managerRoles:[],rankRoles:[],showEmpty:false,count:true,titleStyle:'upper',order:'discord',banner:true,channelId:null};const c=section('Cargos e permissões','Defina cargos que aparecem no efetivo e quem administra o sistema.');
