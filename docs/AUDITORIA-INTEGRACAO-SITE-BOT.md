@@ -1,0 +1,93 @@
+# Auditoria cruzada NERO SITE ↔ NERO BOT
+
+Data da inspeção: 10/12/2026
+Escopo: branches `main` dos repositórios `Nero-Site` e `Nero-bot`.
+Status: auditoria estática inicial. A verificação de execução na Discloud ainda depende dos logs/estado das duas aplicações.
+
+## 1. Caminho real de execução
+
+### Site
+`discloud.config` → `server.js` → `api/index.js` + arquivos estáticos → `real.js` e módulos de interface.
+
+- A aplicação da Discloud inicia por `npm run start` (`node server.js`).
+- `server.js` atende as rotas da API e arquivos estáticos no mesmo processo.
+- `api/index.js` autentica usuários Discord, valida permissões reais, consulta o Discord e usa Supabase.
+- `index.js` na raiz não é a entrada configurada na Discloud.
+
+### Bot
+`discloud.config` → `index.js` → `src/bot.js`.
+
+- O `package.json` usa `npm start`, que executa `node index.js`.
+- A entrada atual carrega `src/bot.js`.
+- `src/bot.js` registra os módulos atuais: recrutamento V2, metas, competições, provas, reuniões, hierarquia, boletins, atendimento, boas-vindas, status e sincronização.
+- `src/app.js` e `src/index.js` são entradas antigas e não são chamadas pelo caminho configurado na Discloud. A remoção só deve ocorrer depois da checagem final de referências e dos testes.
+
+## 2. Integração confirmada no código
+
+### Site → Bot
+1. O site grava configurações em `guild_settings.bot_config` no Supabase, com revisão.
+2. O bot consulta `/api/bot-config?guildId=...` usando `X-Bot-Secret`.
+3. O bot aplica configurações gerais por `web-config.js` e módulos por `site-module-config.js`.
+4. O bot confirma a revisão por `config-ack`.
+
+### Bot → Site
+1. O bot envia dados por `/api/bot-sync` usando o mesmo segredo.
+2. O endpoint recebe servidores, membros, cartões, presença, justificativas, advertências, snapshots de módulos e configuração do Recrutamento V2.
+3. O site grava esses dados no Supabase e os apresenta no painel.
+
+### Metas
+O sistema de Metas usa uma integração dedicada em `/api/metas`, com configuração, inscrições, comprovantes e decisões. Não é o mesmo fluxo de configuração geral `bot_config`.
+
+## 3. Lacunas funcionais por módulo
+
+| Módulo | O que já chega ao site | Lacuna identificada |
+|---|---|---|
+| Recrutamento V2 | Configurações: abertura, categoria, canais, cargos, exigência de imagem e perguntas | As candidaturas e decisões continuam no armazenamento local do bot; o site ainda não oferece uma central completa dessas candidaturas |
+| Reuniões | Configuração de canais/categoria, publicação da central e snapshot de reuniões | Site consulta relatórios; criação, presença, encerramento e justificativas ainda dependem do Discord |
+| Atendimento | Configuração do painel, opções, categorias, cargos, limites e comportamento; snapshot resumido dos tickets | Site não administra o ciclo completo do ticket nem mostra conversas/anexos; o snapshot é deliberadamente limitado a metadados/histórico |
+| Hierarquia | Configuração de cargos, aparência, publicação e advertências | Site não oferece a gestão operacional completa do efetivo, promoções/rebaixamentos e diagnóstico |
+| Competições | Configuração de canais, cargos autorizados e notificações; eventos aparecem parcialmente na trilha de auditoria | Falta central web para criar/editar/publicar eventos, pontuar, administrar participantes e consultar classificação completa |
+| Metas | Configuração de participantes/avaliadores, canais, banner/GIF; inscrições e decisões via API | Há uma tela de análise no site, mas a experiência de configuração e acompanhamento precisa ser integrada e padronizada com os demais módulos |
+| Boletins | Configuração de canais/cargos/banner; registros aparecem resumidos na auditoria | Falta central web para consultar e filtrar boletins completos e administrar os fluxos de publicação |
+| Justificativas | Configuração de canais e visual do painel; registros sincronizados | Site apresenta histórico, mas o fluxo de análise/decisão não está completo no painel |
+| Bate-ponto | Dados, membros, cartões, horas, presença, folgas e relatórios | Necessita revisão de consistência entre as configurações antigas e o contrato novo do bot |
+
+## 4. Recrutamento: dois produtos distintos
+
+Há dois fluxos diferentes que não devem ser misturados:
+
+- **Recrutamento V2 do bot:** `src/recruitment-v2.js`, com ticket privado, formulário, perguntas, cargos e análise no Discord. O site sincroniza apenas as configurações V2 hoje.
+- **Provas/rodadas de recrutamento RP do site:** endpoints `recruitment-round`, `recruitment-config`, `recruitment-review` e tabelas próprias no Supabase. É um fluxo de provas independente.
+- A antiga página autônoma `/recrutamento` retorna HTTP 410 no servidor atual. Seus arquivos estáticos/API locais não são servidos pelo caminho de produção, mas há testes dentro da pasta que precisam ser preservados ou movidos antes de remover a pasta.
+
+A decisão de produto é unificar a experiência do painel sem apagar a distinção entre candidatura V2 e prova RP até que a migração de dados esteja definida.
+
+## 5. Defeitos corrigidos nesta revisão
+
+- O editor de opções de Atendimento reescrevia cada opção com `roleIds=[]`, `categoryId=null` e emoji vazio ao editar o texto, podendo apagar configurações existentes. Agora preserva esses campos ao editar nome/identificador/descrição.
+- O editor de Hierarquia oferecia o estilo `lower`, mas o validador do bot só aceitava `upper` e `normal`. A opção incompatível foi removida da interface.
+- Os exemplos de variáveis do Site e do Bot foram atualizados para o modelo Discloud e para os nomes reais usados no código.
+- Os READMEs foram atualizados para explicar a entrada real, os tokens distintos e o segredo compartilhado.
+
+## 6. Limpeza segura — candidatos, não apagar sem última checagem
+
+- Bot: `src/app.js` e `src/index.js` são entradas antigas; revisar dependências exclusivas antes de removê-las.
+- Site: a pasta `recrutamento/` contém uma aplicação antiga desativada pela rota 410; os testes dentro dela são executados pelo `npm test` e precisam ser movidos antes da remoção.
+- Site: `index.js` e `vercel.json` pertencem ao caminho antigo/serverless e não são a entrada do Discloud. Confirmar que não há destino Vercel ativo antes de excluir.
+- Site: existem camadas CSS/JS de várias revisões. Não remover apenas por nome: `index.html` carrega várias delas e a limpeza exige mapa de seletores, eventos e testes visuais.
+- Site: dois workflows executam `npm test` na branch `main`; podem ser consolidados ou separados em teste e empacotamento.
+
+## 7. Próximas etapas obrigatórias
+
+1. Fechar o mapa de referências e dependências antes de remover arquivos.
+2. Criar contratos de API para operações web de reuniões, tickets, hierarquia, competições, boletins e justificativas.
+3. Completar a sincronização de candidaturas do Recrutamento V2 com controles de acesso e histórico.
+4. Completar as telas web usando dados reais do bot; nenhuma métrica ou estado deve ser inventado.
+5. Testar ida e volta de configurações, permissões, ações, retries, concorrência e falhas de conexão.
+6. Rodar os testes dos dois repositórios e validar os logs das duas aplicações na Discloud.
+
+## 8. Limites da verificação
+
+- GitHub Actions verifica código e empacotamento; não prova que o processo esteja online na Discloud.
+- Não foi possível confirmar por esta auditoria o estado das variáveis no painel Discloud, o valor do segredo compartilhado, as permissões reais do bot ou o estado atual do Supabase.
+- Nenhum arquivo de dados, candidatura, registro ou histórico de produção deve ser apagado durante a limpeza do código.
