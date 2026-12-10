@@ -5,7 +5,7 @@
  let theme='light';
  try{theme=localStorage.getItem(key)==='dark'?'dark':'light';}catch{}
  function apply(){document.documentElement.dataset.managerTheme=theme;const b=$('managerTheme');if(b){b.textContent=theme==='light'?'☀ Tema claro':'☾ Tema escuro';b.setAttribute('aria-pressed',String(theme==='dark'));}}
- function owner(value){const b=$('managerOwner');if(b)b.hidden=value!==true;}
+ function owner(value){const b=$('managerOwner');if(b)b.hidden=true;}
  let guildSelection={};
  function closeGuild(){const b=$('managerGuild'),p=$('managerGuildList');if(b)b.setAttribute('aria-expanded','false');if(p)p.hidden=true;}
  function serverAvatar(el,g,name){
@@ -45,7 +45,8 @@
  }
  function profile(me){
   const b=$('userBadge'),u=me?.user;if(!b||!u)return;
-  b.replaceChildren();const name=document.createElement('span');name.textContent=u.name||'Discord';
+  b.replaceChildren();const name=document.createElement('span');name.className='manager-account-name';name.textContent=u.name||'Discord';
+  if(me.isBotOwner===true){const crown=document.createElement('span');crown.className='manager-owner-crown';crown.textContent='♛';crown.setAttribute('aria-label','Dono do Nero');name.append(crown);}
   const avatar=document.createElement('span');avatar.className='manager-avatar';
   avatar.textContent=(u.name||'D').slice(0,1).toUpperCase();
   if(/^\d{15,25}$/.test(String(u.id))&&/^(a_)?[a-f0-9]{32}$/i.test(u.avatar||'')){
