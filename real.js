@@ -131,8 +131,7 @@ const tabInfo={
  bateponto:['Bate-ponto','Cartões, equipes, justificativas, relatórios, logs e configurações reunidos'],
  metas:['Metas diárias','Configurações, comprovantes, análises e fechamento diário'],
  boletins:['Central de Boletins','Canais de publicação e cargos autorizados para cada formulário'],
- 'horas-normais':['Horas normais','Novo sistema independente em preparação'],
- registro:['Registro de membros','Novo módulo em preparação'],
+
  recrutamento:['Recrutamento','Inscrições, provas, correção e publicação em abas'],
  provas:['Central de Provas','Criação de provas escritas, tickets e avaliação manual'],
  atualizacoes:['Atualizações do Nero','Canal permanente, novas versões e histórico de comunicados'],
@@ -164,7 +163,8 @@ const tabInfo={
  'bot-justificativas':['Configuração de justificativas','Canais de análise, histórico e aparência do painel'],
  'bot-reunioes':['Reuniões V2','Presença, faltas e justificativas independentes'],
  'bot-atendimento':['Atendimento','Histórico e situação dos tickets'],
- 'bot-boasvindas':['Boas-vindas e saída','Mensagens automáticas de entrada e saída'],
+ 'boasvindas':['Boas-vindas e saída','Configurações exclusivas de entrada e saída do servidor'],
+ 'bot-boasvindas':['Configurações de boas-vindas','Canais, mensagens e identidade visual de entrada e saída'],
  'bot-alertas':['Advertências e notificações','Controle de avisos automáticos e mensagens']
 };
 // Os sistemas são agrupados por função. Cada ferramenta mantém sua tela independente.
@@ -173,13 +173,14 @@ const moduleDefs={
   ['bateponto','Bate-ponto · Sistema completo','Equipes, cartões, turnos, justificativas, logs, relatórios e todas as configurações.','ico-clock'],
   ['bot-reunioes','Reuniões V2','Presenças, faltas e justificativas de reuniões.','ico-calendar'],
   ['bot-atendimento','Atendimento','Tickets e situação dos atendimentos.','ico-users'],
-  ['bot-boasvindas','Boas-vindas e saída','Personalize as mensagens do Discord.','ico-users'],
-  ['horas-normais','Novo sistema de horas','Modalidade futura, separada do Bate-ponto tradicional.','ico-clock'],
-  ['registro','Registro de membros','Novo sistema de identificação e aprovação.','ico-file'],
+  ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','ico-users'],
+
+
   ['recrutamento','Recrutamento','Provas, inscrições, correção e anúncios do Discord.','ico-users'],
   ['provas','Sistema de Provas','Provas escritas por ticket, avaliação e resultados.','ico-file'],
   ['atualizacoes','Atualizações oficiais','Defina um canal e publique novidades permanentes do Nero no Discord.','ico-file'],
   ['gestao','Gestão de cargos','Novo sistema de promoções e rebaixamentos.','ico-shield']]},
+ boasvindas:{title:'Boas-vindas e saída',intro:'Configurações independentes para mensagens de entrada e saída do servidor.',icon:'ico-users',items:[['bot-boasvindas','Configurações de boas-vindas','Canais, mensagens, cores, banner e animações.','ico-users']]},
  bateponto:{title:'Bate-ponto · Sistema completo',intro:'Tudo do Bate-ponto em uma única função: equipe, turnos, horas normais e extras, cartões ativos e cancelados, justificativas, advertências, relatórios, logs, painéis e configurações.',icon:'ico-clock',items:[
   ['jornada','Jornada e equipes','Controle de presença, turnos, cartões e horas normais ou extras.','ico-clock'],
   ['ativos','Cartões ativos','Acompanhe as equipes em serviço.','ico-activity'],
@@ -193,8 +194,7 @@ const moduleDefs={
   ['bot-canais','Logs e canais','Canal único de presença, cargos e auditorias de registros.','ico-shield'],
   ['bot-turnos','Turnos e cargos','Cargos, horários e responsáveis de cada turno.','ico-calendar'],
   ['bot-geral','Regras e convites','Configure a meta global, equipes, convites e regras do ponto.','ico-users']]},
- 'horas-normais':{title:'Horas normais',intro:'Um novo módulo de horas, independente do bate-ponto por equipes e turnos que já está funcionando.',icon:'ico-clock',comingSoon:true,items:[]},
- registro:{title:'Registro de membros',intro:'Módulo reservado para registros e aprovações no Discord.',icon:'ico-file',comingSoon:true,items:[]},
+
  recrutamento:{title:'Recrutamento',intro:'Provas, inscrições, correções e Discord em abas, com visual próprio para cada servidor.',icon:'ico-users',items:[]},
  gestao:{title:'Gestão de cargos',intro:'Módulo reservado para promoções, rebaixamentos e gestão de advertências. O histórico atual segue disponível em Administração.',icon:'ico-shield',comingSoon:true,items:[]},
  jornada:{title:'Central de Horas · Tradicional',intro:'Bate-ponto por equipe e turno, com horas normais, extras e cartões registrados. As regras e os dados atuais foram preservados.',icon:'ico-clock',items:[
@@ -217,7 +217,7 @@ const moduleDefs={
   ['bot-canais','Canais e cargos','Configure auditoria, presença e canais operacionais.','ico-shield'],
   ['bot-painel','Painel de bate-ponto','Personalize o painel principal do ponto.','ico-clock'],
   ['bot-justificativas','Justificativas','Configure análise, logs e aparência do painel em uma única tela.','ico-file'],
-  ['bot-boasvindas','Boas-vindas e saída','Personalize os canais e mensagens de entrada e saída.','ico-users'],
+
   ['bot-alertas','Avisos e notificações','Mensagens privadas, comprovantes e regras automáticas.','ico-alert'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
@@ -228,7 +228,8 @@ const moduleDefs={
   ['laboratorio','Laboratório do dono','Simule regras sem alterar registros reais.','ico-spark']]}
 };
 const parentTab=tab=>{
- if(['bateponto','bot-reunioes','bot-atendimento','bot-boasvindas'].includes(tab))return 'sistemas';
+ if(['bateponto','bot-reunioes','bot-atendimento'].includes(tab))return 'sistemas';
+ if(['boasvindas','bot-boasvindas'].includes(tab))return 'boasvindas';
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
@@ -691,7 +692,7 @@ function moduleHub(key){
     {name:'Operação e cartões',desc:'Cartões ativos, presença e turnos.',tabs:['ativos','presenca','turno','mensal']},
     {name:'Ranking e relatórios',desc:'Horas, histórico e membros.',tabs:['ranking','relatorios','membros']},
     {name:'Justificativas e auditoria',desc:'Solicitações, advertências e cancelamentos.',tabs:['justificativas','advertencias','folgas','cancelados']},
-    {name:'Configurações do ponto',desc:'Painéis, turnos, regras e canais.',tabs:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-boasvindas','bot-alertas','permissoes']}
+    {name:'Configurações do ponto',desc:'Painéis, turnos, regras e canais.',tabs:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes']}
    ];
    const allSections=[];
   for(const item of sections){
@@ -1120,11 +1121,10 @@ function overview(){
  const cardsGrid=el('div',undefined,'home-module-grid');
  for(const [key,title,descr,ico,foot] of [
   ['bateponto','Bate-ponto · Completo','Equipes, cartões, turnos, horas, justificativas, logs, relatórios, painéis e configurações.','ico-clock','Sistema disponível'],
-  ['horas-normais','Novo sistema de horas','Modalidade futura independente do Bate-ponto atual.','ico-clock','Em preparação'],
-  ['registro','Registro','Nova função de identificação e aprovação.','ico-file','Em preparação'],
+
   ['recrutamento','Recrutamento · Completo','Provas, inscrições, correção e anúncios.','ico-users','Sistema disponível'],
    ['atualizacoes','Atualizações oficiais','Canal permanente de lançamentos e novidades.','ico-file','Publicar no Discord'],
-  ['gestao','Gestão de cargos','Nova função de promoções e rebaixamentos.','ico-shield','Em preparação']]){
+  ['gestao','Hierarquia','Gerencie cargos e movimentações pelo painel do Discord.','ico-shield','Sistema ativo no bot']]){
   const b=el('button',undefined,'home-module');b.type='button';const avatar=el('span',undefined,'home-module-icon');avatar.append(svgIcon(ico));const copy=el('span',undefined,'home-module-copy');copy.append(el('strong',title),el('small',descr),el('em',foot));const arrow=el('span',undefined,'home-module-arrow');arrow.append(svgIcon('ico-arrow'));b.append(avatar,copy,arrow);b.onclick=()=>openTab(key);cardsGrid.append(b)}rows.append(cardsGrid);
  const fullCatalog=el('button','Abrir catálogo completo de sistemas','button hub-explore');fullCatalog.type='button';fullCatalog.onclick=()=>openTab('sistemas');rows.append(fullCatalog);
  if(state.canEdit){const b=el('button','Publicar comunicado no Discord','button hub-explore');b.type='button';b.onclick=()=>openTab('comunicados');rows.append(b)}
