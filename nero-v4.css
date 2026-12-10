@@ -211,3 +211,30 @@ footer a{color:#beced9!important}
 .server-picker-auto{display:inline-flex;align-items:center;gap:8px;color:#b8c6c1;font-size:11px;font-weight:700}
 .server-picker-auto .connected-dot{width:7px;height:7px;border-radius:50%;background:#42c69a;box-shadow:0 0 0 4px #42c69a20}
 @media(max-width:650px){.manager-home-hero{min-height:unset;padding:23px 18px;border-radius:16px}.manager-home-hero-side{display:none}.manager-home-hero h2{font-size:27px}.manager-home-hero p{font-size:12px}.manager-home-actions button{flex:1}.server-picker-auto{font-size:10px}}
+
+
+/* Navegação hierárquica: cada sistema revela suas próprias abas. */
+.v4-nav .nav-submenu{
+ display:flex;
+ flex-direction:column;
+ gap:4px;
+ margin:2px 0 8px 14px;
+ padding:6px 0 6px 10px;
+ border-left:1px solid var(--border,rgba(148,163,184,.25));
+}
+.v4-nav .nav-submenu[hidden]{display:none!important}
+.v4-nav .nav-submenu button{
+ min-height:36px;
+ padding:8px 10px;
+ border-radius:9px;
+ background:transparent;
+ color:var(--muted,#94a3b8);
+ font-size:.88rem;
+ text-align:left;
+}
+.v4-nav .nav-submenu button:hover,
+.v4-nav .nav-submenu button.active{
+ background:rgba(220,38,38,.10);
+ color:var(--text,#f8fafc);
+}
+.v4-nav .nav-submenu button.active{box-shadow:inset 2px 0 0 #dc2626}
