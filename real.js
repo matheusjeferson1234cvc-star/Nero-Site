@@ -1235,7 +1235,7 @@ function moduleReportPage(){
  if(!cache||cache.guild!==guild){
   if(state.moduleFetchGuild===guild){note(root,'Carregando relatório do bot…');return;}
   state.moduleFetchGuild=guild;note(root,'Carregando relatório do bot…');
-  api(botUrl()+'&modules=1').then(result=>{if(state.guild===guild)state.moduleReports={guild,...result};}).catch(e=>{if(state.guild===guild)state.moduleReports={guild,error:e.message};}).finally(()=>{if(state.moduleFetchGuild===guild)state.moduleFetchGuild=null;if(state.guild===guild&&['bot-reunioes','bot-atendimento'].includes(state.tab))render()});
+  api(botUrl()+'&modules=1').then(result=>{if(state.guild===guild)state.moduleReports={guild,...result};}).catch(e=>{if(state.guild===guild)state.moduleReports={guild,error:e.message};}).finally(()=>{if(state.moduleFetchGuild===guild)state.moduleFetchGuild=null;if(state.guild===guild&&['bot-reunioes','bot-atendimento','bot-logs'].includes(state.tab))render()});
   return;
  }
  if(cache.error){note(root,cache.error,'error');return}
@@ -1244,7 +1244,22 @@ function moduleReportPage(){
  const names=new Map((state.data?.members||[]).map(x=>[String(x.user_id),x.display_name||x.username||x.user_id]));
  const label=id=>names.get(String(id))||String(id);
  const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p','Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
- const list=tab==='bot-reunioes'?snapshot.meetings:tab==='bot-cursos'?snapshot.courses:snapshot.tickets;
+ const list=tab==='bot-reunioes'?snapshot.meetings:tab==='bot-cursos'?snapshot.courses:tab==='bot-logs'?snapshot.audit:snapshot.tickets;
+ if(tab==='bot-logs'){
+  const entries=Array.isArray(snapshot.audit)?snapshot.audit:[];
+  const controls=el('div',undefined,'bot-two-cols'),search=el('input'),category=el('select');
+  search.placeholder='Buscar ação, responsável, módulo ou referência';search.setAttribute('aria-label','Buscar nos logs');
+  category.append(option('Todos os sistemas','all'));for(const name of [...new Set(entries.map(x=>x.module||'Sistema'))].sort())category.append(option(name,name));
+  controls.append(search,category);wrap.append(controls);
+  const listRoot=el('div');wrap.append(listRoot);
+  const draw=()=>{listRoot.replaceChildren();const term=search.value.trim().toLocaleLowerCase('pt-BR'),filtered=entries.filter(x=>(category.value==='all'||x.module===category.value)&&(!term||[x.module,x.event,x.actor,x.details,x.ref].join(' ').toLocaleLowerCase('pt-BR').includes(term)));
+   listRoot.append(el('p',filtered.length+' eventos encontrados · Dados registrados pelos módulos do Nero Bot.','hint'));
+   for(const x of filtered.slice(0,500)){const item=el('article',undefined,'bot-section');const head=el('div',undefined,'field-row');head.append(el('strong',x.module+' · '+x.event),el('small',date(x.at)));item.append(head);if(x.actor)item.append(el('p','Responsável: '+label(x.actor),'hint'));if(x.details)item.append(el('p',x.details));if(x.ref)item.append(el('small','Referência: '+x.ref,'muted-small'));listRoot.append(item);}
+   if(!filtered.length)note(listRoot,'Nenhum evento corresponde aos filtros.');
+  };
+  search.oninput=draw;category.onchange=draw;draw();
+  note(wrap,'A trilha mostra apenas ações que os módulos já registram. O conteúdo das conversas, respostas de formulários e anexos não é copiado para o site.','hint');return;
+ }
  const statuses={scheduled:'Agendada',started:'Em andamento',closed:'Encerrada',inscrito:'Inscrito',aprovado:'Aprovado',reprovado:'Reprovado'};
  if(!list?.length){note(wrap,'Nenhum registro neste módulo.');return}
  const group=(box,title,values)=>{const h=el('details');h.append(el('summary',title+' ('+values.length+')'));const ul=el('ul');for(const v of values)ul.append(el('li',v));if(!values.length)ul.append(el('li','Nenhum'));h.append(ul);box.append(h)};
@@ -1557,7 +1572,7 @@ else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
 else if(state.tab==='site-preferencias'){if(window.centralSitePrefs)window.centralSitePrefs.render(rows,load);else note(rows,'Não foi possível carregar as preferências do site. Atualize a página.','error')}
-else if(['bot-reunioes','bot-atendimento'].includes(state.tab))moduleReportPage();
+else if(['bot-reunioes','bot-atendimento','bot-logs'].includes(state.tab))moduleReportPage();
 else if(state.tab.startsWith('bot-'))botConfigPage();
 else if(state.tab==='ranking'){
  filters.append(el('p','Top 10 do período, considerando somente horas validadas. Horas extras não entram na meta diária.','hint'));
