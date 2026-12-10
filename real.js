@@ -1367,7 +1367,7 @@ if(state.tab==='bot-hierarquia'){
 }
 if(state.tab==='bot-competicoes'){
  config.modules??={};const x=config.modules.competitions??={announce:null,logs:null,winners:null,roleIds:[],dm:true,warn:true,bannerUrl:null};const c=section('Canais da competição','Separe anúncios, registros internos e vencedores.');drop(c,'Canal de anúncios',channelOptions,x.announce,v=>x.announce=v||null);drop(c,'Canal de registros privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de vencedores',channelOptions,x.winners,v=>x.winners=v||null);
- const p=section('Permissões e notificações','Defina quem pode pontuar e quais avisos serão enviados.');rolesMulti(p,'Cargos autorizados a aplicar pontos',x.roleIds,v=>x.roleIds=v,20);field(p,'Enviar resultado por mensagem privada',x.dm,v=>x.dm=v,{type:'checkbox'});field(p,'Enviar avisos de prazo',x.warn,v=>x.warn=v,{type:'checkbox'});
+ const p=section('Permissões e notificações','Defina quem pode pontuar e quais avisos serão enviados.');rolesMulti(p,'Cargos autorizados a aplicar pontos',x.roleIds,v=>x.roleIds=v,10);field(p,'Enviar resultado por mensagem privada',x.dm,v=>x.dm=v,{type:'checkbox'});field(p,'Enviar avisos de prazo',x.warn,v=>x.warn=v,{type:'checkbox'});
 }
 if(state.tab==='bot-provas'){
  config.modules??={};const x=config.modules.exams??={category:null,logs:null,approved:null,rejected:null,reviewRoles:[]};const c=section('Central de Provas','Configure tickets, análise e divulgação dos resultados.');
