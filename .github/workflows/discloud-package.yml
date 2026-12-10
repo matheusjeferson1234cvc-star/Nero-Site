@@ -1,4 +1,4 @@
-name: Nero Site - Deploy automatico Discloud
+name: Nero Site - Validacao
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,10 +23,4 @@ jobs:
           node-version: '22'
 
       - name: Validar projeto
-        run: |
-          npm test
-
-      - name: Publicar site na Discloud
-        uses: discloud/deploy-action@v1
-        with:
-          token: ${{ secrets.DISCLOUD_TOKEN }}
+        run: npm test
