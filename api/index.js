@@ -37,6 +37,9 @@ const canManageGuild=g=>{
  if(g.owner===true)return true;
  try{return (BigInt(g.permissions||'0')&8n)===8n}catch{return false}
 };
+// Aceita um ou vários IDs Discord na mesma variável, separados por vírgula, espaço ou ponto e vírgula.
+const ownerDiscordIds=()=>String(process.env.BOT_OWNER_DISCORD_ID||'').split(/[\\s,;]+/).map(id=>id.trim()).filter(id=>/^[0-9]{15,25}$/.test(id));
+const isBotOwner=user=>!!user&&ownerDiscordIds().includes(String(user.id||''));
 const ownDiscordGuilds=async oauth=>{
  const response=await fetch('https://discord.com/api/v10/users/@me/guilds',{headers:{Authorization:'Bearer '+oauth.accessToken},cache:'no-store'});
  if(!response.ok)throw Error('Não foi possível consultar os servidores autorizados no Discord');
@@ -93,7 +96,7 @@ const safeTimeOff=input=>{
  return {weekly,dates:[...new Map(dates.map(d=>[d.date+':'+d.shift,{date:d.date,shift:d.shift}])).values()]};
 };
 const authorized=async(guild,user)=>{
- const globalOwner=!!process.env.BOT_OWNER_DISCORD_ID&&user.id===process.env.BOT_OWNER_DISCORD_ID;
+ const globalOwner=isBotOwner(user);
  const ownerCanEdit=globalOwner&&(process.env.BOT_OWNER_EDIT_GUILDS||'').split(/[\s,;]+/).includes(guild);
  // O dono global pode consultar sem token; ele não recebe edição irrestrita.
  if(globalOwner&&!process.env.DISCORD_BOT_TOKEN)return {view:true,edit:false,accessReason:'discord-bot-not-configured'};
@@ -430,7 +433,7 @@ module.exports=async(req,res)=>{
    ]);
    return res.redirect(cookie(req,'nero_manager_resume')?'/nero/oauth/resume':'/');
   }
-  if(path==='me'){const user=session(req);return json(res,200,{user,isBotOwner:!!user&&!!process.env.BOT_OWNER_DISCORD_ID&&user.id===process.env.BOT_OWNER_DISCORD_ID});}
+  if(path==='me'){const user=session(req);return json(res,200,{user,isBotOwner:isBotOwner(user)});}
   if(path==='logout'){if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});res.setHeader('Set-Cookie',['ch_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0','ch_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0']);return json(res,200,{ok:true})}
   const user=session(req);if(!user&&path!=='metas')return json(res,401,{error:'Faça login pelo Discord'});
   if(path==='guilds'){
