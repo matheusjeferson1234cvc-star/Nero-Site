@@ -593,7 +593,7 @@ function renderRecruitmentModule(rows){
   nav.append(t);const page=el('section',undefined,'recruit-v2-page');page.hidden=id!==active;pages[id]=page;content.append(page);
  }
  wrap.append(nav,content);
- const makeField=(parent,label,hint)=>{const box=el('label',undefined,'recruit-v2-field');box.append(el('span',label));if(hint)box.append(el('small',hint));parent.append(box);return box;};
+ const makeField=(parent,label,hint)=>{const box=el('div',undefined,'recruit-v2-field');box.append(el('span',label));if(hint)box.append(el('small',hint));parent.append(box);return box;};
  const selectField=(parent,label,items,value,change,placeholder='Não definido')=>{
   const box=makeField(parent,label),select=el('select');select.append(option(placeholder,''));
   for(const item of items)select.append(option(item.name,item.id));
@@ -616,7 +616,7 @@ function renderRecruitmentModule(rows){
  selectField(chPage,'Canal de relatórios',texts,cfg.reportChannelId,v=>{cfg.reportChannelId=v;mark();});
  selectField(chPage,'Canal de anúncios',texts,cfg.announcementChannelId,v=>{cfg.announcementChannelId=v;mark();});
  const rolePage=pages.roles;rolePage.append(el('h3','Cargos e permissões'),el('p','Os cargos selecionados são conferidos com os cargos reais do servidor antes de salvar.'));
- const multi=(parent,label,selected,change,hint)=>{const box=makeField(parent,label,hint),sel=el('select');sel.multiple=true;sel.size=Math.min(7,Math.max(4,roles.length));for(const r of roles){const o=option(r.name,r.id);o.selected=selected.includes(r.id);sel.append(o);}sel.onchange=()=>change([...sel.selectedOptions].map(o=>o.value));box.append(sel);return sel;};
+ const multi=(parent,label,selected,change,hint)=>{const box=makeField(parent,label,hint),list=el('div',undefined,'recruit-v2-checklist');for(const role of roles){const item=el('label',undefined,'recruit-v2-check');const check=el('input');check.type='checkbox';check.checked=selected.includes(role.id);check.onchange=()=>{const next=check.checked?[...selected,role.id]:selected.filter(x=>x!==role.id);selected=next;change(next);};item.append(check,el('span',role.name));list.append(item);}box.append(list);return list;};
  multi(rolePage,'Cargos adicionados ao aprovar',cfg.approvedRoleIds,v=>{cfg.approvedRoleIds=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>!v.includes(x));mark();},'Pode selecionar mais de um cargo. Segure Ctrl ou toque para selecionar vários.');
  multi(rolePage,'Cargos removidos ao aprovar',cfg.removeRoleIds,v=>{cfg.removeRoleIds=v.filter(x=>!cfg.approvedRoleIds.includes(x)&&x!==cfg.recruiterRoleId);mark();},'Não é permitido remover o cargo da equipe nem um cargo que será adicionado.');
  selectField(rolePage,'Cargo da equipe de recrutamento',roles,cfg.recruiterRoleId,v=>{cfg.recruiterRoleId=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>x!==v);mark();});
