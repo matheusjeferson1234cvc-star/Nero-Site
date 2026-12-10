@@ -952,7 +952,7 @@ module.exports=async(req,res)=>{
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
     return json(res,200,{guildId:gid,config:botSchema.mergeStored(config.bot_config),configInitialized:!!config.bot_config,canEdit:rights.edit,revision:Number.isInteger(config.bot_config_revision)?config.bot_config_revision:0,appliedRevision:config.bot_config_applied_revision||0,appliedAt:config.bot_config_applied_at||null,
      roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position})).sort((a,b)=>b.position-a.position),
-     channels:channels.filter(c=>[0,5].includes(c.type)).map(c=>({id:c.id,name:c.name}))});
+     channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type}))});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
    if(req.headers.origin&&req.headers.host){try{if(new URL(req.headers.origin).host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}}
@@ -974,12 +974,12 @@ module.exports=async(req,res)=>{
      'bot-justificativas':{justifications:normalized.justifications},
      'bot-boasvindas':{welcome:normalized.welcome},
      'bot-alertas':{notifications:normalized.notifications},
-     'module-support':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
-     'module-meetings':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
-     'module-hierarchy':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
-     'module-competitions':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
-     'module-exams':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
-     'module-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}}
+     'bot-atendimento-config':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
+     'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
+     'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
+     'bot-provas':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
+     'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}}
     };
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.
