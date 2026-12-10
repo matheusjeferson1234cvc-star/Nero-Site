@@ -4,7 +4,7 @@
 .nero-system-nav-heading strong{font-size:13px;font-weight:800;color:var(--ink,#fff)}
 .nero-system-nav-heading span{font-size:11px;color:var(--muted,#999)}
 .nero-system-nav-links{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
-.nero-system-nav-links button{flex:0 0 auto;border:1px solid var(--border,#34343b);border-radius:9px;padding:8px 11px;background:transparent;color:var(--muted,#a9a9b2);font:600 12px inherit;cursor:pointer;white-space:nowrap}
+.nero-system-nav-links button{flex:0 0 auto;border:1px solid var(--border,#34343b);border-radius:9px;padding:8px 11px;background:transparent;color:var(--muted,#a9a9b2);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .nero-system-nav-links button:hover,.nero-system-nav-links button.active{border-color:#c72b46;background:rgba(199,43,70,.13);color:var(--ink,#fff)}
 html[data-manager-theme="light"] .nero-system-nav{background:#fff;border-color:#e1e5eb}
 html[data-manager-theme="light"] .nero-system-nav-heading strong{color:#17191d}
