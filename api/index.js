@@ -652,13 +652,17 @@ module.exports=async(req,res)=>{
   }
 
   if(path==='recruitment-v2-config'){
-   if(req.method!=='GET')return json(res,405,{error:'As configurações do recrutamento são gerenciadas pelo Nero Bot no Discord.'});
+   if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Método não permitido'});
    const rights=await authorized(gid,user,req);if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador deste servidor pode consultar as configurações do recrutamento'});
    let stored;try{stored=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=recruitment_v2_config,recruitment_v2_updated_at`})}catch(e){if(missingSchema(e))return json(res,409,{code:'RECRUITMENT_V2_SCHEMA_MISSING',error:'A tabela de configurações ainda precisa receber a migração do Recrutamento V2.'});throw e}
    if(!stored.length)return json(res,404,{error:'Servidor ainda não sincronizado pelo Nero Bot'});
    if(req.method==='GET'){
     let roles,channels;try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
     return json(res,200,{guildId:gid,config:stored[0].recruitment_v2_config||null,updatedAt:stored[0].recruitment_v2_updated_at||null,roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position})).sort((a,b)=>b.position-a.position),channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type,parentId:c.parent_id||null}))});
+   }
+   if(req.method==='POST'){
+    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
+    try{const origin=new URL(req.headers.origin);if(origin.protocol!=='https:'||origin.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'});}catch{return json(res,403,{error:'Origem inválida'});}
    }
    const d=req.body||{},c=d.config||{};
    const validId=x=>x===null||x===undefined||x===''||/^[0-9]{15,25}$/.test(String(x));

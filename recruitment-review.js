@@ -5,7 +5,7 @@ const stop=new Set(['de','do','da','dos','das','o','a','os','as','e','ou','para'
 const clean=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const keywords=s=>new Set(clean(s).split(' ').filter(w=>w.length>2&&!stop.has(w)));
 function assess(config,answers){
- if(!Array.isArray(config?.questions)||config.questions.length<1||config.questions.length>20)throw Error('Prova inválida');
+ if(!Array.isArray(config?.questions)||config.questions.length<1||config.questions.length>30)throw Error('Prova inválida');
  const q=config.questions,marks=[];
  for(let i=0;i<q.length;i++){
   const answer=Array.isArray(answers)?answers[i]:null;
