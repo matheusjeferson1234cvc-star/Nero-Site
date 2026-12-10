@@ -211,3 +211,51 @@ footer a{color:#beced9!important}
 .server-picker-auto{display:inline-flex;align-items:center;gap:8px;color:#b8c6c1;font-size:11px;font-weight:700}
 .server-picker-auto .connected-dot{width:7px;height:7px;border-radius:50%;background:#42c69a;box-shadow:0 0 0 4px #42c69a20}
 @media(max-width:650px){.manager-home-hero{min-height:unset;padding:23px 18px;border-radius:16px}.manager-home-hero-side{display:none}.manager-home-hero h2{font-size:27px}.manager-home-hero p{font-size:12px}.manager-home-actions button{flex:1}.server-picker-auto{font-size:10px}}
+
+
+/* Navegação hierárquica: cada sistema revela suas próprias abas. */
+.v4-nav .nav-submenu{
+ display:flex;
+ flex-direction:column;
+ gap:4px;
+ margin:2px 0 8px 14px;
+ padding:6px 0 6px 10px;
+ border-left:1px solid var(--border,rgba(148,163,184,.25));
+}
+.v4-nav .nav-submenu[hidden]{display:none!important}
+.v4-nav .nav-submenu button{
+ min-height:36px;
+ padding:8px 10px;
+ border-radius:9px;
+ background:transparent;
+ color:var(--muted,#94a3b8);
+ font-size:.88rem;
+ text-align:left;
+}
+.v4-nav .nav-submenu button:hover,
+.v4-nav .nav-submenu button.active{
+ background:rgba(220,38,38,.10);
+ color:var(--text,#f8fafc);
+}
+.v4-nav .nav-submenu button.active{box-shadow:inset 2px 0 0 #dc2626}
+
+
+/* Nero: painel escuro refinado, com contraste preto e vermelho. */
+.v4-surface{background:linear-gradient(145deg,#21090e,#16070b)!important;border-color:#57202b!important;box-shadow:0 16px 38px #0005!important}
+.v4-module-intro{background:radial-gradient(ellipse at 88% 0,#a90d2833,transparent 48%),linear-gradient(130deg,#310b13,#1a080d)!important;border-color:#702333!important;box-shadow:0 18px 42px #0005}
+.v4-module-intro h2,.v4-section-title h3{color:#fff4f5!important}
+.v4-module-intro p,.v4-section-title p{color:#d5aab1!important}
+.v4-tool{background:linear-gradient(145deg,#2b0d14,#1a080d)!important;border-color:#57212d!important;color:#fff0f2!important}
+.v4-tool:hover{background:linear-gradient(145deg,#42101b,#24090f)!important;border-color:#d33b53!important;box-shadow:0 12px 28px #b20d2926}
+.v4-tool-icon{background:#4a101c!important;border:1px solid #843044!important;color:#ff8798!important}
+.v4-tool-content strong{color:#fff2f4!important}.v4-tool-content small{color:#d1a5ae!important}
+.v4-metric{background:linear-gradient(145deg,#2b0c13,#19070c)!important;border-color:#59202c!important}
+.v4-metric-label,.v4-metric-note{color:#d0a3ac!important}.v4-metric-value{color:#fff!important}
+.v4-live-item{background:#240b11!important;border-color:#54202b!important}.v4-live-main strong{color:#fff0f2!important}.v4-live-main small{color:#c99aa4!important}
+.v4-empty{background:#1d080d!important;border-color:#6a2634!important;color:#d8aab2!important}
+.v4-help{background:#2b0d14!important;border-color:#733041!important;color:#f0c3ca!important}
+.v4-help.v4-error{background:#3a0b12!important;border-color:#b52b42!important;color:#ffdce1!important}
+.v4-nav-line button{background:#2b0d14!important;border-color:#65303b!important;color:#ffe5e9!important}
+.v4-nav-line button:hover{background:#48111d!important;border-color:#d33b53!important}
+.v4-bottom-note{background:#211016!important;border-color:#643040!important;color:#efc0c9!important}
+@media(prefers-reduced-motion:no-preference){.v4-tool{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}}

@@ -12,6 +12,7 @@ const apiHandler = require('./api/index.js');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = '0.0.0.0';
 const MAX_BODY = 10 * 1024 * 1024;
+const RECRUITMENT_DISABLED_MESSAGE = 'O recrutamento é realizado no Discord pelo Nero Bot, usando /painelrecrutamento.';
 
 const mime = {
   '.html': 'text/html; charset=utf-8',
@@ -121,21 +122,8 @@ function sendError(res, status, message) {
 }
 
 async function handleApi(req, res, url) {
-  // Mantém os endpoints próprios da área de recrutamento que já existem no projeto.
-  const recruitmentMatch = url.pathname.match(/^\/recrutamento\/api\/([a-z0-9-]+)\/?$/i);
-  if (recruitmentMatch) {
-    const endpointPath = path.join(ROOT, 'recrutamento', 'api', recruitmentMatch[1] + '.js');
-    if (!endpointPath.startsWith(path.join(ROOT, 'recrutamento', 'api') + path.sep) || !fs.existsSync(endpointPath)) {
-      sendError(res, 404, 'Endpoint não encontrado');
-      return true;
-    }
-    req.query = Object.fromEntries(url.searchParams);
-    req.url = url.pathname + url.search;
-    req.body = await parseBody(req);
-    attachVercelResponseHelpers(res);
-    const endpoint = require(endpointPath);
-    await endpoint(req, res);
-    if (!res.writableEnded) res.end();
+  if (url.pathname === '/recrutamento' || url.pathname.startsWith('/recrutamento/')) {
+    sendError(res, 410, RECRUITMENT_DISABLED_MESSAGE);
     return true;
   }
 
@@ -175,6 +163,7 @@ function serveStatic(req, res, url) {
     return sendError(res, 400, 'Caminho inválido');
   }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/recrutamento' || pathname.startsWith('/recrutamento/')) return sendError(res, 410, RECRUITMENT_DISABLED_MESSAGE);
 
   const relative = path.normalize(pathname).replace(/^([/\\]|\.\.(?:[/\\]|$))+/, '');
   const filePath = path.resolve(ROOT, relative);

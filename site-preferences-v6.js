@@ -42,15 +42,17 @@
   const intro=node('div',undefined,'site-settings-intro');
   intro.append(node('span','CONFIGURAÇÕES DO SITE','site-settings-eyebrow'),node('h2','Seu painel, do seu jeito'),node('p','Estas preferências mudam apenas a experiência do site neste navegador. As configurações do bot continuam separadas e exigem permissão no Discord.'));
   root.append(intro);
-  const status=node('p','As preferências são salvas automaticamente neste dispositivo.','site-settings-status');
+  const status=node('p','','site-settings-status');
   status.setAttribute('role','status');
+  status.hidden=true;
   const shell=node('div',undefined,'site-settings-grid'),layout=node('section',undefined,'site-settings-panel');
   const navigation=node('section',undefined,'site-settings-panel');
   shell.append(layout,navigation);root.append(shell,status);
   const update=change=>{
    prefs={...prefs,...change};
    const stored=save(prefs);
-   status.textContent=stored?'Preferência salva neste dispositivo.':'Preferência aplicada nesta sessão; o navegador bloqueou o armazenamento local.';
+   status.textContent=stored?'':'Não foi possível salvar a preferência neste dispositivo.';
+   status.hidden=stored;
   };
   function heading(parent,title,desc){
    parent.append(node('h3',title),node('p',desc,'site-settings-description'));
@@ -84,7 +86,7 @@
   toggle(layout,'Reduzir animações','Remove movimentos e efeitos de transição sem alterar os dados.','reduceMotion');
   toggle(layout,'Contraste reforçado','Destaca bordas, textos e campos dos formulários.','highContrast');
   heading(navigation,'Navegação e atualização','Escolha onde começar e como consultar os registros.');
-  navigation.append(node('p','Primeiro você escolhe o servidor. Em seguida, o Nero Bot abre a Central de Sistemas, onde o Bate-ponto e as próximas funções ficam separados.','site-settings-description'));
+  
   choose(navigation,'Período padrão de consulta','Aplicado ao entrar novamente no site.','defaultPeriod',[
    ['Esta semana','week'],['Mês selecionado','month'],['Todo o histórico','all']
   ]);
@@ -93,8 +95,8 @@
   const refresh=node('button','Atualizar dados agora','button ghost');refresh.type='button';
   refresh.onclick=()=>{
    if(typeof onRefresh==='function'){
-    status.textContent='Consultando dados do servidor...';
-    Promise.resolve(onRefresh()).then(()=>{status.textContent=document.getElementById('syncStatus')?.classList.contains('err')?'Falha ao atualizar dados. Confira o indicador de conexão.':'Atualizado.'}).catch(e=>{status.textContent=e.message||'Não foi possível atualizar os dados.'});
+    status.textContent='';status.hidden=true;
+    Promise.resolve(onRefresh()).then(()=>{const failed=document.getElementById('syncStatus')?.classList.contains('err');status.textContent=failed?'Falha ao atualizar dados. Confira o indicador de conexão.':'';status.hidden=!failed;}).catch(e=>{status.textContent=e.message||'Não foi possível atualizar os dados.';status.hidden=false;});
    }
   };
   const reset=node('button','Restaurar preferências','button ghost');reset.type='button';
@@ -110,7 +112,7 @@
   actions.append(refresh,reset);root.append(actions);
   const note=node('div',undefined,'site-settings-help');
   note.append(node('strong','O que é configurado no Discord?'),
-   node('p','Cargos, canais, turnos, regras de equipe, GIFs dos painéis e avisos são ajustados em Configurações do bot e salvos pela API, mediante permissão. As preferências acima não mudam o bot e não são sincronizadas entre dispositivos.'));
+   node('p','As configurações do bot ficam nas páginas de cada sistema e exigem permissão de administrador.'));
   root.append(note);
   function renderReplace(){
    root.replaceChildren();

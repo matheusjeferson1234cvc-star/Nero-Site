@@ -1,4 +1,5 @@
 'use strict';
+const moduleConfig=require('./module-config-schema');
 // Apenas campos de configuração; nunca copiar credenciais, IDs de mensagem nem
 // os registros privados do bot. Compartilhado conceitualmente com o aplicador.
 const SHIFTS=['manha','tarde','noite','madrugada'];
@@ -38,7 +39,7 @@ function normalize(input){
  c.minMembers=num(input.minMembers,2,4,'Mínimo da equipe');c.maxMembers=num(input.maxMembers,2,4,'Máximo da equipe');
  if(c.maxMembers<c.minMembers)throw Error('O máximo de integrantes não pode ser menor que o mínimo');
  c.inviteMinutes=num(input.inviteMinutes,5,60,'Validade do convite');
- c.serviceRoleId=id(input.serviceRoleId,'Cargo em serviço');c.auditChannelId=id(input.auditChannelId,'Canal de auditoria');c.presenceChannelId=id(input.presenceChannelId,'Canal de logs de presença');
+ c.serviceRoleId=id(input.serviceRoleId,'Cargo em serviço');c.auditChannelId=id(input.auditChannelId,'Canal de auditoria');c.presenceChannelId=id(input.presenceChannelId,'Canal de logs de presença');c.presenceLogChannelId=id(input.presenceLogChannelId,'Canal de relatórios de presença');c.presenceReportsEnabled=bool(input.presenceReportsEnabled===undefined?true:input.presenceReportsEnabled,'Relatórios de presença');
  c.notifications={pointDm:bool(input.notifications?.pointDm,'Notificações por DM'),receiptImage:false}; // Imagens de comprovante descontinuadas.
  c.shifts={};for(const key of SHIFTS){const s=input.shifts?.[key];if(!s||!time(s.start)||!time(s.end))throw Error(`Horários inválidos: ${key}`);
   c.shifts[key]={start:s.start,end:s.end,roleIds:ids(s.roleIds,5,`Cargos de ${key}`),supervisorRoles:ids(s.supervisorRoles,5,`Responsáveis de ${key}`),logChannelId:id(s.logChannelId,`Logs de ${key}`)};
@@ -61,24 +62,26 @@ function normalize(input){
  if(!c.panel.title||!c.panel.description.trim())throw Error('O título e a descrição do painel são obrigatórios');
  if(c.panel.customGif){try{const u=new URL(c.panel.customGif);if(u.protocol!=='https:'||!u.pathname.toLowerCase().endsWith('.gif'))throw Error('formato')}catch{throw Error('O GIF precisa ser HTTPS e terminar em .gif')}}
  c.welcome=normalizeWelcome(input.welcome);
+ c.modules=moduleConfig.normalize(input.modules||{});
  return c;
 }
 function assertResources(config,roles,channels,guildId){
  const availableRoles=new Set(roles.filter(r=>r.id!==guildId&&!r.managed).map(r=>r.id));
  const availableChannels=new Set(channels.filter(c=>[0,5].includes(c.type)).map(c=>c.id));
  const roleIds=[config.serviceRoleId,...Object.values(config.shifts).flatMap(s=>[...s.roleIds,...s.supervisorRoles])].filter(Boolean);
- const channelIds=[...Object.values(config.welcome||{}).map(x=>x.channelId),config.auditChannelId,config.presenceChannelId,config.justifications.reviewChannelId,config.justifications.logChannelId,...Object.values(config.shifts).map(s=>s.logChannelId)].filter(Boolean);
+ const channelIds=[...Object.values(config.welcome||{}).map(x=>x.channelId),config.auditChannelId,config.presenceChannelId,config.presenceLogChannelId,config.justifications.reviewChannelId,config.justifications.logChannelId,...Object.values(config.shifts).map(s=>s.logChannelId)].filter(Boolean);
  if(roleIds.some(id=>!availableRoles.has(id)))throw Error('Há um cargo inválido, gerenciado ou de outro servidor');
  if(channelIds.some(id=>!availableChannels.has(id)))throw Error('Há um canal inválido ou de outro servidor');
+ moduleConfig.assertResources(config.modules||{},roles,channels,guildId);
 }
 function defaults(){
  return normalize({
   pointMode:'team',timezone:'America/Sao_Paulo',requiredHours:2,minMembers:2,maxMembers:4,inviteMinutes:15,
-  serviceRoleId:null,auditChannelId:null,presenceChannelId:null,notifications:{pointDm:true},
+  serviceRoleId:null,auditChannelId:null,presenceChannelId:null,presenceLogChannelId:null,presenceReportsEnabled:true,notifications:{pointDm:true},
   shifts:Object.fromEntries(SHIFTS.map(key=>[key,{start:'00:00',end:'00:00',roleIds:[],supervisorRoles:[],logChannelId:null}])),
   justifications:{reviewChannelId:null,logChannelId:null,panelVisual:{title:'Justificativa de ausência',description:'Solicite a análise de uma ausência pela Central de Horas.',customGif:null}},
   panel:{title:'Central de Horas',description:'Inicie ou encerre seu registro de serviço pelo painel.',customGif:null},
-  welcome:{}
+  welcome:{},modules:{}
  });
 }
 function mergeStored(raw){
@@ -89,7 +92,8 @@ function mergeStored(raw){
   shifts:Object.fromEntries(SHIFTS.map(key=>[key,{...base.shifts[key],...(source.shifts?.[key]||{})}])),
   justifications:{...base.justifications,...(source.justifications||{}),panelVisual:{...base.justifications.panelVisual,...(source.justifications?.panelVisual||{})}},
   panel:{...base.panel,...(source.panel||{})},
-  welcome:{...base.welcome,...(source.welcome||{}),join:{...base.welcome.join,...(source.welcome?.join||{})},leave:{...base.welcome.leave,...(source.welcome?.leave||{})}}
+  welcome:{...base.welcome,...(source.welcome||{}),join:{...base.welcome.join,...(source.welcome?.join||{})},leave:{...base.welcome.leave,...(source.welcome?.leave||{})}},
+  modules:{...(source.modules||{})}
  };
  return normalize(merged);
 }

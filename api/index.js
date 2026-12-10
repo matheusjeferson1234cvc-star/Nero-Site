@@ -147,17 +147,7 @@ const authorized=async(guild,user,req=null)=>{
   throw e;
  }
 };
-const checkRecruitmentPublicReady=async()=>{
- try{
-  const base=process.env.NERO_RECRUITMENT_SITE_URL||'https://nero-recrutamento.vercel.app/';
-  const url=new URL('/api/pronto',base);
-  if(url.protocol!=='https:'||url.username||url.password)throw Error('URL inválida');
-  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(6500)});
-  if(!response.ok)throw Error('Serviço não disponível');
-  const data=await response.json();
-  return {ready:data.ready===true,missing:Array.isArray(data.missing)?data.missing.slice(0,12):[]};
- }catch{return {ready:false,missing:['Site separado de recrutamento indisponível']}}
-};
+const checkRecruitmentPublicReady=async()=>({ready:false,mode:'discord-only',missing:['As inscrições e as perguntas são realizadas no Discord pelo comando /painelrecrutamento.']});
 
 const yesterdayBR=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Date.now()-86400000));return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value+'-'+parts.find(p=>p.type==='day').value};
 module.exports=async(req,res)=>{
@@ -563,7 +553,7 @@ module.exports=async(req,res)=>{
     ]);
     return json(res,200,{guildId:gid,config:settings[0]?.meta_config||{},submissions,
      roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name})),
-     channels:channels.filter(c=>[0,5].includes(c.type)).map(c=>({id:c.id,name:c.name}))});
+     channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type}))});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
@@ -814,9 +804,8 @@ module.exports=async(req,res)=>{
     const kind=recruitment.kinds.includes(String(req.body?.kind||''))?String(req.body.kind):'policia';
     const selected=await db('nero_recruitment_templates',{query:'?guild_id=eq.'+gid+'&kind=eq.'+kind+'&select=config&limit=1'});
     const cfg=selected[0]?.config||recruitment.starting(kind);
-    payload=recruitmentPanel.recruitmentPayload(gid,rows[0].name,
-     process.env.NERO_RECRUITMENT_SITE_URL||'https://nero-recrutamento.vercel.app/',cfg);
-   }catch{return json(res,503,{error:'Link público de recrutamento inválido no servidor'})}
+    payload=recruitmentPanel.recruitmentPayload(gid,rows[0].name,cfg);
+   }catch{return json(res,503,{error:'Configuração do painel de recrutamento inválida'})}
    payload.nonce=crypto.randomBytes(12).toString('hex');
    let response;
    try{response=await fetch('https://discord.com/api/v10/channels/'+channelId+'/messages',{
@@ -952,7 +941,7 @@ module.exports=async(req,res)=>{
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
     return json(res,200,{guildId:gid,config:botSchema.mergeStored(config.bot_config),configInitialized:!!config.bot_config,canEdit:rights.edit,revision:Number.isInteger(config.bot_config_revision)?config.bot_config_revision:0,appliedRevision:config.bot_config_applied_revision||0,appliedAt:config.bot_config_applied_at||null,
      roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position})).sort((a,b)=>b.position-a.position),
-     channels:channels.filter(c=>[0,5].includes(c.type)).map(c=>({id:c.id,name:c.name}))});
+     channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type}))});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
    if(req.headers.origin&&req.headers.host){try{if(new URL(req.headers.origin).host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}}
@@ -973,7 +962,14 @@ module.exports=async(req,res)=>{
      'bot-painel':{panel:normalized.panel},
      'bot-justificativas':{justifications:normalized.justifications},
      'bot-boasvindas':{welcome:normalized.welcome},
-     'bot-alertas':{notifications:normalized.notifications}
+     'bot-alertas':{notifications:normalized.notifications},
+     'bot-atendimento-config':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
+     'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
+     'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
+     'bot-provas':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
+     'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
+     'bot-relatorios':{presenceLogChannelId:normalized.presenceLogChannelId,presenceReportsEnabled:normalized.presenceReportsEnabled}
     };
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.

@@ -132,7 +132,9 @@ const tabInfo={
  metas:['Metas diárias','Configurações, comprovantes, análises e fechamento diário'],
  boletins:['Central de Boletins','Canais de publicação e cargos autorizados para cada formulário'],
 
- recrutamento:['Recrutamento','Inscrições, provas, correção e publicação em abas'],
+ recrutamento:['Recrutamento','Configurações, liberação de provas e candidatos.'],
+ 'recruitment-review':['Correção de provas','Revise respostas, atribua notas e publique os resultados do recrutamento.'],
+
  provas:['Central de Provas','Criação de provas escritas, tickets e avaliação manual'],
  atualizacoes:['Atualizações do Nero','Canal permanente, novas versões e histórico de comunicados'],
  jornada:['Jornada e cartões','Acompanhe turnos, presença e horas registradas'],
@@ -164,7 +166,14 @@ const tabInfo={
  'bot-atendimento':['Atendimento','Histórico e situação dos tickets'],
  'boasvindas':['Boas-vindas e saída','Configurações exclusivas de entrada e saída do servidor'],
  'bot-boasvindas':['Configurações de boas-vindas','Canais, mensagens e identidade visual de entrada e saída'],
- 'bot-alertas':['Advertências e notificações','Controle de avisos automáticos e mensagens']
+ 'bot-alertas':['Advertências e notificações','Controle de avisos automáticos e mensagens'],
+ 'bot-atendimento-config':['Configuração do Atendimento','Categoria, cargos, opções, limites e aparência dos tickets'],
+ 'bot-reunioes-config':['Configuração de Reuniões','Canal de avisos, categoria e relatórios'],
+ 'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
+ 'bot-competicoes':['Configuração de Competições','Canais, cargos autorizados e notificações'],
+ 'bot-provas':['Configuração de Provas','Categoria, canais de resultados e cargos avaliadores'],
+ 'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários'],
+ 'bot-relatorios':['Relatórios de Presença / APF','Canal e ativação dos relatórios automáticos por turno']
 };
 // Os sistemas são agrupados por função. Cada ferramenta mantém sua tela independente.
 const moduleDefs={
@@ -194,7 +203,7 @@ const moduleDefs={
   ['bot-turnos','Turnos e cargos','Cargos, horários e responsáveis de cada turno.','ico-calendar'],
   ['bot-geral','Regras e convites','Configure a meta global, equipes, convites e regras do ponto.','ico-users']]},
 
- recrutamento:{title:'Recrutamento',intro:'Provas, inscrições, correções e Discord em abas, com visual próprio para cada servidor.',icon:'ico-users',items:[]},
+ recrutamento:{title:'Recrutamento',intro:'Configuração, liberação e correção de provas em áreas independentes.',icon:'ico-users',items:[['recruitment-review','Correção de provas','Revise respostas e publique os resultados.','ico-file'],['provas','Provas','Gerencie avaliações, tickets e resultados.','ico-file'],['bot-provas','Configuração de provas','Configure categoria, avaliadores e canais de resultado.','ico-settings']]},
  jornada:{title:'Central de Horas · Tradicional',intro:'Bate-ponto por equipe e turno, com horas normais, extras e cartões registrados. As regras e os dados atuais foram preservados.',icon:'ico-clock',items:[
   ['presenca','Controle de presença','Acompanhe a meta diária, os turnos e as ausências confirmadas.','ico-check'],
   ['turno','Escalas e turnos','Membros do turno e horas extras realizadas.','ico-clock'],
@@ -217,6 +226,13 @@ const moduleDefs={
   ['bot-justificativas','Justificativas','Configure análise, logs e aparência do painel em uma única tela.','ico-file'],
 
   ['bot-alertas','Avisos e notificações','Mensagens privadas, comprovantes e regras automáticas.','ico-alert'],
+  ['bot-atendimento-config','Atendimento · Configurações','Cargos, categorias, opções e comportamento dos tickets.','ico-users'],
+  ['bot-reunioes-config','Reuniões · Configurações','Canais, categoria e relatórios.','ico-calendar'],
+  ['bot-hierarquia','Hierarquia · Configurações','Cargos, gestores, ordem e publicação do efetivo.','ico-shield'],
+  ['bot-competicoes','Competições · Configurações','Canais, cargos, avisos e identidade visual.','ico-bar'],
+  ['bot-provas','Provas · Configurações','Tickets, avaliadores e canais de resultado.','ico-file'],
+  ['bot-boletins','Boletins · Configurações','Canais e permissões de cada formulário.','ico-file'],
+  ['bot-relatorios','Relatórios / APF','Canal de publicação e relatórios automáticos por turno.','ico-file'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
   ['cancelados','Auditoria dos cartões','Consulte pontos cancelados e os motivos registrados.','ico-file'],
@@ -231,8 +247,8 @@ const parentTab=tab=>{
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
-const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','site-preferencias']);
-const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
+const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-provas','bot-boletins','bot-relatorios','site-preferencias']);
+const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas','recruitment-review'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
  const b=el('button',undefined,'feature-card');b.type='button';b.setAttribute('aria-label',`Abrir ${title}`);
@@ -260,7 +276,7 @@ function renderRecruitmentPublish(rows,guild){
   api('index?centralRoute=announce-channels&guildId='+encodeURIComponent(guild))
    .then(data=>{if(cache.guild===guild){cache.channels=Array.isArray(data.channels)?data.channels:[];cache.error='';}})
    .catch(err=>{if(cache.guild===guild)cache.error=err.message||'Erro ao listar os canais';})
-   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(state.tab==='recrutamento')render();}});
+   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(['recrutamento','recruitment-review'].includes(state.tab))render();}});
  }
  if(cache.loading){section.append(el('p','Carregando os canais do Discord...','hint'));return;}
  if(cache.error){
@@ -316,7 +332,7 @@ function renderRecruitmentRelease(rows,guild){
   api('index?centralRoute=recruitment-round&guildId='+encodeURIComponent(guild))
    .then(d=>{if(cache.guild===guild){cache.data=d;cache.error='';}})
    .catch(e=>{if(cache.guild===guild)cache.error=e.message||'Falha ao consultar a liberação';})
-   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(state.tab==='recrutamento')render();}});
+   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(['recrutamento','recruitment-review'].includes(state.tab))render();}});
  }
  if(cache.loading){box.append(el('p','Conferindo permissões e estado do recrutamento...'));return}
  if(cache.error){
@@ -402,7 +418,7 @@ function renderRecruitmentRelease(rows,guild){
      method:'POST',body:JSON.stringify({roleId:roleSel.value||null})
     });
     cache.access.roleId=updated.roleId;
-    await uiNotice('Permissão salva. O bot consultará os cargos reais no Discord.','Cargo configurado');
+    cache.access=null;
    }catch(e){await uiNotice(e.message||'Falha ao salvar','Permissão não alterada')}
    finally{cache.busy=false;render()}
   };
@@ -521,7 +537,7 @@ function renderNeroReview(rows,guild){
      method:'POST',body:JSON.stringify({approvedRoleId:role.value,announceChannelId:channel.value,
       nicknameTag:tag.value,showScores:showScore.checked})
     });
-    cache.settings=null;await uiNotice('Configurações de aprovação salvas.','Discord configurado');
+    cache.settings=null;
    }catch(e){await uiNotice(e.message||'Falha ao salvar configuração','Erro')}
    finally{cache.busy=false;render()}
   };
@@ -549,7 +565,7 @@ function renderRecruitmentModule(rows){
  const guild=String(state.guild||''),validGuild=/^\\d{15,25}$/.test(guild);
  const wrap=el('section',undefined,'recruit-v2-shell');
  const top=el('div',undefined,'recruit-v2-top');
- const intro=el('div');intro.append(el('span','PAINEL ADMINISTRATIVO · V2','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','As configurações abaixo são as mesmas utilizadas pelo Nero Bot no Discord. As alterações são sincronizadas entre os dois painéis.'));top.append(intro);
+ const intro=el('div');intro.append(el('span','PAINEL ADMINISTRATIVO · V2','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','Gerencie as etapas e permissões do recrutamento deste servidor.'));top.append(intro);
  const reload=el('button','↻ Atualizar','button ghost');reload.type='button';reload.onclick=()=>{state.recruitV2Cache=null;render()};top.append(reload);wrap.append(top);
  if(!validGuild){wrap.append(el('p','Selecione um servidor para carregar as configurações de recrutamento.','warning-note'));rows.append(wrap);return;}
  if(!state.canEdit){wrap.append(el('p','Somente o dono ou alguém com a permissão Administrador real neste servidor pode alterar o recrutamento.','warning-note'));rows.append(wrap);return;}
@@ -577,7 +593,7 @@ function renderRecruitmentModule(rows){
   'Por que conhecer as regras é essencial para um RP justo?'
  ];
  const cfg=cache.config?JSON.parse(JSON.stringify(cache.config)):{
-  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:false,questions:defaults.slice()
+  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:true,questions:defaults.slice()
  };
  let dirty=false,saving=false;
  const mark=()=>{dirty=true;save.disabled=saving||!dirty;};
@@ -643,11 +659,11 @@ function renderRecruitmentModule(rows){
   try{
    const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({config:cfg,updatedAt:cache.updatedAt||null})});
    state.recruitV2Cache={...cache,config:result.config,updatedAt:result.updatedAt};dirty=false;
-   await uiNotice('As configurações foram salvas. O Nero Bot vai receber a atualização pela sincronização.','Recrutamento atualizado');
+   
   }catch(e){await uiNotice(e.message||'Não foi possível salvar','Erro ao salvar recrutamento');}
   finally{saving=false;save.textContent='Salvar configurações';save.disabled=!dirty;}
  };
- footer.append(el('span','As alterações são aplicadas ao bot pela sincronização segura.','hint'),save);wrap.append(footer);
+ footer.append(save);wrap.append(footer);
  rows.append(wrap);
 }
 function moduleHub(key){
@@ -882,8 +898,8 @@ const NERO_LANCAMENTO=[
 '✅ Registro por equipes e turnos','✅ Iniciar, pausar e encerrar pontos',
 '✅ Horas normais e extras','✅ Cartões ativos e cancelados',
 '✅ Justificativas e advertências','✅ Rankings, relatórios e logs','',
-'🌐 **Site:** https://central-de-horas1.vercel.app',
-'🤖 **Adicionar o bot:** https://central-de-horas1.vercel.app/api/invite',
+'🌐 **Site:** '+window.location.origin,
+'🤖 **Adicionar o bot:** '+window.location.origin+'/api/invite',
 '💬 **Discord oficial:** https://discord.gg/SWTnKfXJ8R','',
 '💡 **SUGIRA NOVOS SISTEMAS!** Tem uma ideia para o bot? Compartilhe no Discord oficial!','',
 '❤️ Obrigado pelo apoio!','**NERO BOT — Uma plataforma. Vários sistemas.**','*Desenvolvido por Cetus.*'
@@ -1070,7 +1086,7 @@ function renderWorkspaceShortcuts(){
  const nav=$('workspaceShortcuts');if(nav)nav.remove();
 }
 function renderNav(){
- const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['justificativas','cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
+ const [title,description]=tabInfo[state.tab]||tabInfo.inicio, adminPages=new Set(['administracao','advertencias','folgas','cancelados','justificativas']), configPages=new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-provas','bot-boletins','bot-relatorios','permissoes','site-preferencias','laboratorio']), admin=adminPages.has(state.tab)&&(!['justificativas','cancelados'].includes(state.tab)||state.navOrigin==='administracao'), config=configPages.has(state.tab), parent=state.tab==='administracao'||state.tab==='configuracoes'?'inicio':admin?'administracao':config?'configuracoes':parentTab(state.tab);
  $('pageTitle').textContent=state.tab==='inicio'?'🏠 Painel de Controle':title;$('pageDescription').textContent=state.tab==='inicio'?'Visão geral dos sistemas do Nero Manager':description;
  document.body.classList.toggle('manager-overview',state.tab==='inicio');
  $('pageEyebrow').textContent=admin?'NERO BOT / ADMINISTRAÇÃO':config?'NERO BOT / CONFIGURAÇÕES':pointPages.has(state.tab)?'NERO BOT / BATE-PONTO':'NERO BOT / SISTEMAS';
@@ -1093,8 +1109,11 @@ function renderNav(){
  }
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(['metas','boletins'].includes(state.tab)?state.tab:(pointPages.has(state.tab)?'bateponto':'sistemas'));
+ const navParent={ 'bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento','bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas','configuracoes':'bateponto','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'bateponto','bot-alertas':'bateponto' };
+ const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':['recrutamento','recruitment-review','provas','bot-provas'].includes(state.tab)?'recrutamento':(navParent[state.tab]||(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas'))));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
+ const submenus={recrutamento:['recruitment-review','provas','bot-provas'],bateponto:['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas'],metas:[],boletins:['bot-boletins'],'bot-reunioes':['bot-reunioes-config'],'bot-atendimento':['bot-atendimento-config'],'bot-boasvindas':[]};
+ for(const [parent,children] of Object.entries(submenus)){const menu=document.querySelector('[data-submenu="'+parent+'"]');if(menu)menu.hidden=!(state.tab===parent||children.includes(state.tab));}
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
  document.querySelectorAll('.v4-nav [data-tab]').forEach(b=>{b.hidden=!allowedFeature(b.dataset.tab);});
@@ -1254,7 +1273,7 @@ function botConfigPage(){
  if(state.botLoading&&state.botLoadingGuild===state.guild){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
  if(!config){note(rows,'As configurações deste servidor ainda não estão disponíveis. Confira se o Nero Bot está ativo e tente novamente.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
- const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configuração vinculada ao Discord':'Visualização sem permissão de edição'),el('p','As alterações salvas aqui são aplicadas automaticamente pelo Nero Bot. Somente o dono do servidor ou um Administrador pode editar.'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: ao salvar Justificativas, os demais ajustes do bot serão preservados.','hint'));
+ const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configurações do servidor':'Visualização sem permissão de edição'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: ao salvar Justificativas, os demais ajustes do bot serão preservados.','hint'));
  rows.append(intro);
  const grid=el('div',undefined,'bot-config-form');rows.append(grid);
  let livePreview=null;
@@ -1264,9 +1283,10 @@ function botConfigPage(){
   i.onchange=()=>{if(type==='checkbox')i.setAttribute('aria-checked',String(i.checked));change(type==='checkbox'?i.checked:type==='number'?Number(i.value):i.value);update()};box.append(text,i);wrap.append(box);return i};
  const drop=(wrap,label,options,value,change,{navigationOnly=false}={})=>{const box=el('label',undefined,'bot-field'),title=el('span',label),sel=el('select');for(const [name,id] of options)sel.append(option(name,id));sel.value=value??'';sel.onchange=()=>{change(sel.value);if(!navigationOnly)update()};box.append(title,sel);wrap.append(box);return sel};
  const roleOptions=[['Nenhum cargo',''],...editor.roles.map(r=>[r.name,r.id])];
- const channelOptions=[['Nenhum canal',''],...editor.channels.map(c=>['#'+c.name,c.id])];
- const rolesMulti=(wrap,label,selected,change)=>{const area=el('fieldset',undefined,'bot-check-group');area.append(el('legend',label));const holder=el('div',undefined,'bot-check-list'),picked=new Set(selected||[]);
-  for(const role of editor.roles){const lab=el('label',undefined,'bot-check'),check=el('input');check.type='checkbox';check.checked=picked.has(role.id);check.onchange=()=>{if(check.checked&&picked.size>=5){check.checked=false;uiNotice('Escolha no máximo 5 cargos para este campo.','Limite de cargos');return}if(check.checked)picked.add(role.id);else picked.delete(role.id);change([...picked]);update()};lab.append(check,el('span',role.name));holder.append(lab)}
+ const channelOptions=[['Nenhum canal',''],...editor.channels.filter(c=>[0,5].includes(c.type)).map(c=>['#'+c.name,c.id])];
+  const categoryOptions=[['Nenhuma categoria',''],...editor.channels.filter(c=>c.type===4).map(c=>[c.name,c.id])];
+ const rolesMulti=(wrap,label,selected,change,max=5)=>{const area=el('fieldset',undefined,'bot-check-group');area.append(el('legend',label));const holder=el('div',undefined,'bot-check-list'),picked=new Set(selected||[]);
+  for(const role of editor.roles){const lab=el('label',undefined,'bot-check'),check=el('input');check.type='checkbox';check.checked=picked.has(role.id);check.onchange=()=>{if(check.checked&&picked.size>=max){check.checked=false;uiNotice('Escolha no máximo '+max+' cargos para este campo.','Limite de cargos');return}if(check.checked)picked.add(role.id);else picked.delete(role.id);change([...picked]);update()};lab.append(check,el('span',role.name));holder.append(lab)}
   area.append(holder);wrap.append(area)};
  const heading=(text)=>grid.append(el('h4',text,'bot-subheading'));
  if(state.tab==='bot-geral'){
@@ -1334,6 +1354,51 @@ function botConfigPage(){
   grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
+if(state.tab==='bot-atendimento-config'){
+ config.modules??={};const x=config.modules.support??={title:'Central de Atendimento',description:'Olá! Seja bem-vindo(a) à nossa central de atendimento.',rules:'',footer:'Nero Bot • Sistema de Atendimento',color:'#DC2626',bannerUrl:null,iconUrl:null,categoryId:null,logChannelId:null,roleIds:[],limit:1,deleteDelay:5,mentionStaff:false,allowClaim:true,allowOwnerClose:false,allowTransfer:true,requestRating:false,opening:'Seu atendimento foi aberto. Aguarde nossa equipe.',inactivity:0};
+ const visual=section('Identidade e painel','Personalize o painel público de atendimento.');
+ field(visual,'Título',x.title,v=>x.title=v,{max:100});field(visual,'Descrição',x.description,v=>x.description=v,{max:1000});field(visual,'Regras',x.rules,v=>x.rules=v,{max:1000});field(visual,'Rodapé',x.footer,v=>x.footer=v,{max:100});field(visual,'Cor hexadecimal',x.color,v=>x.color=v,{max:7});field(visual,'Banner HTTPS',x.bannerUrl||'',v=>x.bannerUrl=v||null,{max:500});field(visual,'Ícone HTTPS',x.iconUrl||'',v=>x.iconUrl=v||null,{max:500});
+ const channels=section('Canais, categoria e equipe','Defina destinos e responsáveis.');drop(channels,'Categoria dos tickets',categoryOptions,x.categoryId,v=>x.categoryId=v||null);drop(channels,'Canal privado de logs',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);rolesMulti(channels,'Cargos de atendimento',x.roleIds,v=>x.roleIds=v,10);
+ const behavior=section('Comportamento dos tickets','Limites e ações disponíveis.');const pair=el('div',undefined,'bot-two-cols');behavior.append(pair);field(pair,'Tickets por membro',x.limit,v=>x.limit=v,{type:'number',min:1,maxNum:10});drop(pair,'Excluir ticket após fechar', [['Imediatamente','0'],['5 segundos','5'],['10 segundos','10'],['30 segundos','30']],String(x.deleteDelay),v=>x.deleteDelay=Number(v));field(pair,'Inatividade para encerrar (horas)',x.inactivity,v=>x.inactivity=v,{type:'number',min:0,maxNum:720});field(behavior,'Mensagem inicial',x.opening,v=>x.opening=v,{max:1000});
+ for(const [label,key] of [['Mencionar equipe','mentionStaff'],['Permitir assumir ticket','allowClaim'],['Solicitante pode fechar','allowOwnerClose'],['Permitir transferência','allowTransfer'],['Solicitar avaliação por DM','requestRating']])field(behavior,label,x[key],v=>x[key]=v,{type:'checkbox'});
+ const opts=section('Opções do painel','Uma opção por linha: nome | identificador | descrição. Até 25 opções.');const area=el('label',undefined,'bot-field');area.append(el('span','Opções de atendimento'));const ta=el('textarea');ta.rows=8;ta.maxLength=6000;ta.value=(x.options||[]).map(o=>[o.label,o.value,o.description||''].join(' | ')).join('\n');ta.oninput=()=>{x.options=ta.value.split(/\r?\n/).filter(Boolean).map(line=>{const [label,value,...desc]=line.split('|').map(v=>v.trim());return {label,value,description:desc.join(' | '),emoji:'',roleIds:[],categoryId:null}});update()};area.append(ta);opts.append(area);
+}
+if(state.tab==='bot-reunioes-config'){
+ config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null};const c=section('Central de Reuniões','Avisos, presença e relatórios independentes do Bate-ponto.');
+ drop(c,'Canal de avisos',channelOptions,x.noticeChannelId,v=>x.noticeChannelId=v||null);drop(c,'Categoria de reuniões',categoryOptions,x.categoryId,v=>x.categoryId=v||null);drop(c,'Canal de relatórios e análise',channelOptions,x.reportChannelId,v=>x.reportChannelId=v||null);
+}
+if(state.tab==='bot-hierarquia'){
+ config.modules??={};const x=config.modules.hierarchy??={managerRoles:[],rankRoles:[],showEmpty:false,count:true,titleStyle:'upper',order:'discord',banner:true,channelId:null};const c=section('Cargos e permissões','Defina cargos que aparecem no efetivo e quem administra o sistema.');
+ rolesMulti(c,'Cargos gestores',x.managerRoles,v=>x.managerRoles=v,25);rolesMulti(c,'Cargos hierárquicos (ordem desejada)',x.rankRoles,v=>x.rankRoles=v,25);drop(c,'Canal de publicação do efetivo',channelOptions,x.channelId,v=>x.channelId=v||null);
+ const v=section('Aparência e organização','Ajuste a publicação do efetivo.');field(v,'Exibir cargos vazios',x.showEmpty,z=>x.showEmpty=z,{type:'checkbox'});field(v,'Exibir contagem de membros',x.count,z=>x.count=z,{type:'checkbox'});field(v,'Exibir banner',x.banner,z=>x.banner=z,{type:'checkbox'});drop(v,'Estilo do título',[['Maiúsculas','upper'],['Normal','normal'],['Minúsculas','lower']],x.titleStyle,z=>x.titleStyle=z);drop(v,'Ordem dos cargos',[['Ordem do Discord','discord'],['Ordem personalizada','manual']],x.order,z=>x.order=z);
+ const warning=x.warnings??={enabled:false,managerRoles:[],roleIds:[null,null,null],publicationChannelId:null};
+ const discipline=section('Advertências disciplinares','Configuração separada do efetivo. O limite de três advertências escritas/graves é fixo; a verbal não gera cartão.');
+ field(discipline,'Ativar sistema de advertências',warning.enabled,z=>warning.enabled=z,{type:'checkbox'});
+ rolesMulti(discipline,'Cargos autorizados a aplicar advertências',warning.managerRoles,z=>warning.managerRoles=z,25);
+ for(let n=0;n<3;n++)drop(discipline,(n+1)+'ª advertência · cargo exclusivo',roleOptions,warning.roleIds[n],z=>warning.roleIds[n]=z||null);
+ drop(discipline,'Canal de publicação dos cartões',channelOptions,warning.publicationChannelId,z=>warning.publicationChannelId=z||null);
+ discipline.append(el('p','Os três cargos precisam ser diferentes, sem permissões, exclusivos e abaixo do cargo do Nero. Ao ativar, os três cargos e o canal são obrigatórios.','hint'));
+
+}
+if(state.tab==='bot-competicoes'){
+ config.modules??={};const x=config.modules.competitions??={announce:null,logs:null,winners:null,roleIds:[],dm:true,warn:true,bannerUrl:null};const c=section('Canais da competição','Separe anúncios, registros internos e vencedores.');drop(c,'Canal de anúncios',channelOptions,x.announce,v=>x.announce=v||null);drop(c,'Canal de registros privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de vencedores',channelOptions,x.winners,v=>x.winners=v||null);
+ const p=section('Permissões e notificações','Defina quem pode pontuar e quais avisos serão enviados.');rolesMulti(p,'Cargos autorizados a aplicar pontos',x.roleIds,v=>x.roleIds=v,10);field(p,'Enviar resultado por mensagem privada',x.dm,v=>x.dm=v,{type:'checkbox'});field(p,'Enviar avisos de prazo',x.warn,v=>x.warn=v,{type:'checkbox'});
+}
+if(state.tab==='bot-provas'){
+ config.modules??={};const x=config.modules.exams??={category:null,logs:null,approved:null,rejected:null,reviewRoles:[]};const c=section('Central de Provas','Configure tickets, análise e divulgação dos resultados.');
+ drop(c,'Categoria dos tickets',categoryOptions,x.category,v=>x.category=v||null);drop(c,'Canal de logs privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de aprovações',channelOptions,x.approved,v=>x.approved=v||null);drop(c,'Canal de reprovações',channelOptions,x.rejected,v=>x.rejected=v||null);rolesMulti(c,'Cargos avaliadores',x.reviewRoles,v=>x.reviewRoles=v,10);
+}
+if(state.tab==='bot-boletins'){
+ config.modules??={};const x=config.modules.boletins??={prisonChannelId:null,vehicleChannelId:null,prisonRoleId:null,vehicleRoleId:null};const c=section('Boletim de prisão','Canal de publicação e cargo autorizado.');drop(c,'Canal do boletim de prisão',channelOptions,x.prisonChannelId,v=>x.prisonChannelId=v||null);drop(c,'Cargo autorizado',roleOptions,x.prisonRoleId,v=>x.prisonRoleId=v||null);
+ const v=section('Apreensão de veículo','Canal e cargo específicos deste formulário.');drop(v,'Canal de apreensão',channelOptions,x.vehicleChannelId,z=>x.vehicleChannelId=z||null);drop(v,'Cargo autorizado',roleOptions,x.vehicleRoleId,z=>x.vehicleRoleId=z||null);
+ field(v,'Banner HTTPS da Central de Boletins',x.bannerUrl||'',z=>x.bannerUrl=z||null,{max:500});
+}
+if(state.tab==='bot-relatorios'){
+ const c=section('Relatórios de Presença / APF','Publica automaticamente o resumo por turno usando os registros de ponto, justificativas e folgas sincronizadas.');
+ drop(c,'Canal de relatórios automáticos',channelOptions,config.presenceLogChannelId,v=>config.presenceLogChannelId=v||null);
+ field(c,'Ativar relatórios automáticos',config.presenceReportsEnabled,v=>config.presenceReportsEnabled=v,{type:'checkbox'});
+ c.append(el('p','O bot precisa de Ver canal e Enviar mensagens no canal escolhido. A configuração vale por servidor.','hint'));
+}
 if(state.tab==='bot-boasvindas'){
   const defaults={join:{enabled:false,channelId:null,message:'Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros.'},leave:{enabled:false,channelId:null,message:'{nome} saiu do {servidor}. Até logo!'}};
   config.welcome??={join:{...defaults.join},leave:{...defaults.leave}};
@@ -1466,7 +1531,7 @@ if(state.tab==='bot-boasvindas'){
    if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
    const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft})});if(forGuild!==state.guild)return;
    state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botError='';
-   status.textContent='Configurações salvas neste servidor. Aguardando sincronização do Nero Bot.';await load();
+   status.textContent='';status.hidden=true;await load();
   }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{save.disabled=false}}
   reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
  action.append(save,reload);grid.append(action,status);
@@ -1488,6 +1553,7 @@ if(state.tab==='inicio')overview();
 else if(moduleDefs[state.tab])moduleHub(state.tab);
 else if(state.tab==='servidores')serversPage();
 else if(state.tab==='provas'){if(state.canEdit&&window.NeroExams){const guild=state.guild;window.NeroExams.render(rows,guild,api,()=>state.guild===guild&&state.tab==='provas'&&state.canEdit);}else note(rows,'Acesso restrito à administração.','error');}
+else if(state.tab==='recruitment-review'){if(state.canEdit){renderRecruitmentRelease(rows,String(state.guild||''));renderNeroReview(rows,String(state.guild||''));}else note(rows,'Acesso restrito à administração.','error');}
 else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
