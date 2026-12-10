@@ -42,3 +42,12 @@ test('migração prepara as tabelas e revisões usadas pela sincronização',()=
  assert.match(sql,/CREATE TABLE IF NOT EXISTS public\.nero_module_snapshots/);
  assert.match(sql,/CREATE TABLE IF NOT EXISTS public\.nero_exam_jobs/);
 });
+
+test('site expõe contato, sucesso e falha da última sincronização',()=>{
+ const api=fs.readFileSync('api/index.js','utf8');
+ const real=fs.readFileSync('real.js','utf8');
+ assert.match(api,/d\.type==='sync-status'/);
+ assert.match(api,/bot_sync_last_success_at/);
+ assert.match(api,/syncStatus:\{lastSeenAt:config\.bot_last_seen_at/);
+ assert.match(real,/cache\.syncStatus/);
+});
