@@ -217,6 +217,7 @@ const moduleDefs={
   ['bot-justificativas','Justificativas','Configure análise, logs e aparência do painel em uma única tela.','ico-file'],
 
   ['bot-alertas','Avisos e notificações','Mensagens privadas, comprovantes e regras automáticas.','ico-alert'],
+   ['bot-config-modulos','Configurações dos sistemas','Conferência separada das configurações recebidas de cada módulo do bot.','ico-settings'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
   ['cancelados','Auditoria dos cartões','Consulte pontos cancelados e os motivos registrados.','ico-file'],
@@ -1214,11 +1215,44 @@ function moduleReportPage(){
  if(!cache||cache.guild!==guild){
   if(state.moduleFetchGuild===guild){note(root,'Carregando relatório do bot…');return;}
   state.moduleFetchGuild=guild;note(root,'Carregando relatório do bot…');
-  api(botUrl()+'&modules=1').then(result=>{if(state.guild===guild)state.moduleReports={guild,...result};}).catch(e=>{if(state.guild===guild)state.moduleReports={guild,error:e.message};}).finally(()=>{if(state.moduleFetchGuild===guild)state.moduleFetchGuild=null;if(state.guild===guild&&['bot-reunioes','bot-atendimento'].includes(state.tab))render()});
+  api(botUrl()+'&modules=1').then(result=>{if(state.guild===guild)state.moduleReports={guild,...result};}).catch(e=>{if(state.guild===guild)state.moduleReports={guild,error:e.message};}).finally(()=>{if(state.moduleFetchGuild===guild)state.moduleFetchGuild=null;if(state.guild===guild&&['bot-reunioes','bot-atendimento','bot-config-modulos'].includes(state.tab))render()});
   return;
  }
  if(cache.error){note(root,cache.error,'error');return}
  if(!cache.snapshot){note(root,'Ainda não há dados deste módulo.','warning-note');return;}
+ if(tab==='bot-config-modulos'){
+  const configs=cache.snapshot.configs||{};
+  const labels={bateponto:'Bate-ponto / Central de Horas',recrutamento:'Recrutamento',provas:'Provas',metas:'Metas',atendimento:'Atendimento / Tickets',reunioes:'Reuniões',hierarquia:'Hierarquia',competicao:'Competição',boletins:'Boletins',boasVindas:'Boas-vindas e saída'};
+  const order=['bateponto','recrutamento','provas','metas','atendimento','reunioes','hierarquia','competicao','boletins','boasVindas'];
+  const format=(key,value)=>{
+   if(value===null||value===undefined||value==='')return 'Não configurado';
+   if(typeof value==='boolean')return value?'Ativado':'Desativado';
+   if(Array.isArray(value))return value.length?value.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' · '):'Nenhum';
+   if(typeof value==='object')return '';
+   if(/role/i.test(key)&&/^\\d{15,25}$/.test(String(value)))return '<@&'+value+'>';
+   if(/channel/i.test(key)&&/^\\d{15,25}$/.test(String(value)))return '<#'+value+'>';
+   return String(value);
+  };
+  const appendFields=(parent,obj)=>{
+   for(const [key,value] of Object.entries(obj||{})){
+    if(['applications','history','records','attempts','events','points','publication'].includes(key))continue;
+    const item=el('div',undefined,'bot-config-snapshot-row');
+    if(value&&typeof value==='object'&&!Array.isArray(value)){
+     item.append(el('strong',key));const nested=el('div',undefined,'bot-config-snapshot-nested');appendFields(nested,value);item.append(nested);
+    }else item.append(el('strong',key),el('span',format(key,value)));
+    parent.append(item);
+   }
+  };
+  wrap.append(el('p','Configurações recebidas do Nero Bot. Cada sistema aparece em um bloco isolado para conferir o que está sincronizado.','hint'));
+  for(const key of order){
+   const value=configs[key],card=el('section',undefined,'bot-section');
+   card.append(el('h3',labels[key]));
+   if(!value||!Object.keys(value).length)card.append(el('p','O bot ainda não enviou configurações deste módulo.','hint'));
+   else appendFields(card,value);
+   wrap.append(card);
+  }
+  return;
+ }
  const date=v=>v?new Date(v).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Não informada';
  const names=new Map((state.data?.members||[]).map(x=>[String(x.user_id),x.display_name||x.username||x.user_id]));
  const label=id=>names.get(String(id))||String(id);
@@ -1492,7 +1526,7 @@ else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
 else if(state.tab==='site-preferencias'){if(window.centralSitePrefs)window.centralSitePrefs.render(rows,load);else note(rows,'Não foi possível carregar as preferências do site. Atualize a página.','error')}
-else if(['bot-reunioes','bot-atendimento'].includes(state.tab))moduleReportPage();
+else if(['bot-reunioes','bot-atendimento','bot-config-modulos'].includes(state.tab))moduleReportPage();
 else if(state.tab.startsWith('bot-'))botConfigPage();
 else if(state.tab==='ranking'){
  filters.append(el('p','Top 10 do período, considerando somente horas validadas. Horas extras não entram na meta diária.','hint'));
