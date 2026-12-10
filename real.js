@@ -1551,7 +1551,7 @@ if(state.tab==='inicio')overview();
 else if(moduleDefs[state.tab])moduleHub(state.tab);
 else if(state.tab==='servidores')serversPage();
 else if(state.tab==='metas'){if(window.NeroMetasAdmin)window.NeroMetasAdmin.render(rows,state.guild,api,state.canEdit,uiNotice);else note(rows,'O painel de Metas não foi carregado. Atualize a página.','error');}
-else if(state.tab==='provas'){if(state.canEdit&&window.NeroExams){const guild=state.guild;window.NeroExams.render(rows,guild,api,()=>state.guild===guild&&state.tab==='provas'&&state.canEdit);}else note(rows,'Acesso restrito à administração.','error');}
+else if(state.tab==='provas')note(rows,'As provas são criadas, editadas e administradas diretamente pelo painel do Nero Bot no Discord. O site fica somente como área de consulta e não altera questões, gabaritos ou configurações.','hint');
 else if(state.tab==='recruitment-review'){if(state.canEdit){renderRecruitmentRelease(rows,String(state.guild||''));renderNeroReview(rows,String(state.guild||''));}else note(rows,'Acesso restrito à administração.','error');}
 else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
