@@ -362,7 +362,7 @@ function normalize(input){
   if(url.protocol!=='https:'||url.username||url.password||!url.pathname.toLowerCase().endsWith('.gif'))throw Error('O GIF precisa ser uma URL HTTPS terminada em .gif');
  }
  const animatedEmojiId=String(input.animatedEmojiId||'').trim(),animatedEmojiName=String(input.animatedEmojiName||'').trim();
- if(animatedEmojiId&&!/^\\d{15,25}$/.test(animatedEmojiId))throw Error('ID do emoji animado inválido');
+ if(animatedEmojiId&&!/^\d{15,25}$/.test(animatedEmojiId))throw Error('ID do emoji animado inválido');
  if(animatedEmojiName&&!/^[a-zA-Z0-9_]{2,32}$/.test(animatedEmojiName))throw Error('Nome do emoji animado inválido');
  if(!!animatedEmojiId!==!!animatedEmojiName)throw Error('Informe nome e ID do emoji animado');
  if(!Array.isArray(input.questions)||input.questions.length<1||input.questions.length>30)throw Error('O banco deve ter de 1 a 30 questões');
