@@ -1364,6 +1364,14 @@ if(state.tab==='bot-hierarquia'){
  config.modules??={};const x=config.modules.hierarchy??={managerRoles:[],rankRoles:[],showEmpty:false,count:true,titleStyle:'upper',order:'discord',banner:true,channelId:null};const c=section('Cargos e permissões','Defina cargos que aparecem no efetivo e quem administra o sistema.');
  rolesMulti(c,'Cargos gestores',x.managerRoles,v=>x.managerRoles=v,25);rolesMulti(c,'Cargos hierárquicos (ordem desejada)',x.rankRoles,v=>x.rankRoles=v,25);drop(c,'Canal de publicação do efetivo',channelOptions,x.channelId,v=>x.channelId=v||null);
  const v=section('Aparência e organização','Ajuste a publicação do efetivo.');field(v,'Exibir cargos vazios',x.showEmpty,z=>x.showEmpty=z,{type:'checkbox'});field(v,'Exibir contagem de membros',x.count,z=>x.count=z,{type:'checkbox'});field(v,'Exibir banner',x.banner,z=>x.banner=z,{type:'checkbox'});drop(v,'Estilo do título',[['Maiúsculas','upper'],['Normal','normal'],['Minúsculas','lower']],x.titleStyle,z=>x.titleStyle=z);drop(v,'Ordem dos cargos',[['Ordem do Discord','discord'],['Ordem personalizada','manual']],x.order,z=>x.order=z);
+ const warning=x.warnings??={enabled:false,managerRoles:[],roleIds:[null,null,null],publicationChannelId:null};
+ const discipline=section('Advertências disciplinares','Configuração separada do efetivo. O limite de três advertências escritas/graves é fixo; a verbal não gera cartão.');
+ field(discipline,'Ativar sistema de advertências',warning.enabled,z=>warning.enabled=z,{type:'checkbox'});
+ rolesMulti(discipline,'Cargos autorizados a aplicar advertências',warning.managerRoles,z=>warning.managerRoles=z,25);
+ for(let n=0;n<3;n++)drop(discipline,(n+1)+'ª advertência · cargo exclusivo',roleOptions,warning.roleIds[n],z=>warning.roleIds[n]=z||null);
+ drop(discipline,'Canal de publicação dos cartões',channelOptions,warning.publicationChannelId,z=>warning.publicationChannelId=z||null);
+ discipline.append(el('p','Os três cargos precisam ser diferentes, sem permissões, exclusivos e abaixo do cargo do Nero. Ao ativar, os três cargos e o canal são obrigatórios.','hint'));
+
 }
 if(state.tab==='bot-competicoes'){
  config.modules??={};const x=config.modules.competitions??={announce:null,logs:null,winners:null,roleIds:[],dm:true,warn:true,bannerUrl:null};const c=section('Canais da competição','Separe anúncios, registros internos e vencedores.');drop(c,'Canal de anúncios',channelOptions,x.announce,v=>x.announce=v||null);drop(c,'Canal de registros privados',channelOptions,x.logs,v=>x.logs=v||null);drop(c,'Canal de vencedores',channelOptions,x.winners,v=>x.winners=v||null);
