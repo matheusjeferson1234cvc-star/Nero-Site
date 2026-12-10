@@ -1,5 +1,5 @@
 'use strict';
-// Rota explícita para a Vercel; não depende de rewrites.
+// Rota explícita para ambientes que executam handlers por arquivo.
 const handler = require('./index.js');
 module.exports = (req, res) => {
   req.centralRoute = 'health';
