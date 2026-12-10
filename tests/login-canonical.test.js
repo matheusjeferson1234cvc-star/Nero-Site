@@ -30,7 +30,7 @@ test('login oficial envia para o Discord e conserva o cookie de estado',async()=
   assert.equal(res.statusCode,302);
   assert.match(res.headers.location,/^https:\/\/discord\.com\/oauth2\/authorize\?/);
   assert.match(res.headers.location,/redirect_uri=https%3A%2F%2Fcentral-de-horas1\.vercel\.app%2Fapi%2Fcallback/);
-  assert.match(res.headers['set-cookie'],/^ch_state=/);
+  assert.match(res.headers['set-cookie'],/^nero_oauth_state=/);
  }finally{restore()}
 });
 test('callback OAuth incorreto é bloqueado antes de redirecionar',async()=>{
