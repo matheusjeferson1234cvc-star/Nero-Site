@@ -234,7 +234,8 @@ module.exports=async(req,res)=>{
    if(req.method!=='GET')return json(res,405,{error:'Método não permitido'});
    if(!process.env.BOT_SYNC_SECRET||!same(req.headers['x-bot-secret'],process.env.BOT_SYNC_SECRET))return json(res,401,{error:'Não autorizado'});
    const guildId=String(req.query?.guildId||'');if(!/^\d{15,25}$/.test(guildId))return json(res,400,{error:'Servidor inválido'});
-   const rows=await db('guild_settings',{query:`?guild_id=eq.${guildId}&select=time_off,point_mode,bot_config,bot_config_revision,recruitment_v2_config,recruitment_v2_updated_at`});
+   const rows=await db('guild_settings',{query:`?guild_id=eq.${guildId}&select=time_off,point_mode,bot_config,bot_config_revision`});
+   let recruitmentRow=null;try{const extra=await db('guild_settings',{query:`?guild_id=eq.${guildId}&select=recruitment_v2_config,recruitment_v2_updated_at`});recruitmentRow=extra[0]||null}catch(e){if(!missingSchema(e))throw e}
    const [days,justifications,warnings]=await Promise.all([
     db('attendance_days',{query:`?guild_id=eq.${guildId}&select=day,user_id,shift,status&order=day.desc&limit=4000`}),
     db('absence_justifications',{query:`?guild_id=eq.${guildId}&select=day,user_id,shift,status&order=day.desc&limit=2000`}),
@@ -242,7 +243,7 @@ module.exports=async(req,res)=>{
    ]);
    const timeOff=rows[0]?.time_off||{weekly:{all:[0]},dates:[]};
    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-   return json(res,200,{timeOff,pointMode:rows[0]?.point_mode||'team',botConfig:rows[0]?.bot_config||null,configRevision:rows[0]?.bot_config_revision||0,recruitmentV2:rows[0]?.recruitment_v2_config||null,recruitmentV2UpdatedAt:rows[0]?.recruitment_v2_updated_at||null,warningApprovals:warningDecision.evaluate({days,justifications,warnings,timeOff,today})});
+   return json(res,200,{timeOff,pointMode:rows[0]?.point_mode||'team',botConfig:rows[0]?.bot_config||null,configRevision:rows[0]?.bot_config_revision||0,recruitmentV2:recruitmentRow?.recruitment_v2_config||null,recruitmentV2UpdatedAt:recruitmentRow?.recruitment_v2_updated_at||null,warningApprovals:warningDecision.evaluate({days,justifications,warnings,timeOff,today})});
   }
   if(path==='bot-sync'){
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
