@@ -355,7 +355,7 @@
      ranking:new Set(['ranking']),
      administracao:new Set(['administracao','advertencias','folgas']),
      configuracoes:new Set(['configuracoes','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','permissoes','site-preferencias']),
-     recrutamento:new Set(['recrutamento'])
+     recrutamento:new Set(['recrutamento','recruitment-review','provas','bot-provas'])
    };
    for(const b of nav){
      const tab=b.dataset.tab;
