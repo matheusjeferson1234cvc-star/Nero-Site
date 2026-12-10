@@ -227,11 +227,17 @@ module.exports=async(req,res)=>{
    const result={ok:true,version:'6.7.0',configured};
    if(req.query?.check==='database'){
     if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel'}});
-    const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings'];
+    const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings',
+     'nero_meta_submissions','nero_exam_jobs','nero_exam_snapshots','nero_module_snapshots',
+     'nero_update_settings','nero_update_posts','nero_recruitment_templates','nero_recruitment_rounds',
+     'nero_recruitment_identity_challenges','nero_recruitment_attempts','nero_recruitment_approvals',
+     'nero_recruitment_publications','nero_recruitment_permissions','nero_manager_credentials'];
     const checks=await Promise.all(names.map(async name=>{try{await db(name,{query:'?select=*&limit=0'});return [name,true]}catch(e){return [name,false]}}));
     let botConfigReady=false;
-    try{await db('guild_settings',{query:'?select=bot_config,bot_config_revision,bot_config_applied_revision,bot_config_applied_at&limit=0'});botConfigReady=true}catch{}
-    result.database={ready:checks.every(x=>x[1])&&botConfigReady,tables:Object.fromEntries(checks),botConfigReady};
+    try{await db('guild_settings',{query:'?select=bot_config,bot_config_revision,bot_config_applied_revision,bot_config_applied_at,meta_config,recruitment_v2_config,recruitment_v2_updated_at&limit=0'});botConfigReady=true}catch{}
+    const tables=Object.fromEntries(checks);
+    result.database={ready:checks.every(x=>x[1])&&botConfigReady,tables,botConfigReady,
+     integrations:{metas:tables.nero_meta_submissions&&tables.guild_settings,provas:tables.nero_exam_jobs&&tables.nero_exam_snapshots,reunioesAtendimento:tables.nero_module_snapshots,recrutamento:tables.nero_recruitment_rounds&&tables.nero_recruitment_attempts&&tables.nero_recruitment_approvals}};
    }
    return json(res,200,result);
   }
