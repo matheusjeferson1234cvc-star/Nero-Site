@@ -43,3 +43,10 @@ test('aceita banner HTTPS da Central de Boletins',()=>{
  assert.equal(cfg.modules.boletins.bannerUrl,'https://cdn.example.com/boletim.png');
  assert.throws(()=>schema.normalize({...schema.defaults(),modules:{boletins:{bannerUrl:'http://cdn.example.com/boletim.png'}}}),/HTTPS/);
 });
+
+test('reuniões aceitam solicitação de publicação identificada e não repetem o comando',()=>{
+ const request='nero-publish-20261210-abc123';
+ const cfg=schema.mergeStored({modules:{meetings:{noticeChannelId:channel,categoryId:category,reportChannelId:channel,publishRequestId:request}}});
+ assert.equal(cfg.modules.meetings.publishRequestId,request);
+ assert.throws(()=>schema.normalize({...schema.defaults(),modules:{meetings:{publishRequestId:'x'}}}),/Identificador de publicação inválido/);
+});
