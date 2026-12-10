@@ -225,7 +225,7 @@ module.exports=async(req,res)=>{
     const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings'];
     const checks=await Promise.all(names.map(async name=>{try{await db(name,{query:'?select=*&limit=0'});return [name,true]}catch(e){return [name,false]}}));
     let botConfigReady=false;
-    try{await db('guild_settings',{query:'?select=bot_config,bot_config_revision,bot_config_applied_revision,bot_config_applied_at&limit=0'});botConfigReady=true}catch{}
+    try{await db('guild_settings',{query:'?select=bot_config,bot_config_revision,bot_config_applied_revision,bot_config_applied_at,bot_last_seen_at,bot_sync_last_success_at,bot_sync_last_error&limit=0'});botConfigReady=true}catch{}
     result.database={ready:checks.every(x=>x[1])&&botConfigReady,tables:Object.fromEntries(checks),botConfigReady};
    }
    return json(res,200,result);
@@ -331,10 +331,19 @@ module.exports=async(req,res)=>{
     const rows=d.warnings.filter(x=>/^\d{15,25}$/.test(String(x.userId))&&validDay(x.date)&&['manha','tarde','noite','madrugada'].includes(x.shift)&&['active','revoked'].includes(x.status)&&Number.isInteger(x.level)&&x.level>=1&&x.level<=3&&x.id).map(x=>({guild_id:gid,id:String(x.id).slice(0,40),user_id:x.userId,shift:x.shift,day:x.date,level:x.level,status:x.status,reason:String(x.reason||'').slice(0,500),created_at:new Date(x.at).toISOString(),revoked_at:x.revokedAt?new Date(x.revokedAt).toISOString():null,revoked_by:x.revokedBy||null}));
     if(rows.length)await db('attendance_warnings',{method:'POST',body:rows});return json(res,200,{ok:true,count:rows.length});
    }
+   if(d.type==='sync-status'){
+    const status=['success','partial','error'].includes(d.status)?d.status:'error';
+    const now=new Date().toISOString();
+    const patch={bot_last_seen_at:now,bot_sync_last_error:status==='success'?null:String(d.error||'Sincronização parcial ou falhou.').slice(0,500)};
+    if(status==='success'||status==='partial')patch.bot_sync_last_success_at=now;
+    const changed=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:patch});
+    if(!changed.length)return json(res,404,{error:'Servidor ainda não sincronizado'});
+    return json(res,200,{ok:true,status});
+   }
    if(d.type==='guild'){
     const old=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=guild_id`});
-    if(old.length)await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{name:String(d.name||'').slice(0,120)}});
-    else await db('guild_settings',{method:'POST',body:{guild_id:gid,name:String(d.name||'').slice(0,120)}});
+    if(old.length)await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:{name:String(d.name||'').slice(0,120),bot_last_seen_at:new Date().toISOString()}});
+    else await db('guild_settings',{method:'POST',body:{guild_id:gid,name:String(d.name||'').slice(0,120),bot_last_seen_at:new Date().toISOString()}});
    }
    else if(d.type==='member'){
     if(!/^\d{15,25}$/.test(String(d.userId||'')))return json(res,400,{error:'userId inválido'});
@@ -944,7 +953,7 @@ module.exports=async(req,res)=>{
    const config=stored[0];
    if(req.method==='GET'&&req.query?.modules==='1'){
     const result=await db('nero_module_snapshots',{query:`?guild_id=eq.${gid}&select=snapshot,updated_at`});
-    return json(res,200,{snapshot:result[0]?.snapshot||null,updatedAt:result[0]?.updated_at||null});
+    return json(res,200,{snapshot:result[0]?.snapshot||null,updatedAt:result[0]?.updated_at||null,syncStatus:{lastSeenAt:config.bot_last_seen_at||null,lastSuccessAt:config.bot_sync_last_success_at||null,lastError:config.bot_sync_last_error||null}});
    }
    if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{code:'DISCORD_BOT_TOKEN_MISSING',error:'Falta DISCORD_BOT_TOKEN nas variáveis da Discloud. Configure o token do bot, faça Redeploy e tente novamente.'});
    if(req.method==='GET'){
