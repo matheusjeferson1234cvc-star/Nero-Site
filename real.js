@@ -1396,7 +1396,7 @@ if(state.tab==='bot-atendimento-config'){
  const behavior=section('Comportamento dos tickets','Limites e ações disponíveis.');const pair=el('div',undefined,'bot-two-cols');behavior.append(pair);field(pair,'Tickets por membro',x.limit,v=>x.limit=v,{type:'number',min:1,maxNum:10});drop(pair,'Excluir ticket após fechar', [['Imediatamente','0'],['5 segundos','5'],['10 segundos','10'],['30 segundos','30']],String(x.deleteDelay),v=>x.deleteDelay=Number(v));field(pair,'Inatividade para encerrar (horas)',x.inactivity,v=>x.inactivity=v,{type:'number',min:0,maxNum:720});field(behavior,'Mensagem inicial',x.opening,v=>x.opening=v,{max:1000});
  for(const [label,key] of [['Mencionar equipe','mentionStaff'],['Permitir assumir ticket','allowClaim'],['Solicitante pode fechar','allowOwnerClose'],['Permitir transferência','allowTransfer'],['Solicitar avaliação por DM','requestRating']])field(behavior,label,x[key],v=>x[key]=v,{type:'checkbox'});
  const opts=section('Opções do painel','Uma opção por linha: nome | identificador | descrição. Até 25 opções.');const area=el('label',undefined,'bot-field');area.append(el('span','Opções de atendimento'));const ta=el('textarea');ta.rows=8;ta.maxLength=6000;ta.value=(x.options||[]).map(o=>[o.label,o.value,o.description||''].join(' | ')).join('\n');ta.oninput=()=>{const previousOptions=x.options||[];x.options=ta.value.split(/\r?\n/).filter(Boolean).map(line=>{const [label,value,...desc]=line.split('|').map(v=>v.trim());const previous=previousOptions.find(item=>item.value===value||item.label===label)||{};return {label,value,description:desc.join(' | '),emoji:previous.emoji||'',roleIds:Array.isArray(previous.roleIds)?previous.roleIds:[],categoryId:previous.categoryId||null}});update()};area.append(ta);opts.append(area);
- for(const option of x.options||[]){const item=section('Configurar opção: '+option.label,'Cargos e categoria específicos desta opção. Se deixar vazio, usa as configurações gerais.');rolesMulti(item,'Cargos responsáveis por esta opção',option.roleIds||[],v=>option.roleIds=v,10);drop(item,'Categoria específica',categoryOptions,option.categoryId||null,v=>option.categoryId=v||null);}
+ for(const option of x.options||[]){const item=section('Configurar opção: '+option.label,'Emoji, cargos e categoria específicos desta opção. Se deixar vazio, usa as configurações gerais.');field(item,'Emoji da opção',option.emoji||'',v=>{option.emoji=v;update()},{max:64});rolesMulti(item,'Cargos responsáveis por esta opção',option.roleIds||[],v=>{option.roleIds=v;update()},10);drop(item,'Categoria específica',categoryOptions,option.categoryId||null,v=>{option.categoryId=v||null;update()});}
 }
 if(state.tab==='bot-reunioes-config'){
  config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null,publishRequestId:null};const c=section('Central de Reuniões','Configure os destinos e publique o painel interativo do Discord sem precisar usar comando no servidor.');
@@ -1445,7 +1445,7 @@ if(state.tab==='bot-boasvindas'){
    value.avatar??=true;value.banner??=true;
   }
   const kind=state.welcomeEditorKind==='leave'?'leave':'join';
-  const item=config.welcome[kind],isJoin=kind==='join';
+  const item=config.welcome[kind],isJoin=kind==='join';if(isJoin)item.roleId??=null;
   const tabs=el('div',undefined,'welcome-tabs');
   for(const [key,label,icon] of [['join','Boas-vindas','👋'],['leave','Saída de membros','🚪']]){
    const b=el('button',undefined,'welcome-tab'+(key===kind?' active':''));
@@ -1469,6 +1469,7 @@ if(state.tab==='bot-boasvindas'){
   editor.append(top);
   field(editor,'Ativar mensagem automática',item.enabled,v=>item.enabled=v,{type:'checkbox'});
   drop(editor,'Canal onde será publicada',channelOptions,item.channelId,v=>item.channelId=v||null);
+  if(isJoin)drop(editor,'Cargo automático para novos membros',roleOptions,item.roleId||null,v=>{item.roleId=v||null;update()});
   const pair=el('div',undefined,'welcome-fields-grid');
   const titleInput=field(pair,'Título da mensagem',item.title,v=>{item.title=v;refreshPreview()},{max:100});
   const colorInput=field(pair,'Cor do destaque',item.color,v=>{item.color=v;refreshPreview()},{type:'color'});
