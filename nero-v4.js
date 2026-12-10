@@ -230,7 +230,7 @@
          ['provas','Provas','Avaliações escritas, tickets e notas manuais.','file','NOVO'],
          ['bot-reunioes','Reuniões V2','Presenças, faltas e justificativas em um relatório.','calendar','NOVO'],
          ['bot-atendimento','Atendimento','Histórico de tickets.','users','NOVO'],
-         ['bot-boasvindas','Boas-vindas e saída','Personalize título, canais, cores e animações.','users','V2'],
+         ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','users','SISTEMA ATIVO'],
          ['atualizacoes','Atualizações oficiais','Publicações permanentes no seu servidor.','file'],
         ]],
         ['Organização e acesso','Outras ferramentas da plataforma.',[
@@ -271,8 +271,7 @@
         ]],
         ['Painéis e integrações','Personalize sem sair do workspace.',[
          ['bot-painel','Painel do bate-ponto','Título, descrição e GIF do painel.','clock'],
-         ['bot-painel-just','Painel de justificativas','Aparência da solicitação de ausência.','file'],
-         ['bot-boasvindas','Boas-vindas e saída','Mensagens, avatar, banner e cores.','users'],
+         ['bot-justificativas','Painel de justificativas','Canais, análise e aparência da solicitação de ausência.','file'],
          ['bot-canais','Canais e logs','Presença, auditoria e canais do Discord.','list']
         ]],
         ['Acesso e preferências','Controle de permissões do servidor.',[
@@ -314,6 +313,10 @@
          ['mensal','Histórico','Cartões validados por mês.','calendar']
         ]]
        ]
+     },
+     boasvindas:{
+       kicker:'NERO V4 • IDENTIDADE DO SERVIDOR',title:'Boas-vindas e saída',desc:'Configure as mensagens automáticas de entrada e saída sem misturar esses ajustes com o Bate-ponto.',icon:'users',
+       groups:[['Configurações deste sistema','Canais, mensagens e identidade visual próprias.',[['bot-boasvindas','Configurações de boas-vindas','Edite mensagens, canais, cores, avatar, banner e animações.','users','CONFIGURAR',true]]]]
      },
      metas:{
        kicker:'NERO V4 • SISTEMA DIÁRIO',title:'Metas diárias',desc:'Receba comprovantes, revise entregas e acompanhe o fechamento automático às 00:00.',icon:'check',
