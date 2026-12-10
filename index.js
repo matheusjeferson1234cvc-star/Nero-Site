@@ -1,5 +1,5 @@
 const warningDecision=require('./warning-decision');
-const botSchema=require('../bot-config-schema');
+const botSchema=require('./bot-config-schema');
 const crypto=require('node:crypto');
 const cookie=(req,key)=>Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split('=')))[key];
 const json=(res,status,data)=>{res.status(status).setHeader('Cache-Control','no-store');res.json(data)};
@@ -7,14 +7,27 @@ const sign=v=>crypto.createHmac('sha256',process.env.SESSION_SECRET||'').update(
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length>0&&x.length===y.length&&crypto.timingSafeEqual(x,y)};
 const session=req=>{const raw=cookie(req,'ch_session');if(!raw||!process.env.SESSION_SECRET)return null;const [payload,sig]=raw.split('.');if(!payload||!sig||!same(sign(payload),sig))return null;try{const data=JSON.parse(Buffer.from(payload,'base64url').toString());return data.exp>Date.now()?data:null}catch{return null}};
 const db=async(table,options={})=>{
- const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(!url||!key)throw Error('Supabase não configurado');
- const headers={apikey:key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'};
- // Chaves sb_secret_ não são JWT e não devem ser enviadas como Bearer.
+ const rawUrl=String(process.env.SUPABASE_URL||'').trim(),key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!rawUrl||!key)throw Error('Supabase não configurado');
+ let base;try{base=new URL(rawUrl)}catch{throw Error('SUPABASE_URL inválida. Use a URL raiz do projeto Supabase.')}
+ if(!/^https?:$/.test(base.protocol))throw Error('SUPABASE_URL deve usar HTTPS');
+ base.pathname=base.pathname.replace(/\/rest\/v1\/?$/i,'').replace(/\/+$/,'');base.search='';base.hash='';
+ const name=String(table||'').trim();if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name))throw Error('Nome de tabela inválido');
+ const endpoint=`${base.origin}${base.pathname}/rest/v1/${name}${options.query||''}`;
+ const headers={apikey:key,'Content-Type':'application/json',Prefer:options.prefer||'resolution=merge-duplicates,return=representation'};
  if(!key.startsWith('sb_secret_'))headers.Authorization=`Bearer ${key}`;
- const r=await fetch(`${url}/rest/v1/${table}${options.query||''}`,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined});
- if(!r.ok)throw Error(`Supabase ${r.status}: ${(await r.text()).slice(0,180)}`);
- return r.json();
+ const method=options.method||'GET',retryable=['GET','PATCH','DELETE','HEAD'].includes(method);let lastError;
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const response=await fetch(endpoint,{method,headers,body:options.body?JSON.stringify(options.body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});
+   if(response.ok)return response.json();
+   const detail=(await response.text()).slice(0,180);
+   if(!retryable||![429,502,503,504].includes(response.status)||attempt===2)throw Error(`Supabase ${response.status}: ${detail}`);
+   lastError=Error(`Supabase ${response.status}`);
+  }catch(error){lastError=error;if(attempt===2||!retryable||/^Supabase (?!429|502|503|504)/.test(error.message))throw error;}
+  await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+ }
+ throw lastError||Error('Supabase indisponível após 3 tentativas');
 };
 const missingSchema=e=>/PGRST205|PGRST204|42P01|42703|could not find the table|schema cache|does not exist|column .* does not exist/i.test(String(e?.message||e));
 const supplemental=async(table,query,missing)=>{try{return await db(table,{query})}catch(e){if(!missingSchema(e))throw e;missing.push(table);return []}};
@@ -23,15 +36,15 @@ const discord=async(path,token)=>{const r=await fetch(`https://discord.com/api/v
 const editorDbError=(res,e)=>{
  if(missingSchema(e))return json(res,409,{code:'BOT_CONFIG_SCHEMA_MISSING',error:'O Supabase está sem colunas da configuração do bot. Execute a atualização SQL v5.8 (bot_config e revisões) no projeto certo.'});
  console.error('Configurações do bot / Supabase:',e);
- return json(res,503,{code:'BOT_CONFIG_DATABASE_UNAVAILABLE',error:'Não foi possível ler as configurações no Supabase. Confira as variáveis SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel e os logs da implantação.'});
+ return json(res,503,{code:'BOT_CONFIG_DATABASE_UNAVAILABLE',error:'Não foi possível ler as configurações no Supabase. Confira SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis do site na Discloud e os logs da aplicação.'});
 };
 const editorDiscordError=(res,e)=>{
  const status=Number(String(e?.message||'').match(/Discord (\d{3})/)?.[1]||0);
- if(status===401)return json(res,503,{code:'DISCORD_BOT_TOKEN_INVALID',error:'O Discord rejeitou o token do bot (401). Atualize DISCORD_BOT_TOKEN na Vercel com o token do mesmo bot instalado no servidor e faça Redeploy.'});
+ if(status===401)return json(res,503,{code:'DISCORD_BOT_TOKEN_INVALID',error:'O Discord rejeitou o token do bot (401). Atualize DISCORD_BOT_TOKEN nas variáveis do site na Discloud e reinicie a aplicação.'});
  if(status===403||status===404)return json(res,503,{code:'DISCORD_BOT_NO_GUILD_ACCESS',error:'O bot não conseguiu acessar os cargos e canais deste servidor no Discord. Confira se o bot correto está no servidor selecionado.'});
  if(status===429)return json(res,503,{code:'DISCORD_RATE_LIMIT',error:'O Discord limitou temporariamente a consulta. Aguarde um pouco e tente novamente.'});
  console.error('Configurações do bot / Discord:',e);
- return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira o token do bot e a conexão da Vercel.'});
+ return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira o token do bot e a conexão da Discloud.'});
 };
 const editorDiscordResources=async(gid)=>Promise.all([discord(`/guilds/${gid}/roles`),discord(`/guilds/${gid}/channels`)]);
 const validDate=v=>typeof v==='string'&&!Number.isNaN(Date.parse(v));
@@ -86,7 +99,7 @@ module.exports=async(req,res)=>{
    const configured={supabase:!!(process.env.SUPABASE_URL&&(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)),discordOAuth:!!(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI&&process.env.SESSION_SECRET),discordBot:!!process.env.DISCORD_BOT_TOKEN,botSync:!!process.env.BOT_SYNC_SECRET};
    const result={ok:true,version:'5.8.5',configured};
    if(req.query?.check==='database'){
-    if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel'}});
+    if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY na Discloud'}});
     const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings'];
     const checks=await Promise.all(names.map(async name=>{try{await db(name,{query:'?select=*&limit=0'});return [name,true]}catch(e){return [name,false]}}));
     let botConfigReady=false;
