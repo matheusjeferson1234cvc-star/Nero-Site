@@ -5,7 +5,7 @@
  let theme='light';
  try{theme=localStorage.getItem(key)==='dark'?'dark':'light';}catch{}
  function apply(){document.documentElement.dataset.managerTheme=theme;const b=$('managerTheme');if(b){b.textContent=theme==='light'?'☀ Tema claro':'☾ Tema escuro';b.setAttribute('aria-pressed',String(theme==='dark'));}}
- function owner(value){const b=$('managerOwner');if(b)b.hidden=value!==true;}
+ function owner(value){const b=$('managerOwner');if(b)b.hidden=true;}
  let guildSelection={};
  function closeGuild(){const b=$('managerGuild'),p=$('managerGuildList');if(b)b.setAttribute('aria-expanded','false');if(p)p.hidden=true;}
  function serverAvatar(el,g,name){
