@@ -68,13 +68,19 @@
 <button type="button" data-tab="administracao"><span class="manager-nav-emoji" aria-hidden="true">👑</span><span>Central do líder</span></button>
 <button type="button" data-tab="bateponto"><span class="manager-nav-emoji" aria-hidden="true">⏱️</span><span>Bate-ponto</span></button>
 <button type="button" data-tab="recrutamento"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Recrutamento</span></button>
-<button type="button" data-tab="metas"><span class="manager-nav-emoji" aria-hidden="true">🎯</span><span>Metas diárias</span></button>
-<button type="button" data-tab="boletins"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Boletins</span></button>
+<div class="nav-submenu" data-submenu="recrutamento" hidden>
+<button type="button" data-tab="recrutamento"><span>⚙️</span><span>Configuração do recrutamento</span></button>
+<button type="button" data-tab="recruitment-review"><span>📝</span><span>Correção de provas</span></button>
+<button type="button" data-tab="provas"><span>📚</span><span>Provas</span></button>
+<button type="button" data-tab="bot-provas"><span>⚙️</span><span>Configuração de provas</span></button>
+</div>
+<button type="button" data-tab="metas"><span class="manager-nav-emoji" aria-hidden="true">🎯</span><span>Metas diárias</span></button><div class="nav-submenu" data-submenu="metas" hidden><button type="button" data-tab="metas"><span>⚙️</span><span>Configuração e entregas</span></button></div>
+<button type="button" data-tab="boletins"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Boletins</span></button><div class="nav-submenu" data-submenu="boletins" hidden><button type="button" data-tab="bot-boletins"><span>⚙️</span><span>Configuração de boletins</span></button></div>
 <button type="button" data-tab="provas" hidden><span class="manager-nav-emoji" aria-hidden="true">📝</span><span>Provas</span></button>
-<button type="button" data-tab="bot-reunioes"><span class="manager-nav-emoji" aria-hidden="true">📅</span><span>Reuniões</span></button>
-<button type="button" data-tab="bot-atendimento"><span class="manager-nav-emoji" aria-hidden="true">🎫</span><span>Tickets</span></button>
+<button type="button" data-tab="bot-reunioes"><span class="manager-nav-emoji" aria-hidden="true">📅</span><span>Reuniões</span></button><div class="nav-submenu" data-submenu="bot-reunioes" hidden><button type="button" data-tab="bot-reunioes-config"><span>⚙️</span><span>Configuração de reuniões</span></button></div>
+<button type="button" data-tab="bot-atendimento"><span class="manager-nav-emoji" aria-hidden="true">🎫</span><span>Tickets</span></button><div class="nav-submenu" data-submenu="bot-atendimento" hidden><button type="button" data-tab="bot-atendimento-config"><span>⚙️</span><span>Configuração de atendimento</span></button></div>
 <button type="button" data-tab="justificativas"><span class="manager-nav-emoji" aria-hidden="true">🌙</span><span>Histórico de justificativas</span></button>
-<button type="button" data-tab="bot-boasvindas"><span class="manager-nav-emoji" aria-hidden="true">👋</span><span>Boas-vindas e saída</span></button>
+<button type="button" data-tab="bot-boasvindas"><span class="manager-nav-emoji" aria-hidden="true">👋</span><span>Boas-vindas e saída</span></button><div class="nav-submenu" data-submenu="bot-boasvindas" hidden><button type="button" data-tab="bot-boasvindas"><span>⚙️</span><span>Configuração de boas-vindas</span></button></div>
 <span class="nav-group">MAIS FERRAMENTAS</span>
 <button type="button" data-tab="sistemas"><span class="manager-nav-emoji" aria-hidden="true">🧩</span><span>Meus sistemas</span></button>
 <button type="button" data-tab="ativos"><span class="manager-nav-emoji" aria-hidden="true">🟢</span><span>Cartões ativos</span></button>
