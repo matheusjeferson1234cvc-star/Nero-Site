@@ -6,7 +6,7 @@ function request(path,options={}){const res={statusCode:200,headers:{},status(n)
 function signedCookie(id){const payload=Buffer.from(JSON.stringify({id,name:'Usuário de testes',exp:Date.now()+3600000})).toString('base64url');const sig=crypto.createHmac('sha256',process.env.SESSION_SECRET).update(payload).digest('hex');return 'ch_session='+payload+'.'+sig}
 process.env.SESSION_SECRET='teste-segredo-com-pelo-menos-32-caracteres';
 process.env.SUPABASE_URL='https://mock.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_SECRET_NAO_REAL';process.env.BOT_SYNC_SECRET='segredo-teste-repetido-suficientemente-forte';
-process.env.DISCORD_BOT_TOKEN='token-ficticio';process.env.DISCORD_CLIENT_ID='123456789012345678';process.env.DISCORD_CLIENT_SECRET='oauth-ficticio';process.env.DISCORD_REDIRECT_URI='https://central-de-horas1.vercel.app/api/callback';
+process.env.DISCORD_BOT_TOKEN='token-ficticio';process.env.DISCORD_CLIENT_ID='123456789012345678';process.env.DISCORD_CLIENT_SECRET='oauth-ficticio';process.env.DISCORD_REDIRECT_URI='https://nero.example/api/callback';
 test('health informa dependências sem expor valores privados',async()=>{const r=await request('health');assert.equal(r.statusCode,200);assert.equal(r.data.configured.discordOAuth,true);assert.equal(JSON.stringify(r.data).includes('sb_secret_'),false)});
 test('API exige login antes de listar servidores',async()=>{const r=await request('guilds');assert.equal(r.statusCode,401)});
 test('sincronização rejeita segredo ausente ou errado',async()=>{const r=await request('bot-sync',{method:'POST',headers:{'x-bot-secret':'errado'},body:{type:'guild',guildId:'123456789012345678'}});assert.equal(r.statusCode,401)});
