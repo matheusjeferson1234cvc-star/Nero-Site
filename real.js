@@ -132,7 +132,9 @@ const tabInfo={
  metas:['Metas diárias','Configurações, comprovantes, análises e fechamento diário'],
  boletins:['Central de Boletins','Canais de publicação e cargos autorizados para cada formulário'],
 
- recrutamento:['Recrutamento','Inscrições, provas, correção e publicação em abas'],
+ recrutamento:['Recrutamento','Configurações, liberação de provas e candidatos.'],
+ 'recruitment-review':['Correção de provas','Revise respostas, atribua notas e publique os resultados do recrutamento.'],
+
  provas:['Central de Provas','Criação de provas escritas, tickets e avaliação manual'],
  atualizacoes:['Atualizações do Nero','Canal permanente, novas versões e histórico de comunicados'],
  jornada:['Jornada e cartões','Acompanhe turnos, presença e horas registradas'],
@@ -246,7 +248,7 @@ const parentTab=tab=>{
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
 const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-hierarquia','bot-competicoes','bot-provas','bot-boletins','bot-relatorios','site-preferencias']);
-const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
+const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas','recruitment-review'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
  const b=el('button',undefined,'feature-card');b.type='button';b.setAttribute('aria-label',`Abrir ${title}`);
@@ -1107,7 +1109,7 @@ function renderNav(){
  }
  $('moduleBack').hidden=state.tab==='inicio';
  if(state.tab!=='inicio'){const destination=parent||(pointPages.has(state.tab)?'bateponto':'sistemas');$('backToModule').onclick=()=>openTab(destination);$('backToModule').textContent='← Voltar para '+(destination==='inicio'?'Início':tabInfo[destination][0]);}
- const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':state.tab==='recrutamento'?'recrutamento':state.tab==='provas'?'provas':(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas')));
+ const group=state.tab==='inicio'?'inicio':state.tab==='comunicados'?'comunicados':state.tab==='atualizacoes'?'atualizacoes':['recrutamento','recruitment-review','provas','bot-provas'].includes(state.tab)?'recrutamento':(['metas','boletins'].includes(state.tab)?state.tab:(configPages.has(state.tab)?'configuracoes':(pointPages.has(state.tab)?'bateponto':'sistemas')));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===group));
  document.querySelectorAll('[data-tab="comunicados"],[data-tab="atualizacoes"]').forEach(b=>b.hidden=!state.canEdit);
  window.NeroV4?.onRenderNav?.(state);
@@ -1548,6 +1550,7 @@ if(state.tab==='inicio')overview();
 else if(moduleDefs[state.tab])moduleHub(state.tab);
 else if(state.tab==='servidores')serversPage();
 else if(state.tab==='provas'){if(state.canEdit&&window.NeroExams){const guild=state.guild;window.NeroExams.render(rows,guild,api,()=>state.guild===guild&&state.tab==='provas'&&state.canEdit);}else note(rows,'Acesso restrito à administração.','error');}
+else if(state.tab==='recruitment-review'){if(state.canEdit){renderRecruitmentRelease(rows,String(state.guild||''));renderNeroReview(rows,String(state.guild||''));}else note(rows,'Acesso restrito à administração.','error');}
 else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
