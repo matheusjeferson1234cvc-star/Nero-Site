@@ -103,3 +103,19 @@ Foi possível consultar o projeto Supabase **Central de horas** (`tghproklyflqot
 - Os verificadores de segurança, performance e saúde do projeto não retornaram alertas.
 
 **Dívida de versionamento:** o Supabase registra 13 migrações aplicadas, enquanto o repositório do site contém somente duas migrações versionadas. O banco atual está preparado, mas o Git não consegue recriar sozinho todo o esquema histórico a partir da pasta `supabase/migrations`. Antes de qualquer nova instalação ou ambiente de teste, precisamos recuperar/registrar as migrações históricas faltantes sem reaplicá-las no banco de produção.
+
+
+## 10. Revisão detalhada — Turnos Ativos e logs separados
+
+- O contrato real do bot possui `shifts.manha.logChannelId`, `shifts.tarde.logChannelId`, `shifts.noite.logChannelId` e `shifts.madrugada.logChannelId`.
+- O editor do site já permite selecionar um canal dentro da tela de cada turno. Essa configuração é independente por turno e deve continuar assim.
+- `presenceLogChannelId` / `presenceChannelId` é um destino global de relatórios consolidados; não substitui os canais de log individuais dos turnos.
+- A interface foi ajustada para deixar explícita a diferença entre log operacional individual do turno e resumo geral de presença. Nenhum canal foi alterado nos dados do servidor.
+
+## 11. Metas e Reuniões — revisão de funcionalidades existentes
+
+- Metas já possui três destinos separados no bot: autolog (`autoLogChannelId`), resultado diário (`resultChannelId`) e análise de comprovantes (`reviewChannelId`), além de cargos participantes, cargos avaliadores, banner e GIF. O site já possui uma tela própria para essas configurações e para análise de entregas; deve ser mantida integrada à API dedicada `/api/metas`.
+- Reuniões V2 já possui canal de avisos/painel, categoria e canal de relatórios. A criação individual, publicação/atualização da central, início, chamada de presença, justificativas e encerramento existem no bot.
+- Ainda não foi identificado no fluxo atual um agendador mensal completo com criação em lote, lembrete configurável (padrão de uma hora), duração configurável e início automático/assistido. Isso é uma melhoria nova, não uma configuração já disponível.
+- O desenho da agenda mensal deve reutilizar o estado e os relatórios de Reuniões V2, com lembrete antecipado, duração por evento, ações de iniciar/abrir presença/encerrar, cancelamento e histórico. A confirmação de presença continua sendo uma ação explícita do administrador e dos participantes.
+
