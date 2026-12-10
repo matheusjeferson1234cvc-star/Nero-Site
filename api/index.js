@@ -38,8 +38,7 @@ const canManageGuild=g=>{
  try{return (BigInt(g.permissions||'0')&8n)===8n}catch{return false}
 };
 // Aceita um ou vários IDs Discord na mesma variável, separados por vírgula, espaço ou ponto e vírgula.
-const ownerDiscordIds=()=>[process.env.OWNER_DISCORD_IDS,process.env.BOT_OWNER_DISCORD_ID].filter(Boolean).join(',').split(/[\s,;]+/).map(id=>id.trim()).filter((id,index,all)=>/^[0-9]{15,25}$/.test(id)&&all.indexOf(id)===index);
-const isBotOwner=user=>!!user&&ownerDiscordIds().includes(String(user.id||''));
+const isBotOwner=user=>!!user&&/^[0-9]{15,25}$/.test(String(process.env.BOT_OWNER_DISCORD_ID||'').trim())&&String(user.id)===String(process.env.BOT_OWNER_DISCORD_ID).trim();
 const ownDiscordGuilds=async oauth=>{
  const response=await fetch('https://discord.com/api/v10/users/@me/guilds',{headers:{Authorization:'Bearer '+oauth.accessToken},cache:'no-store'});
  if(!response.ok)throw Error('Não foi possível consultar os servidores autorizados no Discord');
@@ -95,8 +94,18 @@ const safeTimeOff=input=>{
  const dates=input.dates||[];if(!Array.isArray(dates)||dates.length>150||dates.some(d=>!d||!validDay(d.date)||!SHIFT.includes(d.shift)))throw Error('Datas de folga inválidas');
  return {weekly,dates:[...new Map(dates.map(d=>[d.date+':'+d.shift,{date:d.date,shift:d.shift}])).values()]};
 };
-const authorized=async(guild,user)=>{
+const authorized=async(guild,user,req=null)=>{
  const globalOwner=isBotOwner(user);
+ // Confirma Administrador pelo OAuth do próprio usuário, sem depender do endpoint de membros do bot.
+ const oauth=req?oauthSession(req):null;
+ if(oauth){
+  try{
+   if(!req._neroOAuthGuildsPromise)req._neroOAuthGuildsPromise=ownDiscordGuilds(oauth).catch(()=>[]);
+   const userGuilds=await req._neroOAuthGuildsPromise;
+   const current=userGuilds.find(g=>String(g.id)===String(guild));
+   if(current&&canManageGuild(current))return {view:true,edit:true,scope:'full',accessReason:'discord-administrator-oauth'};
+  }catch{}
+ }
  const ownerCanEdit=globalOwner&&(process.env.BOT_OWNER_EDIT_GUILDS||'').split(/[\s,;]+/).includes(guild);
  // O dono global pode consultar sem token; ele não recebe edição irrestrita.
  if(globalOwner&&!process.env.DISCORD_BOT_TOKEN)return {view:true,edit:false,accessReason:'discord-bot-not-configured'};
@@ -182,7 +191,7 @@ module.exports=async(req,res)=>{
    }
    const user=session(req);
    if(!user)return json(res,401,{error:'Entre com o Discord.'});
-   const permission=await authorized(guildId,user);
+   const permission=await authorized(guildId,user,req);
    if(!permission.edit||permission.scope==='shift')return json(res,403,{error:'Apenas administradores autorizados podem acessar as provas.'});
    if(req.method==='GET'&&req.query?.resources==='1'){
     try{
@@ -441,7 +450,7 @@ module.exports=async(req,res)=>{
    // A API de gerenciamento dos registros segue verificando os cargos via token do BOT.
    const rows=await db('guild_settings',{query:'?select=guild_id,name'});
    const permitted=[];
-   for(const g of rows){try{if((await authorized(g.guild_id,user)).view)permitted.push(g)}catch{}}
+   for(const g of rows){try{if((await authorized(g.guild_id,user,req)).view)permitted.push(g)}catch{}}
    const oauth=oauthSession(req);
    let managedGuilds=[],reauthRequired=!oauth;
    if(oauth){
@@ -533,7 +542,7 @@ module.exports=async(req,res)=>{
     return json(res,400,{error:'Ação de Metas inválida'});
    }
    const user=session(req);if(!user)return json(res,401,{error:'Entre com o Discord'});
-   const rights=await authorized(gid,user);if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do servidor pode gerenciar as Metas'});
+   const rights=await authorized(gid,user,req);if(!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do servidor pode gerenciar as Metas'});
    if(req.method==='GET'){
     const [settings,submissions,roles,channels]=await Promise.all([
      db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
@@ -609,7 +618,7 @@ module.exports=async(req,res)=>{
     try{const o=new URL(req.headers.origin);if(o.protocol!=='https:'||o.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}
     catch{return json(res,403,{error:'Origem inválida'})}
    }
-   const rights=await authorized(gid,user),admin=rights.edit===true;
+   const rights=await authorized(gid,user,req),admin=rights.edit===true;
    let recruiter=false;
    if(!admin){
     const rows=await db('nero_recruitment_permissions',{query:'?guild_id=eq.'+gid+'&select=recruiter_role_id&limit=1'});
@@ -628,7 +637,7 @@ module.exports=async(req,res)=>{
   // Administração de recrutamentos: autenticação Discord e papéis reais no backend.
   if(path==='recruitment-access'||path==='recruitment-round'){
    if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Método não permitido'});
-   const rights=await authorized(gid,user);
+   const rights=await authorized(gid,user,req);
    const admin=rights.edit===true;
    let roleId=null;
    try{
@@ -726,7 +735,7 @@ module.exports=async(req,res)=>{
    return json(res,201,{ok:true,applicationsOpen:true,roundId:created[0]?.id,kind,opensAt:opensAt.toISOString(),closesAt:closesAt.toISOString(),durationMinutes:cfg.durationMinutes});
   }
 
-  const rights=await authorized(gid,user);if(!rights.view)return json(res,403,{error:'Sem acesso'});
+  const rights=await authorized(gid,user,req);if(!rights.view)return json(res,403,{error:'Sem acesso'});
   if(path==='recruitment-config'){
    // Apenas o dono ou administrador real do servidor acessa os gabaritos.
    if(!rights.edit)return json(res,403,{error:'Somente administradores podem configurar provas'});
