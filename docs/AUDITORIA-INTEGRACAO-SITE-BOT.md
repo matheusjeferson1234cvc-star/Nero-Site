@@ -119,3 +119,39 @@ Foi possível consultar o projeto Supabase **Central de horas** (`tghproklyflqot
 - Ainda não foi identificado no fluxo atual um agendador mensal completo com criação em lote, lembrete configurável (padrão de uma hora), duração configurável e início automático/assistido. Isso é uma melhoria nova, não uma configuração já disponível.
 - O desenho da agenda mensal deve reutilizar o estado e os relatórios de Reuniões V2, com lembrete antecipado, duração por evento, ações de iniciar/abrir presença/encerrar, cancelamento e histórico. A confirmação de presença continua sendo uma ação explícita do administrador e dos participantes.
 
+
+## 12. Anexos de imagem por servidor — implementação inicial
+
+Em 10/12/2026 foi criada a primeira versão do fluxo de anexos diretos:
+
+- Bucket Supabase Storage `nero-guild-assets`, público apenas para leitura dos arquivos por URL, com upload feito exclusivamente pelo servidor usando a chave secreta.
+- Limite do bucket: 8 MiB; tipos permitidos: PNG, JPEG, WEBP e GIF.
+- Endpoint autenticado `POST /api/image-upload?guildId=...`. O endpoint confirma sessão, permissão de administrador real no servidor indicado, origem HTTPS, tipo MIME, assinatura binária e limite de 6 MiB.
+- O caminho de cada arquivo começa pelo ID do servidor Discord e depois pelo módulo, por exemplo `<guildId>/metas-banner/...`. O servidor A não altera nem sobrescreve arquivos do servidor B.
+- A API devolve a URL pública do arquivo para ser salva no campo de configuração já existente daquele módulo. Os valores antigos permanecem como estão até o administrador anexar e salvar uma nova imagem.
+- Interface de anexo implementada para painel de ponto, justificativas, Atendimento (banner e ícone), boas-vindas/saída, Competições, Boletins e Metas (banner e GIF), com prévia, remoção e salvamento por servidor.
+
+**Limite desta etapa:** ainda é necessário validar visualmente cada tela, confirmar que cada consumidor do bot usa o campo de imagem correspondente e cobrir upload/erro/remoção em testes automatizados. O bucket está criado no projeto de produção; a aplicação do site ainda precisa ser publicada/reiniciada na Discloud para o endpoint ficar disponível. O bot não foi publicado por esta alteração.
+
+## 13. Regras de isolamento e preservação
+
+1. Todas as configurações operacionais permanecem vinculadas ao `guild_id` do servidor selecionado.
+2. Uploads são segregados por `guildId/módulo`; o endpoint não aceita um ID de servidor no corpo para substituir o servidor autorizado da URL.
+3. A troca de imagem de um servidor não atualiza configurações de outro servidor e não modifica arquivos antigos automaticamente.
+4. Migrações não podem limpar configurações, canais, cargos, registros, entregas, candidaturas ou históricos existentes.
+5. Configurações dedicadas (Metas, Recrutamento V2, reuniões e demais módulos) não devem ser mescladas em um objeto global sem contrato e migração compatíveis.
+
+## 14. Pendências de fechamento do retorno
+
+- [ ] Revisar todas as telas e módulos para mapear cada opção suportada pelo bot e expor somente opções realmente implementadas.
+- [ ] Concluir justificativa universal de um único pedido por dia, com efeitos específicos em ponto, reunião e Academia/curso; evitar crédito indevido de horas e duplicação de histórico.
+- [ ] Implementar agenda mensal de reuniões com criação em lote, lembrete padrão de 1 hora, duração por evento, início pelo administrador, abertura/fechamento da presença e relatório final.
+- [ ] Corrigir e testar a sincronização de configurações de logs por turno, sem que a revisão de provisionamento do bot impeça uma alteração intencional feita no site.
+- [ ] Completar os editores de imagem e configurações dos módulos que ainda exigem URL, usando o endpoint de anexos já criado.
+- [ ] Testar integração de ponta a ponta no site e no bot, inclusive servidor A versus servidor B, antes de anunciar conclusão.
+- [ ] Publicar em Atualizações Oficiais a mensagem de agradecimento pela paciência e pedido de desculpas pelo atraso, após validação funcional e implantação.
+- [ ] Confirmar os deploys e logs reais das duas aplicações na Discloud.
+
+**Mensagem planejada para Atualizações Oficiais (não publicada ainda):**
+
+> A equipe Nero agradece a todos pela paciência durante este período. Pedimos desculpas pela demora no retorno do site e do bot. Estamos finalizando ajustes, revisando os sistemas e realizando testes para entregar uma plataforma mais estável, organizada e confiável. Obrigado por continuarem com a gente!
