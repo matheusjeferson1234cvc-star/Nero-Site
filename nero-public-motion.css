@@ -69,3 +69,37 @@ html[data-manager-theme="light"] body:not(.logged-in) .public-community-note str
 /* A landing pública nunca deve aparecer dentro do painel autenticado. */
 body.logged-in .public-home-sections{display:none!important}
 body.logged-in .public-home-sections *{animation:none!important}
+
+
+/* Arte temática de RP no lugar de fotografias genéricas de pessoas. */
+body:not(.logged-in) .org-rp-art{
+ position:absolute;inset:0;overflow:hidden;
+ background:
+  radial-gradient(ellipse at 78% 18%,#a51d38aa 0,transparent 34%),
+  radial-gradient(ellipse at 20% 85%,#5a162c88 0,transparent 42%),
+  linear-gradient(135deg,#080b12 0%,#151923 48%,#210d17 100%);
+}
+body:not(.logged-in) .org-rp-art:before,
+body:not(.logged-in) .org-rp-art:after{
+ content:"";position:absolute;inset:-35%;
+ border:1px solid #ff334a24;transform:rotate(-28deg);
+}
+body:not(.logged-in) .org-rp-art:after{inset:-15% 28% -45% -20%;border-color:#ffffff14;transform:rotate(28deg)}
+body:not(.logged-in) .org-rp-art-grid{
+ position:absolute;inset:0;opacity:.28;
+ background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);
+ background-size:42px 42px;mask-image:linear-gradient(120deg,transparent,#000 35%,#000 75%,transparent);
+}
+body:not(.logged-in) .org-rp-art-mark{
+ position:absolute;right:8%;top:50%;transform:translateY(-54%);
+ font-size:clamp(220px,34vw,440px);font-weight:1000;line-height:.8;letter-spacing:-.12em;
+ color:#ffffff08;text-shadow:0 0 80px #ff263a18;user-select:none;
+}
+body:not(.logged-in) .org-rp-art-line{
+ position:absolute;left:clamp(22px,4vw,48px);bottom:clamp(24px,4vw,48px);
+ color:#ff6678;font-size:10px;font-weight:900;letter-spacing:.22em;
+}
+body:not(.logged-in) .org-photo-shade{
+ background:linear-gradient(180deg,#07091008 0%,#07091030 48%,#070910d9 100%),linear-gradient(90deg,#07101b66,transparent 76%);
+}
+@media(prefers-reduced-motion:reduce){body:not(.logged-in) .org-rp-art-mark{transition:none}}
