@@ -653,8 +653,11 @@ module.exports=async(req,res)=>{
    if(!changed.length)return json(res,409,{error:'O recrutamento foi atualizado em outra sessão. Recarregue as configurações.'});
    return json(res,200,{ok:true,config:changed[0].recruitment_v2_config,updatedAt:changed[0].recruitment_v2_updated_at,message:'Configurações salvas. O Nero Bot receberá a atualização na próxima sincronização.'});
   }
-  // Correção e publicação são rotas administrativas. Acesso verificado em cargos reais Discord.
-  if(['recruitment-review','recruitment-settings','recruitment-publish'].includes(path)){
+  // Rotas do fluxo legado V1 ficam bloqueadas: candidaturas e configuração são do Nero Bot V2.
+  if(['recruitment-review','recruitment-settings','recruitment-publish','recruitment-access','recruitment-round','recruitment-config','recruitment-panel'].includes(path))
+   return json(res,410,{code:'RECRUITMENT_V1_DISABLED',error:'Fluxo antigo desativado. Use o Recrutamento V2 sincronizado com o Nero Bot.'});
+
+  // O site edita somente a configuração V2; inscrições, tickets e avaliação ficam no bot.
    if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Método não permitido'});
    if(req.method==='POST'){
     if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
