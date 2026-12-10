@@ -82,7 +82,7 @@ test('painéis de ponto, justificativas e boas-vindas aceitam imagem estática a
 });
 
 test('cargo automático de entrada é editável e validado no servidor selecionado',()=>{
- const cfg=schema.mergeStored({welcome:{join:{enabled:true,channelId,roleId:role},leave:{enabled:false,channelId:null}}});
+ const cfg=schema.mergeStored({welcome:{join:{enabled:true,channel,roleId:role},leave:{enabled:false,channelId:null}}});
  assert.equal(cfg.welcome.join.roleId,role);
  assert.doesNotThrow(()=>schema.assertResources(cfg,[{id:role,managed:false}],[{id:channel,type:0}],'999999999999999999'));
  assert.throws(()=>schema.assertResources(cfg,[],[{id:channel,type:0}],'999999999999999999'),/cargo inválido/);
