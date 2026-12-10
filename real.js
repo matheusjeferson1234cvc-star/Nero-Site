@@ -1312,7 +1312,7 @@ function botConfigPage(){
   basics.append(el('p','Ativado: iniciar em equipe, enviar convites e aguardar aceites. Desativado: ponto individual, sem convites. O bot atualiza o painel depois que receber a configuração.','hint'));
   field(basics,'Fuso horário',config.timezone,v=>config.timezone=v,{max:60});
   const hours=section('⏱️ Horas obrigatórias para todos os turnos','Uma única meta diária vale para manhã, tarde, noite e madrugada. O padrão é 2 horas.');
-  field(hours,'Horas obrigatórias por dia (1 a 12)',config.requiredHours??2,v=>config.requiredHours=v,{type:'number',min:1,maxNum:12});
+  field(hours,'Horas obrigatórias por dia (1 a 12)',config.requiredHours??2,v=>config.requiredHours=v,{type:'number',min:1,maxNum:12,step:0.25});
   hours.append(el('p','O cartão encerra automaticamente ao atingir a meta de tempo trabalhado, sem contar pausas. Em equipe, o cartão fecha quando todos os integrantes válidos cumprem a meta. A nova meta vale para os cartões abertos depois de salvar.','hint'));
   const team=section('Convites e equipe','Controle o tempo dos convites e a quantidade de integrantes.');
   const teamFields=el('div',undefined,'bot-two-cols');team.append(teamFields);
