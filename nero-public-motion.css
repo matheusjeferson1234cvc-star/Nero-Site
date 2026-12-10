@@ -65,3 +65,7 @@ html[data-manager-theme="light"] body:not(.logged-in) .public-community-note str
 @media(max-width:850px){body:not(.logged-in) .public-organizations-section{grid-template-columns:1fr}body:not(.logged-in) .org-visual{height:470px}body:not(.logged-in) .public-people-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){body:not(.logged-in) .org-visual{height:390px;min-height:0}body:not(.logged-in) .org-floating-label{left:13px;top:13px;font-size:8px}body:not(.logged-in) .org-vertical-word{right:9px;font-size:33px}body:not(.logged-in) .public-people-grid{grid-template-columns:1fr}body:not(.logged-in) .public-person-card{min-height:0}body:not(.logged-in) .public-person-card>img{height:250px}body:not(.logged-in) .public-community-note{align-items:flex-start;padding:16px;flex-wrap:wrap}body:not(.logged-in) .community-note-tag{margin-left:58px}}
 @media(prefers-reduced-motion:reduce){body:not(.logged-in) .nero-reveal,body:not(.logged-in) .hero-copy,body:not(.logged-in) .login-side{opacity:1!important;transform:none!important;transition:none!important;animation:none!important}}
+
+/* A landing pública nunca deve aparecer dentro do painel autenticado. */
+body.logged-in .public-home-sections{display:none!important}
+body.logged-in .public-home-sections *{animation:none!important}
