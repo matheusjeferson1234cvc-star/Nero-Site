@@ -1,23 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="340" viewBox="0 0 1600 340" role="img" aria-labelledby="title desc">
-<title id="title">Nero — Painel administrativo</title><desc id="desc">Banner escuro em vermelho com skyline abstrato e a marca Nero.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="420" viewBox="0 0 1800 420" role="img" aria-labelledby="t d">
+<title id="t">Nero — Painel Administrativo</title><desc id="d">Cidade noturna em preto e vermelho, helicóptero e silhueta tática no lado direito.</desc>
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08090d"/><stop offset=".52" stop-color="#190910"/><stop offset="1" stop-color="#390d18"/></linearGradient>
- <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff334f"/><stop offset="1" stop-color="#9c1028"/></linearGradient>
- <radialGradient id="glow"><stop stop-color="#e21f3e" stop-opacity=".45"/><stop offset="1" stop-color="#e21f3e" stop-opacity="0"/></radialGradient>
- <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#ff6478" stroke-opacity=".08"/></pattern>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#050507"/><stop offset=".55" stop-color="#10070b"/><stop offset="1" stop-color="#390914"/></linearGradient>
+ <linearGradient id="red" x2="1"><stop stop-color="#a90e2d"/><stop offset=".5" stop-color="#f21d43"/><stop offset="1" stop-color="#6b071c"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ed1238" stop-opacity=".65"/><stop offset="1" stop-color="#ed1238" stop-opacity="0"/></radialGradient>
+ <linearGradient id="armor" x2="0" y2="1"><stop stop-color="#242329"/><stop offset="1" stop-color="#050507"/></linearGradient>
+ <pattern id="windows" width="24" height="28" patternUnits="userSpaceOnUse"><path d="M4 5h7v9H4zM16 5h4v9h-4z" fill="#e92749" opacity=".35"/></pattern>
 </defs>
-<rect width="1600" height="340" rx="24" fill="url(#bg)"/><rect width="1600" height="340" rx="24" fill="url(#grid)"/>
-<ellipse cx="1120" cy="170" rx="520" ry="260" fill="url(#glow)"/>
-<path d="M0 0h190L0 160zm1600 0h-160l160 190zM0 340h340L0 260zm1600 0h-340l340-130z" fill="url(#red)" opacity=".18"/>
-<g fill="#050609" stroke="#5c1b2a" stroke-width="2" opacity=".95">
- <path d="M860 340V180h72v-48h48v208zm122 0V96h72v-38h42v282zm108 0V154h66v-70h55v256zm126 0V115h80V44h54v296zm145 0V172h76v-57h55v225z"/>
+<rect width="1800" height="420" rx="22" fill="url(#bg)"/><ellipse cx="1370" cy="230" rx="560" ry="330" fill="url(#glow)"/>
+<path d="M0 0h260L0 210zm1800 0h-180l180 230zM0 420h390L0 310zm1800 0h-370l370-150z" fill="url(#red)" opacity=".55"/>
+<g fill="#09090c" stroke="#47101e" stroke-width="3">
+<path d="M0 420V260h80V180h65v240zm130 0V210h90v-95h70v305zm175 0V250h80v-130h62v300zm120 0V185h88v-80h62v315zm155 0V230h90v-150h76v340zm175 0V185h100V70h75v350zm180 0V240h95V110h65v310zm160 0V190h90V65h70v355zm155 0V235h100V120h80v300z"/>
+</g><path d="M0 420h1800" stroke="#f12a4b" stroke-width="5" opacity=".7"/>
+<g fill="url(#windows)"><path d="M0 0h1100v420H0z"/></g>
+<g fill="none" stroke="#ff294d" stroke-width="3" opacity=".7"><path d="M35 38h240l-35 35H35zM1765 38h-240l35 35h205M35 382h220l-35-35H35zM1765 382h-250l35-35h215"/></g>
+<!-- helicopter silhouette -->
+<g transform="translate(1210 112)" fill="#050507" stroke="#5c1727" stroke-width="3"><path d="M-75 12q25-27 90-18l35 18-15 23h-75zM-10-10v-25M-125-30h245M-55 36l-28 25m98-25 24 25" /><path d="M48 7l80-10-7 12-72 8"/></g>
+<!-- tactical silhouette on right -->
+<g transform="translate(1545 60)">
+ <path d="M-90 95q-18-75 43-105 72-30 112 28l14 76-23 28h-128z" fill="#07070a" stroke="#a51a35" stroke-width="5"/>
+ <path d="M-83 55q35-53 106-37l42 31-13 35-123 3z" fill="#17171c" stroke="#4a1a27" stroke-width="4"/>
+ <path d="M-108 115q-55 25-70 85l-30 220h360l-34-235q-14-48-67-70l-40 30-65 0z" fill="url(#armor)" stroke="#7b172c" stroke-width="5"/>
+ <path d="M-100 143l-70 88 35 25 77-63m115-51 76 88-32 29-83-63" fill="#111116" stroke="#651426" stroke-width="5"/>
+ <path d="M-70 180l50 28 75 0 47-29-15 88-142 0z" fill="#0a0a0d" stroke="#3b2029" stroke-width="4"/>
+ <path d="M-48 218h96v28h-96z" fill="#190a10" stroke="#a51b36" stroke-width="2"/>
 </g>
-<g fill="none" stroke="#f0445d" stroke-opacity=".32" stroke-width="2"><path d="M900 210h40m-40 18h40m83-104h48m-48 20h48m54 40h48m-48 20h48m87-110h55m-55 20h55m83 75h55m-55 20h55"/></g>
-<path d="M60 58h240M60 282h160M1300 58h240M1400 282h140" stroke="#f0445d" stroke-width="3" opacity=".55"/>
-<path d="M60 58l-24 24v176l24 24M1540 58l24 24v176l-24 24" fill="none" stroke="#f0445d" stroke-width="3" opacity=".7"/>
-<text x="90" y="174" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="116" font-weight="900" letter-spacing="-7">NERO</text>
-<path d="M98 197h390" stroke="url(#red)" stroke-width="8" stroke-linecap="round"/>
-<text x="100" y="242" fill="#f7dce1" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700" letter-spacing="5">PAINEL ADMINISTRATIVO</text>
-<text x="100" y="278" fill="#d4aab3" font-family="Arial,Helvetica,sans-serif" font-size="15" letter-spacing="3">GESTÃO • CONTROLE • PERFORMANCE</text>
-<g transform="translate(1375 166)" fill="none" stroke="#f34b63" stroke-width="5" opacity=".75"><path d="M-45 58V-35h90v93M-65 58h130M-25-35v-28h50v28M-18-9h36M-18 14h36M-18 37h36"/></g>
+<path d="M0 0l180 420M1800 0l-150 420" stroke="#ef1c40" stroke-width="14" opacity=".2"/>
 </svg>
