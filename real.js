@@ -1254,6 +1254,7 @@ function moduleReportPage(){
   return;
  }
  const date=v=>v?new Date(v).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Não informada';
+  const sync=cache.syncStatus||{};wrap.append(el('p','Último contato do bot: '+(sync.lastSeenAt?date(sync.lastSeenAt):'Ainda não recebido')+' · Última sincronização concluída: '+(sync.lastSuccessAt?date(sync.lastSuccessAt):'Ainda não concluída')+(sync.lastError?' · Aviso: '+sync.lastError:''),'hint'));
  const names=new Map((state.data?.members||[]).map(x=>[String(x.user_id),x.display_name||x.username||x.user_id]));
  const label=id=>names.get(String(id))||String(id);
  const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p','Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
