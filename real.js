@@ -172,7 +172,8 @@ const tabInfo={
  'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
  'bot-competicoes':['Configuração de Competições','Canais, cargos autorizados e notificações'],
  'bot-boletins':['Configuração de Boletins','Canais e cargos dos formulários'],
- 'bot-relatorios':['Relatórios de Presença / APF','Canal e ativação dos relatórios automáticos por turno']
+ 'bot-relatorios':['Relatórios de Presença / APF','Canal e ativação dos relatórios automáticos por turno'],
+ 'bot-logs':['Central de logs do bot','Trilha de auditoria unificada dos sistemas e ações registradas pelo Nero Bot']
 };
 // Os sistemas são agrupados por função. Cada ferramenta mantém sua tela independente.
 const moduleDefs={
