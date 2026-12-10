@@ -203,7 +203,7 @@ const moduleDefs={
   ['bot-turnos','Turnos e cargos','Cargos, horários e responsáveis de cada turno.','ico-calendar'],
   ['bot-geral','Regras e convites','Configure a meta global, equipes, convites e regras do ponto.','ico-users']]},
 
- recrutamento:{title:'Recrutamento',intro:'Provas, inscrições, correções e Discord em abas, com visual próprio para cada servidor.',icon:'ico-users',items:[]},
+ recrutamento:{title:'Recrutamento',intro:'Configuração, liberação e correção de provas em áreas independentes.',icon:'ico-users',items:[['recruitment-review','Correção de provas','Revise respostas e publique os resultados.','ico-file'],['provas','Provas','Gerencie avaliações, tickets e resultados.','ico-file'],['bot-provas','Configuração de provas','Configure categoria, avaliadores e canais de resultado.','ico-settings']]},
  jornada:{title:'Central de Horas · Tradicional',intro:'Bate-ponto por equipe e turno, com horas normais, extras e cartões registrados. As regras e os dados atuais foram preservados.',icon:'ico-clock',items:[
   ['presenca','Controle de presença','Acompanhe a meta diária, os turnos e as ausências confirmadas.','ico-check'],
   ['turno','Escalas e turnos','Membros do turno e horas extras realizadas.','ico-clock'],
@@ -276,7 +276,7 @@ function renderRecruitmentPublish(rows,guild){
   api('index?centralRoute=announce-channels&guildId='+encodeURIComponent(guild))
    .then(data=>{if(cache.guild===guild){cache.channels=Array.isArray(data.channels)?data.channels:[];cache.error='';}})
    .catch(err=>{if(cache.guild===guild)cache.error=err.message||'Erro ao listar os canais';})
-   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(state.tab==='recrutamento')render();}});
+   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(['recrutamento','recruitment-review'].includes(state.tab))render();}});
  }
  if(cache.loading){section.append(el('p','Carregando os canais do Discord...','hint'));return;}
  if(cache.error){
@@ -332,7 +332,7 @@ function renderRecruitmentRelease(rows,guild){
   api('index?centralRoute=recruitment-round&guildId='+encodeURIComponent(guild))
    .then(d=>{if(cache.guild===guild){cache.data=d;cache.error='';}})
    .catch(e=>{if(cache.guild===guild)cache.error=e.message||'Falha ao consultar a liberação';})
-   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(state.tab==='recrutamento')render();}});
+   .finally(()=>{if(cache.guild===guild){cache.loading=false;if(['recrutamento','recruitment-review'].includes(state.tab))render();}});
  }
  if(cache.loading){box.append(el('p','Conferindo permissões e estado do recrutamento...'));return}
  if(cache.error){
