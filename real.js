@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const state={guild:null,data:null,guilds:[],managedGuilds:[],reauthRequired:false,canEdit:false,tab:'inicio',period:'week',month:null,shift:'Noite',presenceDate:null,offShift:'all',search:'',status:'todos',kind:'todos',reportShift:'todos',roles:null,botEditor:null,botEditorGuild:null,botDraft:null,botLoading:false,botLoadingGuild:null,botError:'',botDirty:false,botShift:'manha',navOrigin:null,recruitKind:'policia',recruitKey:null,recruitData:null,recruitLoading:false,recruitSaving:false,recruitError:'',recruitDirty:false};
 const shifts=['Manhã','Tarde','Noite','Madrugada'];
 const visibleShifts=()=>state.data?.viewScope==='shift'?shifts.filter(k=>(state.data.allowedShifts||[]).includes(shortShift[k])):shifts;
-const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API não respondeu em JSON. Confira se a pasta api foi publicada na raiz do projeto Vercel (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
+const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error('A API do Nero Site não respondeu em JSON. Confira os logs do serviço na Discloud.')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 // Caixas escuras acessíveis para avisos e confirmações da plataforma.
 function uiModal({title='Confirmação',message='',confirmLabel='Continuar',cancelLabel='Voltar'}={}){
@@ -217,6 +217,7 @@ const moduleDefs={
   ['bot-justificativas','Justificativas','Configure análise, logs e aparência do painel em uma única tela.','ico-file'],
 
   ['bot-alertas','Avisos e notificações','Mensagens privadas, comprovantes e regras automáticas.','ico-alert'],
+   ['bot-config-modulos','Configurações dos sistemas','Conferência separada das configurações recebidas de cada módulo do bot.','ico-settings'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
   ['cancelados','Auditoria dos cartões','Consulte pontos cancelados e os motivos registrados.','ico-file'],
@@ -231,7 +232,7 @@ const parentTab=tab=>{
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
-const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','site-preferencias']);
+const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-justificativas','bot-alertas','bot-config-modulos','site-preferencias']);
 const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
@@ -376,7 +377,7 @@ function renderRecruitmentRelease(rows,guild){
  open.onclick=()=>act('open');close.onclick=()=>act('close');
  refresh.onclick=()=>{cache.data=null;cache.error='';render()};
  actions.append(open,close,refresh);box.append(actions);
- if(!data.enabled)box.append(el('p','⚠️ O botão Abrir está bloqueado porque ainda falta configurar: '+(Array.isArray(data.missing)&&data.missing.length?data.missing.join(', '):'integração pública do recrutamento')+'. Configure essas variáveis no projeto nero-recrutamento da Vercel e atualize o status.','warning-note'));
+ if(!data.enabled)box.append(el('p','⚠️ O botão Abrir está bloqueado porque ainda falta configurar: '+(Array.isArray(data.missing)&&data.missing.length?data.missing.join(', '):'integração pública do recrutamento')+'. O recrutamento deve ser operado pelo painel do Discord; não configure um site externo de inscrições.','warning-note'));
  if(!state.canEdit)return;
  // Apenas o dono/administrador escolhe o cargo de recrutador.
  if(!cache.access&&!cache.accessLoading&&!cache.accessError){
@@ -734,7 +735,7 @@ function moduleHub(key){
   const explanation=state.canEdit?'Sua conta foi verificada pela API do Discord. Você pode alterar as configurações deste servidor.':
    state.data?.viewScope==='shift'?'Seus cargos de responsável foram validados pelo Discord. O site mostra apenas os dados, relatórios e cancelamentos dos turnos autorizados.':
    state.data?.accessReason==='bot-owner-readonly'?'Você é dono global do bot, mas este servidor não está autorizado para edição. É necessário ser dono ou Administrador deste servidor.':
-   state.data?.accessReason==='discord-bot-not-configured'?'Falta DISCORD_BOT_TOKEN na Vercel para verificar seus cargos e permissões.':
+   state.data?.accessReason==='discord-bot-not-configured'?'Falta DISCORD_BOT_TOKEN nas variáveis do Nero Site na Discloud para verificar seus cargos e permissões.':
    state.data?.accessReason==='discord-unavailable'?'Não foi possível conferir os seus cargos no Discord. Confirme o token do bot e se ele está neste servidor.':
    'Seu cargo precisa ter a permissão oficial Administrador no Discord. Somente o nome do cargo não libera a edição.';
   const accessCopy=el('div',undefined,'bot-access-copy');
@@ -1214,15 +1215,49 @@ function moduleReportPage(){
  if(!cache||cache.guild!==guild){
   if(state.moduleFetchGuild===guild){note(root,'Carregando relatório do bot…');return;}
   state.moduleFetchGuild=guild;note(root,'Carregando relatório do bot…');
-  api(botUrl()+'&modules=1').then(result=>{if(state.guild===guild)state.moduleReports={guild,...result};}).catch(e=>{if(state.guild===guild)state.moduleReports={guild,error:e.message};}).finally(()=>{if(state.moduleFetchGuild===guild)state.moduleFetchGuild=null;if(state.guild===guild&&['bot-reunioes','bot-atendimento'].includes(state.tab))render()});
+  api(botUrl()+'&modules=1').then(result=>{if(state.guild===guild)state.moduleReports={guild,...result};}).catch(e=>{if(state.guild===guild)state.moduleReports={guild,error:e.message};}).finally(()=>{if(state.moduleFetchGuild===guild)state.moduleFetchGuild=null;if(state.guild===guild&&['bot-reunioes','bot-atendimento','bot-config-modulos'].includes(state.tab))render()});
   return;
  }
  if(cache.error){note(root,cache.error,'error');return}
  if(!cache.snapshot){note(root,'Ainda não há dados deste módulo.','warning-note');return;}
+ if(tab==='bot-config-modulos'){
+  const configs=cache.snapshot.configs||{};
+  const labels={bateponto:'Bate-ponto / Central de Horas',recrutamento:'Recrutamento',provas:'Provas',metas:'Metas',atendimento:'Atendimento / Tickets',reunioes:'Reuniões',hierarquia:'Hierarquia',competicao:'Competição',boletins:'Boletins',boasVindas:'Boas-vindas e saída'};
+  const order=['bateponto','recrutamento','provas','metas','atendimento','reunioes','hierarquia','competicao','boletins','boasVindas'];
+  const format=(key,value)=>{
+   if(value===null||value===undefined||value==='')return 'Não configurado';
+   if(typeof value==='boolean')return value?'Ativado':'Desativado';
+   if(Array.isArray(value))return value.length?value.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' · '):'Nenhum';
+   if(typeof value==='object')return '';
+   if(/role/i.test(key)&&/^\d{15,25}$/.test(String(value)))return '<@&'+value+'>';
+   if(/channel/i.test(key)&&/^\d{15,25}$/.test(String(value)))return '<#'+value+'>';
+   return String(value);
+  };
+  const appendFields=(parent,obj)=>{
+   for(const [key,value] of Object.entries(obj||{})){
+    if(['applications','history','records','attempts','events','points','publication'].includes(key))continue;
+    const item=el('div',undefined,'bot-config-snapshot-row');
+    if(value&&typeof value==='object'&&!Array.isArray(value)){
+     item.append(el('strong',key));const nested=el('div',undefined,'bot-config-snapshot-nested');appendFields(nested,value);item.append(nested);
+    }else item.append(el('strong',key),el('span',format(key,value)));
+    parent.append(item);
+   }
+  };
+  wrap.append(el('p','Configurações recebidas do Nero Bot. Cada sistema aparece em um bloco isolado para conferir o que está sincronizado.','hint'));
+  for(const key of order){
+   const value=configs[key],card=el('section',undefined,'bot-section');
+   card.append(el('h3',labels[key]));
+   if(!value||!Object.keys(value).length)card.append(el('p','O bot ainda não enviou configurações deste módulo.','hint'));
+   else appendFields(card,value);
+   wrap.append(card);
+  }
+  return;
+ }
  const date=v=>v?new Date(v).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Não informada';
+  const sync=cache.syncStatus||{};wrap.append(el('p','Último contato do bot: '+(sync.lastSeenAt?date(sync.lastSeenAt):'Ainda não recebido')+' · Última sincronização concluída: '+(sync.lastSuccessAt?date(sync.lastSuccessAt):'Ainda não concluída')+(sync.lastError?' · Aviso: '+sync.lastError:''),'hint'));
  const names=new Map((state.data?.members||[]).map(x=>[String(x.user_id),x.display_name||x.username||x.user_id]));
  const label=id=>names.get(String(id))||String(id);
- const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p','Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
+ const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p',tab==='bot-config-modulos'?'Configurações sincronizadas por módulo.':'Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
  const list=tab==='bot-reunioes'?snapshot.meetings:tab==='bot-cursos'?snapshot.courses:snapshot.tickets;
  const statuses={scheduled:'Agendada',started:'Em andamento',closed:'Encerrada',inscrito:'Inscrito',aprovado:'Aprovado',reprovado:'Reprovado'};
  if(!list?.length){note(wrap,'Nenhum registro neste módulo.');return}
@@ -1243,8 +1278,8 @@ function botConfigPage(){
  const rows=$('rows'),filters=$('filters');filters.hidden=false;
  if(!state.canEdit){
   const reason=state.data?.accessReason;
-  const message=reason==='discord-bot-not-configured'?'A verificação de permissões não funciona: falta DISCORD_BOT_TOKEN na Vercel. O selo de dono do bot não dá acesso automático à edição.':
-   reason==='discord-unavailable'?'A API não conseguiu confirmar seus cargos no Discord. Verifique o token do bot na Vercel e se ele está neste servidor.':
+  const message=reason==='discord-bot-not-configured'?'A verificação de permissões não funciona: falta DISCORD_BOT_TOKEN nas variáveis do Nero Site na Discloud. O selo de dono do bot não dá acesso automático à edição.':
+   reason==='discord-unavailable'?'A API não conseguiu confirmar seus cargos no Discord. Verifique o token do bot nas variáveis da Discloud e se ele está neste servidor.':
    reason==='bot-owner-readonly'?'Você é dono do bot, mas isso não significa ser dono deste servidor. Para salvar, precisa ser dono deste servidor ou ter Administrador no Discord.':
    'Sua conta está em modo consulta. Para salvar, precisa ser dono deste servidor ou ter um cargo com a permissão oficial Administrador no Discord.';
   note(rows,message,'warning-note');
@@ -1277,7 +1312,7 @@ function botConfigPage(){
   basics.append(el('p','Ativado: iniciar em equipe, enviar convites e aguardar aceites. Desativado: ponto individual, sem convites. O bot atualiza o painel depois que receber a configuração.','hint'));
   field(basics,'Fuso horário',config.timezone,v=>config.timezone=v,{max:60});
   const hours=section('⏱️ Horas obrigatórias para todos os turnos','Uma única meta diária vale para manhã, tarde, noite e madrugada. O padrão é 2 horas.');
-  field(hours,'Horas obrigatórias por dia (1 a 24)',config.requiredHours??2,v=>config.requiredHours=v,{type:'number',min:1,maxNum:24});
+  field(hours,'Horas obrigatórias por dia (1 a 12)',config.requiredHours??2,v=>config.requiredHours=v,{type:'number',min:1,maxNum:12,step:0.25});
   hours.append(el('p','O cartão encerra automaticamente ao atingir a meta de tempo trabalhado, sem contar pausas. Em equipe, o cartão fecha quando todos os integrantes válidos cumprem a meta. A nova meta vale para os cartões abertos depois de salvar.','hint'));
   const team=section('Convites e equipe','Controle o tempo dos convites e a quantidade de integrantes.');
   const teamFields=el('div',undefined,'bot-two-cols');team.append(teamFields);
@@ -1492,7 +1527,7 @@ else if(state.tab==='comunicados')announcementPage();
 else if(state.tab==='atualizacoes')neroUpdatesPage();
 else if(state.tab==='laboratorio')ownerLab();
 else if(state.tab==='site-preferencias'){if(window.centralSitePrefs)window.centralSitePrefs.render(rows,load);else note(rows,'Não foi possível carregar as preferências do site. Atualize a página.','error')}
-else if(['bot-reunioes','bot-atendimento'].includes(state.tab))moduleReportPage();
+else if(['bot-reunioes','bot-atendimento','bot-config-modulos'].includes(state.tab))moduleReportPage();
 else if(state.tab.startsWith('bot-'))botConfigPage();
 else if(state.tab==='ranking'){
  filters.append(el('p','Top 10 do período, considerando somente horas validadas. Horas extras não entram na meta diária.','hint'));
@@ -1536,7 +1571,7 @@ async function start(){
  if(inviteHelp)inviteHelp.onclick=()=>uiNotice('Clique em “Adicionar bot ao meu servidor”, escolha no Discord um servidor que você administra e autorize as permissões solicitadas. Mantenha o Nero Bot online na Discloud para usar a Central.','Como adicionar o bot');
  const oauthError=new URLSearchParams(window.location.search).get('oauth_error');
  const oauthMessages={
-  invalid_client:'O Discord recusou as credenciais da aplicação. O administrador precisa conferir DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET na Vercel e no Discord Developer Portal.',
+  invalid_client:'O Discord recusou as credenciais da aplicação. O administrador precisa conferir DISCORD_CLIENT_ID e DISCORD_CLIENT_SECRET na Discloud e no Discord Developer Portal.',
   invalid_grant:'O Discord recusou o código de autorização. Ele pode ter expirado, ter sido usado ou o endereço de retorno pode estar diferente. Tente novamente pelo endereço oficial do Nero.',
   invalid_request:'O Discord recusou a solicitação de autenticação. Confira a configuração OAuth2 do aplicativo.',
   unauthorized_client:'O Discord não autorizou o aplicativo. Confira a configuração OAuth2 no Discord Developer Portal.',
