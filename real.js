@@ -1367,9 +1367,7 @@ function botConfigPage(){
   const titleInput=field(c,'Título do painel',config.panel.title,v=>config.panel.title=v,{max:100});
   titleInput.addEventListener('input',()=>{config.panel.title=titleInput.value;update()});
   const lab=el('label',undefined,'bot-field');lab.append(el('span','Descrição do painel'));const ta=el('textarea');ta.rows=6;ta.maxLength=1600;ta.value=config.panel.description;ta.oninput=()=>{config.panel.description=ta.value;update()};lab.append(ta);c.append(lab);
-  const gifInput=field(c,'Link HTTPS de animação / GIF (opcional)',config.panel.customGif||'',v=>config.panel.customGif=v||null,{max:500});
-  gifInput.addEventListener('input',()=>{config.panel.customGif=gifInput.value||null;update()});
-  c.append(el('p','Publicar um painel novo no canal ainda exige o comando do bot; editar um painel existente já é automático.','hint'));
+  imageUploadField(c,'Imagem/GIF do painel de ponto',config.panel.customGif||'',v=>{config.panel.customGif=v;update()},'bate-ponto');
   const preview=makeDiscordPreview('ponto',()=>config.panel),layout=el('div',undefined,'discord-editor-layout');
   grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
  }
