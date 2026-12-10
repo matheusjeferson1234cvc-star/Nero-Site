@@ -34,25 +34,34 @@
   const nav=document.querySelector('#sidebar .v4-nav');
   if(!nav||nav.dataset.neroOrganized==='true')return;
   const buttons=new Map([...nav.querySelectorAll(':scope > button[data-tab]')].map(b=>[b.dataset.tab,b]));
+  const submenus=new Map([...nav.querySelectorAll(':scope > .nav-submenu[data-submenu]')].map(menu=>[menu.dataset.submenu,menu]));
   nav.querySelectorAll(':scope > .nav-group').forEach(n=>n.remove());
   const frag=document.createDocumentFragment();
+  const appendEntry=(target,key)=>{
+   const button=buttons.get(key);
+   if(button){target.append(button);buttons.delete(key);}
+   const submenu=submenus.get(key);
+   if(submenu){target.append(submenu);submenus.delete(key);}
+  };
   for(const group of groups){
    const wrap=document.createElement('section');wrap.className='nero-nav-group';wrap.dataset.group=group.id;
    const toggle=document.createElement('button');toggle.type='button';toggle.className='nero-nav-toggle';toggle.setAttribute('aria-expanded','true');
    const label=document.createElement('span');label.className='nero-nav-toggle-label';label.textContent=group.label;
    const arrow=document.createElement('span');arrow.className='nero-nav-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent='⌄';toggle.append(label,arrow);
    const items=document.createElement('div');items.className='nero-nav-items';
-   group.items.forEach(key=>{const b=buttons.get(key);if(b){items.append(b);buttons.delete(key);}});
+   group.items.forEach(key=>appendEntry(items,key));
    if(!items.childElementCount)continue;
    toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));items.hidden=open;});
    wrap.append(toggle,items);frag.append(wrap);
   }
-  if(buttons.size){
+  if(buttons.size||submenus.size){
    const wrap=document.createElement('section');wrap.className='nero-nav-group';wrap.dataset.group='other';
    const toggle=document.createElement('button');toggle.type='button';toggle.className='nero-nav-toggle';toggle.setAttribute('aria-expanded','true');
    const label=document.createElement('span');label.className='nero-nav-toggle-label';label.textContent='OUTRAS FERRAMENTAS';
    const arrow=document.createElement('span');arrow.className='nero-nav-chevron';arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');toggle.append(label,arrow);
-   const items=document.createElement('div');items.className='nero-nav-items';buttons.forEach(b=>items.append(b));
+   const items=document.createElement('div');items.className='nero-nav-items';
+   [...buttons.keys()].forEach(key=>appendEntry(items,key));
+   submenus.forEach(menu=>{items.append(menu);});
    toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!open));items.hidden=open;};
    wrap.append(toggle,items);frag.append(wrap);
   }
