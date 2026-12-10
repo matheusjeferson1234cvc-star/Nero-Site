@@ -33,3 +33,12 @@ test('API grava e devolve o contrato canônico ao bot',()=>{
  assert.match(api,/mandatoryMinutes:normalized\.requiredHours\*60/);
  assert.match(api,/presenceLogChannelId:normalized\.presenceChannelId/);
 });
+
+test('migração prepara as tabelas e revisões usadas pela sincronização',()=>{
+ const sql=fs.readFileSync('supabase/migrations/20261210050000_nero_unified_config_sync.sql','utf8');
+ assert.match(sql,/bot_config_revision/);
+ assert.match(sql,/bot_config_applied_revision/);
+ assert.match(sql,/CREATE TABLE IF NOT EXISTS public\.nero_module_configs/);
+ assert.match(sql,/CREATE TABLE IF NOT EXISTS public\.nero_module_snapshots/);
+ assert.match(sql,/CREATE TABLE IF NOT EXISTS public\.nero_exam_jobs/);
+});
