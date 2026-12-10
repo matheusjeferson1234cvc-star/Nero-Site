@@ -160,3 +160,43 @@ body.logged-in #serverPicker .server-help-row a{color:#ff7188!important}
  body:not(.logged-in) .login-body{padding:14px!important}
 }
 @media(prefers-reduced-motion:reduce){body:not(.logged-in) .public-system-card,body.logged-in #serverPicker .server-select-card{transition:none!important}}
+
+/* NERO — relatórios e consulta do recrutamento V2 */
+.breadcrumbs{display:none!important}
+.recruit-v2-readonly-section{display:grid;gap:12px;margin-top:14px;padding:16px;border:1px solid var(--border,#34343b);border-radius:14px;background:var(--panel,#151016)}
+.recruit-v2-readonly-section h3{margin:0;font-size:15px}
+.recruit-v2-readonly-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--border,#34343b)}
+.recruit-v2-readonly-row:last-child{border-bottom:0}
+.recruit-v2-readonly-row>span{color:var(--muted,#aaa);font-size:12px}
+.recruit-v2-readonly-row>strong{max-width:60%;text-align:right;font-size:12px;overflow-wrap:anywhere}
+.recruit-v2-banner-preview{display:block;width:100%;max-height:210px;object-fit:cover;border:1px solid var(--border,#34343b);border-radius:10px}
+.recruit-v2-readonly-questions{display:grid;gap:8px;padding-left:24px;margin:0}
+.recruit-v2-readonly-questions li{padding:8px 10px;border-radius:8px;background:var(--panel2,#20151b);font-size:12px;line-height:1.5}
+.ticket-report-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.ticket-report-metric{display:grid;gap:6px;min-width:0;padding:13px;border:1px solid var(--border,#34343b);border-radius:12px;background:var(--panel,#151016)}
+.ticket-report-metric small,.ticket-report-metric span{color:var(--muted,#aaa);font-size:11px}
+.ticket-report-metric strong{font-size:24px;font-weight:850}
+.ticket-report-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.35fr);gap:10px;margin:12px 0}
+.ticket-report-list{display:grid;gap:10px}
+.ticket-report-card{display:grid;gap:10px;padding:15px;border:1px solid var(--border,#34343b);border-radius:13px;background:var(--panel,#151016)}
+.ticket-report-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ticket-report-head strong{font-size:15px}
+.ticket-report-state{padding:5px 8px;border:1px solid var(--border,#34343b);border-radius:99px;font-size:10px;font-weight:800}
+.ticket-report-state.is-closed{color:#9bd8b6;border-color:#285b43;background:#10291d}
+.ticket-report-state.is-assigned{color:#9cc8ff;border-color:#31577d;background:#102033}
+.ticket-report-state.is-waiting{color:#f1c88d;border-color:#70502d;background:#2b1e12}
+.ticket-report-assignee{font-size:12px;color:var(--muted,#aaa)}
+.ticket-report-history{padding-top:8px;border-top:1px solid var(--border,#34343b)}
+.ticket-report-history summary{cursor:pointer;font-size:12px;font-weight:750}
+.ticket-report-history ol{display:grid;gap:8px;padding-left:20px}
+.ticket-report-history li{display:grid;gap:3px;font-size:12px}
+.ticket-report-history li small{color:var(--muted,#aaa)}
+@media(max-width:760px){
+ .ticket-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ticket-report-metric{padding:11px}
+ .ticket-report-metric strong{font-size:21px}
+ .ticket-report-filters{grid-template-columns:1fr}
+ .recruit-v2-readonly-row{display:grid;gap:5px}
+ .recruit-v2-readonly-row>strong{max-width:100%;text-align:left}
+ .recruit-v2-readonly-section{padding:13px}
+}
