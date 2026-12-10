@@ -23,7 +23,7 @@ test('dono do servidor acessa dados e configura apenas cargos permitidos',async(
  const headers={cookie:signedCookie('111111111111111111')};
  const roles=await request('roles',{query:{guildId:'123456789012345678'},headers});assert.equal(roles.statusCode,200);assert.equal(roles.data.roles.length,1);
  const update=await request('settings',{method:'POST',query:{guildId:'123456789012345678'},headers,body:{allowedRoles:['222222222222222222']}});assert.equal(update.statusCode,200);
- const dbPost=seen.find(x=>x.url.includes('guild_settings')&&x.options.method==='POST');const saved=JSON.parse(dbPost.options.body);assert.deepEqual(saved.shift_hours.Noite,['18:00','00:00']);assert.deepEqual(saved.roles.allowed,['222222222222222222']);
+ const dbPatch=seen.find(x=>x.url.includes('guild_settings')&&x.options.method==='PATCH');const saved=JSON.parse(dbPatch.options.body);assert.deepEqual(saved.roles.allowed,['222222222222222222']);assert.equal('shift_hours' in saved,false);
  }finally{global.fetch=savedFetch}
 });
 test('API de folgas não confirma gravação quando o banco não atualiza nenhuma linha',async()=>{
