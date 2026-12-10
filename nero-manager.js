@@ -2,8 +2,8 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id), key='nero-manager:theme';
- let theme='light';
- try{theme=localStorage.getItem(key)==='dark'?'dark':'light';}catch{}
+ let theme='dark';
+ try{const saved=localStorage.getItem(key);if(saved==='light'||saved==='dark')theme=saved;}catch{}
  function apply(){document.documentElement.dataset.managerTheme=theme;const b=$('managerTheme');if(b){b.textContent=theme==='light'?'☀ Tema claro':'☾ Tema escuro';b.setAttribute('aria-pressed',String(theme==='dark'));}}
  function owner(value){const b=$('managerOwner');if(b)b.hidden=true;}
  let guildSelection={};
