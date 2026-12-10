@@ -85,15 +85,15 @@ const discord=async(path,token)=>{const r=await fetch(`https://discord.com/api/v
 const editorDbError=(res,e)=>{
  if(missingSchema(e))return json(res,409,{code:'BOT_CONFIG_SCHEMA_MISSING',error:'O Supabase está sem colunas da configuração do bot. Execute a atualização SQL v5.8 (bot_config e revisões) no projeto certo.'});
  console.error('Configurações do bot / Supabase:',e);
- return json(res,503,{code:'BOT_CONFIG_DATABASE_UNAVAILABLE',error:'Não foi possível ler as configurações no Supabase. Confira as variáveis SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel e os logs da implantação.'});
+ return json(res,503,{code:'BOT_CONFIG_DATABASE_UNAVAILABLE',error:'Não foi possível ler as configurações no Supabase. Confira SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis do site na Discloud e os logs da aplicação.'});
 };
 const editorDiscordError=(res,e)=>{
  const status=Number(String(e?.message||'').match(/Discord (\d{3})/)?.[1]||0);
- if(status===401)return json(res,503,{code:'DISCORD_BOT_TOKEN_INVALID',error:'O Discord rejeitou o token do bot (401). Atualize DISCORD_BOT_TOKEN na Vercel com o token do mesmo bot instalado no servidor e faça Redeploy.'});
+ if(status===401)return json(res,503,{code:'DISCORD_BOT_TOKEN_INVALID',error:'O Discord rejeitou o token do bot (401). Atualize DISCORD_BOT_TOKEN nas variáveis do site na Discloud com o token do Nero Bot e reinicie a aplicação.'});
  if(status===403||status===404)return json(res,503,{code:'DISCORD_BOT_NO_GUILD_ACCESS',error:'O bot não conseguiu acessar os cargos e canais deste servidor no Discord. Confira se o bot correto está no servidor selecionado.'});
  if(status===429)return json(res,503,{code:'DISCORD_RATE_LIMIT',error:'O Discord limitou temporariamente a consulta. Aguarde um pouco e tente novamente.'});
  console.error('Configurações do bot / Discord:',e);
- return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira o token do bot e a conexão da Vercel.'});
+ return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira DISCORD_BOT_TOKEN e a conexão do site na Discloud.'});
 };
 const editorDiscordResources=async(gid)=>Promise.all([discord(`/guilds/${gid}/roles`),discord(`/guilds/${gid}/channels`)]);
 const validDate=v=>typeof v==='string'&&!Number.isNaN(Date.parse(v));
@@ -226,7 +226,7 @@ module.exports=async(req,res)=>{
    const configured={supabase:!!(process.env.SUPABASE_URL&&(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)),discordOAuth:!!(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI&&process.env.SESSION_SECRET),discordBot:!!process.env.DISCORD_BOT_TOKEN,botSync:!!process.env.BOT_SYNC_SECRET};
    const result={ok:true,version:'6.7.0',configured};
    if(req.query?.check==='database'){
-    if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY na Vercel'}});
+    if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis do site na Discloud'}});
     const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings',
      'nero_meta_submissions','nero_exam_jobs','nero_exam_snapshots','nero_module_snapshots',
      'nero_update_settings','nero_update_posts','nero_recruitment_templates','nero_recruitment_rounds',
@@ -361,7 +361,7 @@ module.exports=async(req,res)=>{
    if(req.method!=='GET')return json(res,405,{error:'Método não permitido'});
    // ID público da aplicação: o token do bot nunca vai para o navegador.
    const appId=String(process.env.DISCORD_BOT_CLIENT_ID||process.env.DISCORD_CLIENT_ID||'').trim();
-   if(!/^\d{15,25}$/.test(appId))return json(res,503,{error:'Convite indisponível. Configure DISCORD_BOT_CLIENT_ID ou DISCORD_CLIENT_ID na Vercel.'});
+   if(!/^\d{15,25}$/.test(appId))return json(res,503,{error:'Convite indisponível. Configure DISCORD_BOT_CLIENT_ID ou DISCORD_CLIENT_ID nas variáveis do site na Discloud.'});
    // Manage Roles, View Channel, Send Messages, Manage Messages, Embed Links,
    // Attach Files e Read Message History; sem exigir Administrator.
    const requested=String(process.env.DISCORD_BOT_INVITE_PERMISSIONS||'268561408');
@@ -387,25 +387,15 @@ module.exports=async(req,res)=>{
    return res.end();
   }
   if(path==='login'){
-   // Prévias da Vercel não têm os segredos OAuth do ambiente de produção.
-   // Encaminhar para o endereço oficial ANTES de validar variáveis locais,
-   // para que o cookie de estado e o retorno do Discord usem o mesmo domínio.
-   const loginHost=String(req.headers.host||'').toLowerCase();
-   const officialHost='central-de-horas1.vercel.app';
-   if(loginHost&&loginHost!==officialHost&&loginHost.endsWith('.vercel.app')){
-    res.statusCode=302;
-    res.setHeader('Cache-Control','no-store');
-    res.setHeader('Location','https://'+officialHost+'/api/login');
-    return res.end();
-   }
+   // O login OAuth usa exclusivamente o domínio público configurado em DISCORD_REDIRECT_URI.
    if(!process.env.DISCORD_CLIENT_ID||!process.env.DISCORD_CLIENT_SECRET||!process.env.DISCORD_REDIRECT_URI||!process.env.SESSION_SECRET)return json(res,503,{error:'OAuth não configurado'});
    // OAuth exige mesmo domínio na ida e na volta: se a pessoa usar um link
-   // de prévia da Vercel, inicie o fluxo no domínio oficial para conservar o cookie de estado.
+   // diferente do domínio do callback, redirecionar para o domínio oficial configurado para conservar o cookie de estado.
    let callbackUrl;
    try{
     callbackUrl=new URL(process.env.DISCORD_REDIRECT_URI);
     if(callbackUrl.protocol!=='https:'||callbackUrl.username||callbackUrl.password||callbackUrl.pathname!=='/api/callback'||callbackUrl.search||callbackUrl.hash)throw Error('callback');
-   }catch{return json(res,503,{error:'DISCORD_REDIRECT_URI inválida. Configure a URL HTTPS oficial terminada em /api/callback na Vercel e no Discord Developer Portal.'})}
+   }catch{return json(res,503,{error:'DISCORD_REDIRECT_URI inválida. Configure a URL HTTPS pública do site na Discloud terminada em /api/callback e cadastre a mesma URL no Discord Developer Portal.'})}
    const requestHost=String(req.headers.host||'').toLowerCase();
    if(requestHost&&requestHost!==callbackUrl.host.toLowerCase()){
     res.statusCode=302;
@@ -806,7 +796,7 @@ module.exports=async(req,res)=>{
   }
   if(path==='recruitment-panel'&&req.method==='POST'){
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem publicar o painel de recrutamento'});
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado nas variáveis do site na Discloud'});
    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
    try{
     const origin=new URL(req.headers.origin);
@@ -851,7 +841,7 @@ module.exports=async(req,res)=>{
   }
   if(path==='announce-channels'&&req.method==='GET'){
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem publicar comunicados'});
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado nas variáveis do site na Discloud'});
    let channels;
    try{channels=await discord('/guilds/'+gid+'/channels')}catch(e){return editorDiscordError(res,e)}
    return json(res,200,{channels:channels.filter(c=>(c.type===0||c.type===5)&&/^\d{15,25}$/.test(String(c.id||'')))
@@ -860,7 +850,7 @@ module.exports=async(req,res)=>{
   }
   if(path==='announce-message'&&req.method==='GET'){
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem carregar mensagens'});
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado nas variáveis do site na Discloud'});
    const channelId=String(req.query?.channelId||''),messageId=String(req.query?.messageId||'');
    if(!/^\d{15,25}$/.test(channelId)||!/^\d{15,25}$/.test(messageId))return json(res,400,{error:'Canal ou ID da mensagem inválido'});
    let channels;try{channels=await discord('/guilds/'+gid+'/channels')}catch(e){return editorDiscordError(res,e)}
@@ -879,7 +869,7 @@ module.exports=async(req,res)=>{
   }
   if(path==='announce'&&req.method==='POST'){
    if(!rights.edit)return json(res,403,{error:'Somente donos e Administradores podem editar e publicar comunicados'});
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado na Vercel'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{error:'Nero Bot não está configurado nas variáveis do site na Discloud'});
    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem de envio não identificada'});
    try{const origin=new URL(req.headers.origin);if(origin.protocol!=='https:'||origin.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'});}catch{return json(res,403,{error:'Origem inválida'})}
    const body=req.body||{},channelId=String(body.channelId||''),messageId=String(body.messageId||'');
@@ -950,13 +940,13 @@ module.exports=async(req,res)=>{
    let stored;
    try{stored=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=bot_config,bot_config_revision,bot_config_applied_revision,bot_config_applied_at`})}
    catch(e){return editorDbError(res,e)}
-   if(!stored.length)return json(res,404,{code:'GUILD_NOT_SYNCED',error:'Servidor ainda não sincronizado pelo bot. Confira BOT_SYNC_SECRET no bot e na Vercel.'});
+   if(!stored.length)return json(res,404,{code:'GUILD_NOT_SYNCED',error:'Servidor ainda não sincronizado pelo bot. Confira se BOT_SYNC_SECRET é igual nas variáveis do bot e do site na Discloud.'});
    const config=stored[0];
    if(req.method==='GET'&&req.query?.modules==='1'){
     const result=await db('nero_module_snapshots',{query:`?guild_id=eq.${gid}&select=snapshot,updated_at`});
     return json(res,200,{snapshot:result[0]?.snapshot||null,updatedAt:result[0]?.updated_at||null});
    }
-   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{code:'DISCORD_BOT_TOKEN_MISSING',error:'Falta DISCORD_BOT_TOKEN nas variáveis da Vercel. Configure o token do bot, faça Redeploy e tente novamente.'});
+   if(!process.env.DISCORD_BOT_TOKEN)return json(res,503,{code:'DISCORD_BOT_TOKEN_MISSING',error:'Falta DISCORD_BOT_TOKEN nas variáveis do site na Discloud. Configure o token e reinicie a aplicação.'});
    if(req.method==='GET'){
     let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
