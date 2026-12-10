@@ -1496,7 +1496,7 @@ if(state.tab==='bot-boasvindas'){
   field(toggles,'Exibir avatar no cartão',item.avatar,v=>{item.avatar=v;refreshPreview()},{type:'checkbox'});
   field(toggles,'Exibir cartão visual',item.banner,v=>{item.banner=v;refreshPreview()},{type:'checkbox'});
   editor.append(toggles);
-  field(editor,'GIF personalizado (link HTTPS opcional)',item.gif||'',v=>{item.gif=v||null;refreshPreview()},{max:500});
+  imageUploadField(editor,'GIF personalizado da mensagem',item.gif||'',v=>{item.gif=v||null;refreshPreview()},'boas-vindas-'+kind);
   const vars=el('div',undefined,'welcome-variables');
   vars.append(el('strong','Variáveis disponíveis'));
   vars.append(el('p','{membro} menção • {nome} nome • {servidor} nome do servidor • {total} quantidade de membros'));
