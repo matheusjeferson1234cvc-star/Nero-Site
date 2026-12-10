@@ -282,16 +282,6 @@ function renderRecruitmentModule(rows){
   if(state.recruitV2Error){wrap.append(el('p',state.recruitV2Error,'error'));const retry=el('button','Tentar novamente','button ghost');retry.onclick=()=>{state.recruitV2Error='';state.recruitV2Cache=null;render()};wrap.append(retry);}
   return;
  }
- const defaults=[
-  'Explique a diferença entre IC e OOC e dê um exemplo de cada.','O que caracteriza RDM?','O que caracteriza VDM?',
-  'Explique metagaming e como evitá-lo.','O que é powergaming?','O que significa valorizar a própria vida (Fear RP)?',
-  'O que é amor à vida no RP?','O que é combat logging?','O que é dark RP e quais limites devem ser respeitados?',
-  'O que é revenge kill (RK)?','O que caracteriza fail RP?','O que é anti-RP?',
-  'Como deve ocorrer uma abordagem com contexto de RP?','Como agir diante de uma interação que parece violar as regras?',
-  'Por que separar conflitos OOC das situações IC?','O que é safe zone?','Como usar corretamente /me e /do?',
-  'Por que manter coerência com a história do personagem?','Como proceder ao perceber que cometeu uma infração?',
-  'Por que conhecer as regras é essencial para um RP justo?'
- ];
  if(!cache.config || !Array.isArray(cache.config.questions) || !cache.config.questions.length){
   wrap.append(el('p','O Nero Bot ainda está sincronizando o banco de perguntas deste servidor. Atualize em alguns segundos; o editor não vai substituir suas perguntas salvas por uma lista antiga.','warning-note'));
   const retry=el('button','↻ Consultar banco do bot','button ghost');retry.type='button';retry.onclick=()=>{state.recruitV2Cache=null;state.recruitV2Error='';render();};wrap.append(retry);rows.append(wrap);return;
