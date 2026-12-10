@@ -1221,7 +1221,7 @@ function makeDiscordPreview(kind,getVisual){
   gif.dataset.url=url;gif.hidden=true;gif.removeAttribute('src');imageError.hidden=true;
   if(!url)return;
   try{
-   const parsed=new URL(url);if(parsed.protocol!=='https:'||! /\\.(png|jpe?g|webp|gif)$/i.test(parsed.pathname))throw Error('Anexe PNG, JPG, WEBP ou GIF por HTTPS');
+   const parsed=new URL(url);if(parsed.protocol!=='https:'||!['.png','.jpg','.jpeg','.webp','.gif'].some(ext=>parsed.pathname.toLowerCase().endsWith(ext)))throw Error('Anexe PNG, JPG, WEBP ou GIF por HTTPS');
    gif.onerror=()=>{gif.hidden=true;imageError.textContent='O GIF não pôde ser carregado nesta prévia.';imageError.hidden=false};
    gif.src=parsed.href;gif.hidden=false;
   }catch{imageError.textContent='Informe um link HTTPS válido para o GIF.';imageError.hidden=false}
