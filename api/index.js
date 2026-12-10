@@ -481,6 +481,34 @@ module.exports=async(req,res)=>{
   if(!/^\d{15,25}$/.test(gid))return json(res,400,{error:'Servidor inválido'});
 
 
+  if(path==='image-upload'){
+   if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
+   const user=session(req);if(!user)return json(res,401,{error:'Entre com o Discord'});
+   const rights=await authorized(gid,user,req);if(!rights.edit||rights.scope==='shift')return json(res,403,{error:'Somente administradores deste servidor podem enviar imagens'});
+   if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
+   try{const origin=new URL(req.headers.origin);if(origin.protocol!=='https:'||origin.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}
+   const d=req.body||{},mime=String(d.mimeType||'').toLowerCase(),name=String(d.fileName||'').slice(0,120),encoded=String(d.data||'');
+   const extensions={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'};
+   if(!extensions[mime]||!encoded||encoded.length>8500000)return json(res,400,{error:'Imagem inválida. Use PNG, JPG, WEBP ou GIF de até 6 MB.'});
+   let bytes;try{bytes=Buffer.from(encoded,'base64')}catch{return json(res,400,{error:'Arquivo de imagem inválido'})}
+   if(!bytes.length||bytes.length>6*1024*1024)return json(res,400,{error:'A imagem deve ter até 6 MB'});
+   const signature=bytes.subarray(0,12);
+   const valid=(mime==='image/png'&&signature.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||
+    (mime==='image/jpeg'&&signature[0]===255&&signature[1]===216&&signature[2]===255)||
+    (mime==='image/gif'&&['GIF87a','GIF89a'].includes(bytes.subarray(0,6).toString()))||
+    (mime==='image/webp'&&signature.subarray(0,4).toString()==='RIFF'&&signature.subarray(8,12).toString()==='WEBP');
+   if(!valid)return json(res,400,{error:'O conteúdo do arquivo não corresponde ao formato da imagem'});
+   const purpose=String(d.purpose||'general').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40)||'general';
+   const objectPath=gid+'/'+purpose+'/'+Date.now().toString(36)+'-'+crypto.randomBytes(8).toString('hex')+'.'+extensions[mime];
+   const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
+   const key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
+   if(!base||!key)return json(res,503,{error:'Armazenamento de imagens não está configurado'});
+   const uploadUrl=base+'/storage/v1/object/nero-guild-assets/'+objectPath.split('/').map(encodeURIComponent).join('/');
+   let response;try{response=await fetch(uploadUrl,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':mime,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(30000)})}catch{return json(res,503,{error:'Não foi possível enviar a imagem ao armazenamento'})}
+   if(!response.ok){const detail=(await response.text()).slice(0,180);console.error('Nero Storage upload:',response.status,detail);return json(res,502,{error:'O armazenamento recusou a imagem. Tente novamente.'})}
+   const publicUrl=base+'/storage/v1/object/public/nero-guild-assets/'+objectPath.split('/').map(encodeURIComponent).join('/');
+   return json(res,201,{ok:true,guildId:gid,path:objectPath,url:publicUrl,fileName:name,mimeType:mime,size:bytes.length});
+  }
   if(path==='metas'){
    const botRequest=!!process.env.BOT_SYNC_SECRET&&same(req.headers['x-bot-secret'],process.env.BOT_SYNC_SECRET);
    const metaFilter='?guild_id=eq.'+encodeURIComponent(gid);
