@@ -563,7 +563,7 @@ module.exports=async(req,res)=>{
     ]);
     return json(res,200,{guildId:gid,config:settings[0]?.meta_config||{},submissions,
      roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name})),
-     channels:channels.filter(c=>[0,5].includes(c.type)).map(c=>({id:c.id,name:c.name}))});
+     channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type}))});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
