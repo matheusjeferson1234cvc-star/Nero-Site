@@ -1434,7 +1434,7 @@ if(state.tab==='bot-relatorios'){
  field(c,'Ativar relatórios automáticos',config.presenceReportsEnabled,v=>config.presenceReportsEnabled=v,{type:'checkbox'});
  c.append(el('p','O bot precisa de Ver canal e Enviar mensagens no canal escolhido. A configuração vale por servidor.','hint'));
 }
-// O cargo de entrada e a imagem são configurados por servidor, sem afetar outras guilds. O painel também sincroniza o cargo automático no contrato do bot.
+// O cargo de entrada e a imagem são configurados por servidor, sem afetar outras guilds. O painel também sincroniza o cargo automático no contrato do bot. O editor mantém a seleção isolada por guildId.
 if(state.tab==='bot-boasvindas'){
   const defaults={join:{enabled:false,channelId:null,message:'Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros.'},leave:{enabled:false,channelId:null,message:'{nome} saiu do {servidor}. Até logo!'}};
   config.welcome??={join:{...defaults.join},leave:{...defaults.leave}};
