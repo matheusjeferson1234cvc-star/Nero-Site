@@ -230,7 +230,7 @@ const moduleDefs={
   ['bot-competicoes','Competições · Configurações','Canais, cargos, avisos e identidade visual.','ico-bar'],
   ['bot-provas','Provas · Configurações','Tickets, avaliadores e canais de resultado.','ico-file'],
   ['bot-boletins','Boletins · Configurações','Canais e permissões de cada formulário.','ico-file'],
-  ['bot-relatorios','Relatórios / APF','Canal de publicação e relatórios automáticos por turno.','ico-chart'],
+  ['bot-relatorios','Relatórios / APF','Canal de publicação e relatórios automáticos por turno.','ico-file'],
   ['folgas','Folgas por turno','Defina dias de folga por turno ou para todo o servidor.','ico-calendar'],
   ['advertencias','Histórico de advertências','Consulte os níveis registrados pelo bot.','ico-alert'],
   ['cancelados','Auditoria dos cartões','Consulte pontos cancelados e os motivos registrados.','ico-file'],
