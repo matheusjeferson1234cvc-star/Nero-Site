@@ -1,4 +1,5 @@
 'use strict';
+const moduleConfig=require('./module-config-schema');
 // Apenas campos de configuração; nunca copiar credenciais, IDs de mensagem nem
 // os registros privados do bot. Compartilhado conceitualmente com o aplicador.
 const SHIFTS=['manha','tarde','noite','madrugada'];
