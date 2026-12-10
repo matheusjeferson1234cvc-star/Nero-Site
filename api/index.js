@@ -973,7 +973,13 @@ module.exports=async(req,res)=>{
      'bot-painel':{panel:normalized.panel},
      'bot-justificativas':{justifications:normalized.justifications},
      'bot-boasvindas':{welcome:normalized.welcome},
-     'bot-alertas':{notifications:normalized.notifications}
+     'bot-alertas':{notifications:normalized.notifications},
+     'module-support':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
+     'module-meetings':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'module-hierarchy':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
+     'module-competitions':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
+     'module-exams':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
+     'module-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}}
     };
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.
