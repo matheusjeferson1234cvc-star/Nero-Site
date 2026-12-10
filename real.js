@@ -547,179 +547,110 @@ function renderNeroReview(rows,guild){
 
 // Configurador administrativo. A prova permanece fechada na página pública.
 function renderRecruitmentModule(rows){
- const guild=String(state.guild||''),validGuild=/^\d{15,25}$/.test(guild);
- const sections={},nav=el('nav',undefined,'recruit-section-tabs');
- nav.setAttribute('aria-label','Funções do recrutamento');
- const tabs=[['resumo','🏠 Visão geral'],['abertura','🔓 Abrir / Encerrar'],['perguntas','📝 Perguntas'],['correcao','✅ Correção'],['discord','📢 Discord']];
- if(!tabs.some(([id])=>id===state.recruitSection))state.recruitSection='resumo';
+ const guild=String(state.guild||''),validGuild=/^\\d{15,25}$/.test(guild);
+ const wrap=el('section',undefined,'recruit-v2-shell');
+ const top=el('div',undefined,'recruit-v2-top');
+ const intro=el('div');intro.append(el('span','PAINEL ADMINISTRATIVO · V2','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','As configurações abaixo são as mesmas utilizadas pelo Nero Bot no Discord. As alterações são sincronizadas entre os dois painéis.'));top.append(intro);
+ const reload=el('button','↻ Atualizar','button ghost');reload.type='button';reload.onclick=()=>{state.recruitV2Cache=null;render()};top.append(reload);wrap.append(top);
+ if(!validGuild){wrap.append(el('p','Selecione um servidor para carregar as configurações de recrutamento.','warning-note'));rows.append(wrap);return;}
+ if(!state.canEdit){wrap.append(el('p','Somente o dono ou alguém com a permissão Administrador real neste servidor pode alterar o recrutamento.','warning-note'));rows.append(wrap);return;}
+ const cache=state.recruitV2Cache;
+ if(!cache||cache.guild!==guild){
+  wrap.append(el('p','Conectando ao Discord e carregando canais, cargos e configurações...','hint'));rows.append(wrap);
+  if(state.recruitV2Loading!==guild){
+   state.recruitV2Loading=guild;
+   api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild))
+    .then(data=>{state.recruitV2Cache={guild,...data};state.recruitV2Loading=null;state.recruitV2Error='';})
+    .catch(e=>{state.recruitV2Loading=null;state.recruitV2Error=e.message||'Falha ao carregar recrutamento';})
+    .finally(()=>{if(state.tab==='recrutamento')render()});
+  }
+  if(state.recruitV2Error){wrap.append(el('p',state.recruitV2Error,'error'));const retry=el('button','Tentar novamente','button ghost');retry.onclick=()=>{state.recruitV2Error='';state.recruitV2Cache=null;render()};wrap.append(retry);}
+  return;
+ }
+ const defaults=[
+  'Explique a diferença entre IC e OOC e dê um exemplo de cada.','O que caracteriza RDM?','O que caracteriza VDM?',
+  'Explique metagaming e como evitá-lo.','O que é powergaming?','O que significa valorizar a própria vida (Fear RP)?',
+  'O que é amor à vida no RP?','O que é combat logging?','O que é dark RP e quais limites devem ser respeitados?',
+  'O que é revenge kill (RK)?','O que caracteriza fail RP?','O que é anti-RP?',
+  'Como deve ocorrer uma abordagem com contexto de RP?','Como agir diante de uma interação que parece violar as regras?',
+  'Por que separar conflitos OOC das situações IC?','O que é safe zone?','Como usar corretamente /me e /do?',
+  'Por que manter coerência com a história do personagem?','Como proceder ao perceber que cometeu uma infração?',
+  'Por que conhecer as regras é essencial para um RP justo?'
+ ];
+ const cfg=cache.config?JSON.parse(JSON.stringify(cache.config)):{
+  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:false,questions:defaults.slice()
+ };
+ let dirty=false,saving=false;
+ const mark=()=>{dirty=true;save.disabled=saving||!dirty;};
+ const nav=el('nav',undefined,'recruit-v2-tabs');
+ const content=el('div',undefined,'recruit-v2-content');
+ const pages={};
+ const tabs=[['overview','Visão geral'],['channels','Canais'],['roles','Cargos'],['form','Formulário'],['questions','Perguntas']];
+ let active='overview';
  for(const [id,label] of tabs){
-  const button=el('button',label,'recruit-section-tab');button.type='button';
-  button.setAttribute('aria-current',String(id===state.recruitSection));
-  button.onclick=()=>{state.recruitSection=id;render()};nav.append(button);
+  const t=el('button',label,'recruit-v2-tab');t.type='button';t.setAttribute('aria-current',String(active===id));
+  t.onclick=()=>{active=id;for(const [k,node] of Object.entries(pages))node.hidden=k!==active;for(const n of nav.children)n.setAttribute('aria-current',String(n===t));};
+  nav.append(t);const page=el('section',undefined,'recruit-v2-page');page.hidden=id!==active;pages[id]=page;content.append(page);
  }
- rows.append(nav);
- for(const [id] of tabs){
-  const panel=el('div',undefined,'recruit-section-panel');panel.hidden=id!==state.recruitSection;
-  panel.dataset.section=id;sections[id]=panel;rows.append(panel);
- }
- const area=el('section',undefined,'planned-system');
- area.append(el('span','ADMINISTRAÇÃO · NERO RECRUTAMENTO','planned-system-tag'),el('h3','Recrutamento do servidor'),
-   el('p','Use as abas para administrar a prova. O site público acompanha as imagens e as cores disponíveis no Discord da organização.'));
- if(validGuild){
-  const url='https://nero-recrutamento.vercel.app/?guild='+encodeURIComponent(guild);
-  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='button';link.textContent='🌐 Abrir site de provas ↗';
-  area.append(link);
-  const results=document.createElement('a');results.href=url+'&tab=aprovados';results.target='_blank';results.rel='noopener noreferrer';results.className='button ghost';results.textContent='🏆 Ver aprovados ↗';area.append(results);
-  const caption=el('p',url);caption.style.overflowWrap='anywhere';area.append(caption);
- }else area.append(el('p','Selecione um servidor para configurar as provas.'));
- sections.resumo.append(area);
- const dashboardData=recruitmentReleaseUI.data?.guildId===guild?recruitmentReleaseUI.data:null;
- if(dashboardData){
-  const summary=dashboardData.summary||{};
-  const stats=el('div',undefined,'nero-recruit-stat-grid');
-  for(const [label,value] of [['Inscritos',summary.total||0],['Em prova',summary.inProgress||0],
-   ['Aprovados',summary.approved||0],['Reprovados',summary.rejected||0],['Aguardando análise',summary.pending||0]]){
-   const tile=el('div',undefined,'nero-recruit-stat');
-   tile.append(el('small',label),el('strong',String(value)));stats.append(tile);
-  }
-  sections.resumo.append(stats);
-  const latest=dashboardData.rounds?.[0];
-  const summaryBox=el('div',undefined,'nero-recruit-summary');
-  summaryBox.append(el('h3','Situação da automação'));
-  summaryBox.append(el('p',latest?.auto_enabled?
-   '🤖 Automação ativada neste recrutamento. Provas objetivas são corrigidas pelo gabarito; respostas escritas aguardam revisão quando necessário.':
-   'Configure e abra um novo recrutamento para ativar o fluxo automático.','hint'));
-  if(!dashboardData.enabled)summaryBox.append(el('p','⚠️ Integração pendente: '+(dashboardData.missing||[]).join(', '),'warning-note'));
-  sections.resumo.append(summaryBox);
-  const recent=Array.isArray(dashboardData.recent)?dashboardData.recent:[];
-  if(recent.length){
-   const list=el('section',undefined,'nero-recruit-summary');
-   list.append(el('h3','Candidatos recentes'));
-   for(const item of recent.slice(0,12)){
-    const row=el('div',undefined,'nero-recruit-member');
-    const info=el('div');info.append(el('strong',item.rpName||'Candidato'),
-     el('small','RP: '+(item.rpId||'—')+' · Discord: '+item.userId));
-    const result=el('span',item.state==='approved'?'Aprovado · '+Number(item.score||0).toFixed(0)+'%':
-     item.state==='rejected'?'Reprovado · '+Number(item.score||0).toFixed(0)+'%':
-     item.state==='in_progress'?'Em prova':'Aguardando revisão','nero-recruit-member-status');
-    row.append(info,result);list.append(row);
-   }
-   sections.resumo.append(list);
-  }
- }
- if(validGuild)renderRecruitmentRelease(sections.abertura,guild);
- if(validGuild)renderNeroReview(sections.correcao,guild);
- if(!validGuild||!state.canEdit){
-  const message='Somente pessoas autorizadas pelo Discord podem editar questões e publicar painéis.';
-  sections.perguntas.append(el('p',message,'warning-note'));sections.discord.append(el('p',message,'warning-note'));
-  return;
- }
- renderRecruitmentPublish(sections.discord,guild);
- const controls=el('section',undefined,'recruit-editor');
- const head=el('div',undefined,'recruit-heading');head.append(el('h3','Editor de provas · 20 questões'));
- const selectType=el('select');selectType.setAttribute('aria-label','Categoria da prova');
- for(const [value,label] of [['policia','Polícia RP'],['organizacao','Organização RP']]){
-  const opt=el('option',label);opt.value=value;selectType.append(opt);
- }
- selectType.value=state.recruitKind;
- selectType.onchange=()=>{state.recruitKind=selectType.value;state.recruitData=null;state.recruitKey=null;state.recruitDirty=false;render()};
- head.append(selectType);controls.append(head);sections.perguntas.append(controls);
- const key=guild+':'+state.recruitKind;
- if(state.recruitKey!==key){state.recruitKey=key;state.recruitData=null;state.recruitError='';state.recruitLoading=false;state.recruitDirty=false;}
- if(!state.recruitData&&!state.recruitLoading&&!state.recruitError){
-  state.recruitLoading=true;
-  api('index?centralRoute=recruitment-config&guildId='+encodeURIComponent(guild)+'&kind='+state.recruitKind)
-   .then(d=>{if(state.recruitKey===key){state.recruitData=d.config;state.recruitError='';}})
-   .catch(e=>{if(state.recruitKey===key)state.recruitError=e.message||'Falha ao carregar prova';})
-   .finally(()=>{if(state.recruitKey===key){state.recruitLoading=false;if(state.tab==='recrutamento')render();}});
- }
- if(state.recruitLoading){controls.append(el('p','Carregando perguntas do servidor...'));return;}
- if(state.recruitError){
-  controls.append(el('p',state.recruitError,'error'));
-  const retry=el('button','Tentar novamente','button ghost');retry.onclick=()=>{state.recruitError='';render()};controls.append(retry);
-  return;
- }
- const cfg=state.recruitData;if(!cfg)return;
- const mark=()=>{state.recruitDirty=true;};
- const brief=el('p','Questões de múltipla escolha com quatro alternativas e perguntas escritas com critérios de correção. Cada servidor edita seu próprio gabarito.');
- controls.append(brief);
- const score=el('label',undefined,'recruit-score');score.append(el('span','Nota mínima para aprovação (%)'));
- const scoreInput=el('input');scoreInput.type='number';scoreInput.min='1';scoreInput.max='100';scoreInput.step='1';
- scoreInput.value=String(cfg.passPercent);scoreInput.oninput=()=>{cfg.passPercent=Number(scoreInput.value);mark()};
- score.append(scoreInput);controls.append(score);
- const duration=el('label',undefined,'recruit-score');
- duration.append(el('span','⏱️ Duração máxima da prova (minutos)'));
- const durationSelect=el('select');
- for(const minutes of [5,10,15,20,30,45,60,90,120,180]){
-  const o=el('option',minutes+' minutos');o.value=String(minutes);durationSelect.append(o);
- }
- durationSelect.value=String(cfg.durationMinutes||30);
- durationSelect.onchange=()=>{cfg.durationMinutes=Number(durationSelect.value);mark()};
- duration.append(durationSelect);controls.append(duration);
- const gifLabel=el('label',undefined,'recruit-score');gifLabel.append(el('span','🎞️ GIF do painel Discord (opcional)'));
- const gifInput=el('input');gifInput.type='url';gifInput.placeholder='https://exemplo.com/nero.gif';
- gifInput.maxLength=400;gifInput.value=String(cfg.gifUrl||'');
- gifInput.oninput=()=>{cfg.gifUrl=gifInput.value.trim();mark()};
- gifLabel.append(gifInput);controls.append(gifLabel);
- const emojiNameLabel=el('label',undefined,'recruit-score');emojiNameLabel.append(el('span','✨ Nome do emoji animado do servidor (opcional)'));
- const emojiNameInput=el('input');emojiNameInput.type='text';emojiNameInput.maxLength=32;emojiNameInput.placeholder='nero';
- emojiNameInput.value=String(cfg.animatedEmojiName||'');
- emojiNameInput.oninput=()=>{cfg.animatedEmojiName=emojiNameInput.value.trim();mark()};
- emojiNameLabel.append(emojiNameInput);controls.append(emojiNameLabel);
- const emojiIdLabel=el('label',undefined,'recruit-score');emojiIdLabel.append(el('span','✨ ID do emoji animado (opcional)'));
- const emojiIdInput=el('input');emojiIdInput.type='text';emojiIdInput.inputMode='numeric';emojiIdInput.placeholder='123456789012345678';
- emojiIdInput.value=String(cfg.animatedEmojiId||'');
- emojiIdInput.oninput=()=>{cfg.animatedEmojiId=emojiIdInput.value.trim();mark()};
- emojiIdLabel.append(emojiIdInput);controls.append(emojiIdLabel);
- const count=el('p',cfg.questions.length+' questões · '+cfg.questions.filter(q=>q.type==='choice').length+' de marcar · '+cfg.questions.filter(q=>q.type==='written').length+' escritas','recruit-count');controls.append(count);
- const inputs=el('div',undefined,'recruit-question-list');
- cfg.questions.forEach((question,i)=>{
-  const card=el('details',undefined,'recruit-question');if(i===0)card.open=true;
-  const summary=el('summary',(i+1)+'. '+question.title);card.append(summary);
-  const inner=el('div',undefined,'recruit-question-body');
-  const title=el('label',undefined);title.append(el('span','Pergunta'));
-  const titleInput=el('textarea');titleInput.rows=2;titleInput.maxLength=250;titleInput.value=question.title;titleInput.oninput=()=>{question.title=titleInput.value;summary.textContent=(i+1)+'. '+question.title;mark()};title.append(titleInput);inner.append(title);
-  const typeLabel=el('label');typeLabel.append(el('span','Tipo de resposta'));
-  const typeInput=el('select');for(const [v,l] of [['choice','Marcar alternativa'],['written','Resposta escrita']]){const o=el('option',l);o.value=v;typeInput.append(o)}
-  typeInput.value=question.type;typeInput.onchange=()=>{
-   const old=question.title;
-   cfg.questions[i]=typeInput.value==='choice'?{type:'choice',title:old,options:['Alternativa A','Alternativa B','Alternativa C','Alternativa D'],correct:0}:{type:'written',title:old,rubric:'Descreva os critérios esperados na resposta'};
-   mark();render();
-  };typeLabel.append(typeInput);inner.append(typeLabel);
-  if(question.type==='choice'){
-   question.options.forEach((option,j)=>{
-    const label=el('label');label.append(el('span','Alternativa '+String.fromCharCode(65+j)));
-    const input=el('input');input.type='text';input.maxLength=180;input.value=option;input.oninput=()=>{question.options[j]=input.value;mark()};
-    label.append(input);inner.append(label);
-   });
-   const answerLabel=el('label');answerLabel.append(el('span','Resposta correta'));
-   const answer=el('select');question.options.forEach((_,j)=>{const o=el('option',String.fromCharCode(65+j));o.value=String(j);answer.append(o)});
-   answer.value=String(question.correct);answer.onchange=()=>{question.correct=Number(answer.value);mark()};answerLabel.append(answer);inner.append(answerLabel);
-  }else{
-   const label=el('label');label.append(el('span','Critérios para correção e revisão'));
-   const input=el('textarea');input.rows=3;input.maxLength=800;input.value=question.rubric;input.oninput=()=>{question.rubric=input.value;mark()};label.append(input);inner.append(label);
-  }
-  const remove=el('button','Remover questão','button ghost');remove.type='button';remove.onclick=()=>{cfg.questions.splice(i,1);mark();render()};inner.append(remove);
-  card.append(inner);inputs.append(card);
- });controls.append(inputs);
- const actions=el('div',undefined,'recruit-actions');
- for(const [type,label] of [['choice','Adicionar questão de marcar'],['written','Adicionar questão escrita']]){
-  const b=el('button',label,'button ghost');b.type='button';b.disabled=cfg.questions.length>=20;
-  b.onclick=()=>{cfg.questions.push(type==='choice'?{type,title:'Nova pergunta',options:['Alternativa A','Alternativa B','Alternativa C','Alternativa D'],correct:0}:{type,title:'Nova pergunta',rubric:'Descreva o critério de correção'});mark();render()};actions.append(b);
- }
- const save=el('button',state.recruitSaving?'Salvando...':'Salvar perguntas','button');
- save.disabled=state.recruitSaving||!state.recruitDirty;
- save.onclick=async()=>{
-  state.recruitSaving=true;save.disabled=true;save.textContent='Salvando...';
+ wrap.append(nav,content);
+ const makeField=(parent,label,hint)=>{const box=el('label',undefined,'recruit-v2-field');box.append(el('span',label));if(hint)box.append(el('small',hint));parent.append(box);return box;};
+ const selectField=(parent,label,items,value,change,placeholder='Não definido')=>{
+  const box=makeField(parent,label),select=el('select');select.append(option(placeholder,''));
+  for(const item of items)select.append(option(item.name,item.id));
+  select.value=value||'';select.onchange=()=>change(select.value||null);box.append(select);return select;
+ };
+ const channels=Array.isArray(cache.channels)?cache.channels:[];
+ const roles=Array.isArray(cache.roles)?cache.roles:[];
+ const cats=channels.filter(c=>c.type===4),texts=channels.filter(c=>[0,5].includes(c.type));
+ const status=pages.overview,hero=el('div',undefined,'recruit-v2-status');
+ const statePill=el('span',cfg.open?'ABERTO':'FECHADO','recruit-v2-pill '+(cfg.open?'is-open':'is-closed'));
+ const stateCopy=el('div');stateCopy.append(el('strong',cfg.open?'Inscrições abertas':'Inscrições fechadas'),el('p',cfg.open?'Os candidatos podem iniciar uma inscrição pelo painel publicado no Discord.':'O botão de inscrição informa que o formulário está fechado.'));hero.append(statePill,stateCopy);
+ const toggle=el('button',cfg.open?'Fechar recrutamento':'Abrir recrutamento','button '+(cfg.open?'danger':''));toggle.type='button';toggle.onclick=()=>{cfg.open=!cfg.open;statePill.textContent=cfg.open?'ABERTO':'FECHADO';statePill.className='recruit-v2-pill '+(cfg.open?'is-open':'is-closed');stateCopy.replaceChildren(el('strong',cfg.open?'Inscrições abertas':'Inscrições fechadas'),el('p',cfg.open?'Os candidatos podem iniciar uma inscrição pelo painel publicado no Discord.':'O botão de inscrição informa que o formulário está fechado.'));toggle.textContent=cfg.open?'Fechar recrutamento':'Abrir recrutamento';mark();};hero.append(toggle);status.append(hero);
+ const stats=el('div',undefined,'recruit-v2-stats');
+ for(const [name,value] of [['Perguntas',cfg.questions.length+'/30'],['Cargos de aprovação',cfg.approvedRoleIds.length],['Imagem obrigatória',cfg.requireImage?'Sim':'Não']]){const tile=el('div',undefined,'recruit-v2-stat');tile.append(el('small',name),el('strong',String(value)));stats.append(tile);}
+ status.append(stats);
+ status.append(el('p','O bot mantém as inscrições, os tickets privados, as respostas e as avaliações. O site administra as mesmas opções de configuração, sem substituir o histórico do Discord.','hint'));
+ const publish=el('div',undefined,'recruit-v2-publish');publish.append(el('h3','Painel público no Discord'),el('p','Para publicar ou republicar a mensagem com o botão “Iniciar inscrição”, use o comando /painelrecrutamento no servidor e escolha o canal.'));status.append(publish);
+ const chPage=pages.channels;chPage.append(el('h3','Canais e organização'),el('p','Escolha onde o bot criará os tickets e onde enviará relatórios e anúncios.'));
+ selectField(chPage,'Categoria dos tickets',cats,cfg.categoryId,v=>{cfg.categoryId=v;mark();});
+ selectField(chPage,'Canal de relatórios',texts,cfg.reportChannelId,v=>{cfg.reportChannelId=v;mark();});
+ selectField(chPage,'Canal de anúncios',texts,cfg.announcementChannelId,v=>{cfg.announcementChannelId=v;mark();});
+ const rolePage=pages.roles;rolePage.append(el('h3','Cargos e permissões'),el('p','Os cargos selecionados são conferidos com os cargos reais do servidor antes de salvar.'));
+ const multi=(parent,label,selected,change,hint)=>{const box=makeField(parent,label,hint),sel=el('select');sel.multiple=true;sel.size=Math.min(7,Math.max(4,roles.length));for(const r of roles){const o=option(r.name,r.id);o.selected=selected.includes(r.id);sel.append(o);}sel.onchange=()=>change([...sel.selectedOptions].map(o=>o.value));box.append(sel);return sel;};
+ multi(rolePage,'Cargos adicionados ao aprovar',cfg.approvedRoleIds,v=>{cfg.approvedRoleIds=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>!v.includes(x));mark();},'Pode selecionar mais de um cargo. Segure Ctrl ou toque para selecionar vários.');
+ multi(rolePage,'Cargos removidos ao aprovar',cfg.removeRoleIds,v=>{cfg.removeRoleIds=v.filter(x=>!cfg.approvedRoleIds.includes(x)&&x!==cfg.recruiterRoleId);mark();},'Não é permitido remover o cargo da equipe nem um cargo que será adicionado.');
+ selectField(rolePage,'Cargo da equipe de recrutamento',roles,cfg.recruiterRoleId,v=>{cfg.recruiterRoleId=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>x!==v);mark();});
+ const formPage=pages.form;formPage.append(el('h3','Identificação do candidato'),el('p','O formulário inicial do bot coleta nome RP, ID RP e a imagem anexada. A inscrição continua em ticket privado.'));
+ const imageRow=el('label',undefined,'recruit-v2-toggle'),imageCheck=el('input');imageCheck.type='checkbox';imageCheck.checked=!!cfg.requireImage;imageCheck.onchange=()=>{cfg.requireImage=imageCheck.checked;mark();};imageRow.append(imageCheck,el('span','Exigir imagem no formulário inicial'));formPage.append(imageRow);
+ formPage.append(el('p','Quando ativada, a imagem é obrigatória. O bot aceita somente imagem e limita o arquivo a 8 MB. Não solicite documentos ou dados pessoais reais.','hint'));
+ const qPage=pages.questions;qPage.append(el('h3','Banco de perguntas'),el('p','O candidato responde perguntas abertas diretamente no ticket privado. Cada pergunta tem o tempo definido pelo sistema do bot.'));
+ const qCount=el('p',cfg.questions.length+' de 30 perguntas cadastradas','recruit-v2-count');qPage.append(qCount);
+ const qList=el('div',undefined,'recruit-v2-question-list');
+ const drawQuestions=()=>{
+  qList.replaceChildren();qCount.textContent=cfg.questions.length+' de 30 perguntas cadastradas';
+  cfg.questions.forEach((question,index)=>{
+   const card=el('article',undefined,'recruit-v2-question'),head=el('div',undefined,'recruit-v2-question-head');
+   head.append(el('strong','Pergunta '+(index+1)));
+   const controls=el('div',undefined,'recruit-v2-q-actions');
+   for(const [label,delta] of [['↑',-1],['↓',1]]){const move=el('button',label,'button ghost');move.type='button';move.disabled=index+delta<0||index+delta>=cfg.questions.length;move.onclick=()=>{const next=index+delta;[cfg.questions[index],cfg.questions[next]]=[cfg.questions[next],cfg.questions[index]];mark();drawQuestions();};controls.append(move);}
+   const remove=el('button','Remover','button ghost');remove.type='button';remove.onclick=()=>{cfg.questions.splice(index,1);mark();drawQuestions();};controls.append(remove);head.append(controls);
+   const input=el('textarea');input.rows=2;input.maxLength=900;input.value=question;input.placeholder='Digite a pergunta aberta de RP';input.oninput=()=>{cfg.questions[index]=input.value;mark();};card.append(head,input);qList.append(card);
+  });
+ };
+ drawQuestions();qPage.append(qList);
+ const addQuestion=el('button','＋ Adicionar pergunta','button ghost');addQuestion.type='button';addQuestion.disabled=cfg.questions.length>=30;addQuestion.onclick=()=>{if(cfg.questions.length>=30)return;cfg.questions.push('Nova pergunta de RP');mark();drawQuestions();addQuestion.disabled=cfg.questions.length>=30;};qPage.append(addQuestion);
+ const footer=el('div',undefined,'recruit-v2-footer'),save=el('button','Salvar configurações','button');save.type='button';save.disabled=true;
+ save.onclick=async()=>{if(saving)return;saving=true;save.disabled=true;save.textContent='Salvando...';
   try{
-   await api('index?centralRoute=recruitment-config&guildId='+encodeURIComponent(guild)+'&kind='+state.recruitKind,{method:'POST',body:JSON.stringify(cfg)});
-   if(state.recruitKey===key){state.recruitDirty=false;state.recruitError='';await uiNotice('Prova salva para este servidor. As inscrições continuam fechadas.','Configuração salva');}
-  }catch(e){await uiNotice(e.message||'Erro ao salvar','Não foi possível salvar a prova')}
-  finally{state.recruitSaving=false;if(state.recruitKey===key)render()}
- };actions.append(save);controls.append(actions);
- controls.append(el('p','Salve o gabarito antes de abrir inscrições. A correção e a publicação ficam nas abas próprias.','hint'));
+   const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({config:cfg,updatedAt:cache.updatedAt||null})});
+   state.recruitV2Cache={...cache,config:result.config,updatedAt:result.updatedAt};dirty=false;
+   await uiNotice('As configurações foram salvas. O Nero Bot vai receber a atualização pela sincronização.','Recrutamento atualizado');
+  }catch(e){await uiNotice(e.message||'Não foi possível salvar','Erro ao salvar recrutamento');}
+  finally{saving=false;save.textContent='Salvar configurações';save.disabled=!dirty;}
+ };
+ footer.append(el('span','As alterações são aplicadas ao bot pela sincronização segura.','hint'),save);wrap.append(footer);
+ rows.append(wrap);
 }
-
 function moduleHub(key){
  if(window.NeroV4?.renderHub?.(key,{state,openTab,requiredHours,allowedFeature}))return;
  const def=moduleDefs[key],rows=$('rows');
