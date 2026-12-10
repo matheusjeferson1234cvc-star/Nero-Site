@@ -132,7 +132,7 @@ const tabInfo={
  metas:['Metas diárias','Configurações, comprovantes, análises e fechamento diário'],
  boletins:['Central de Boletins','Canais de publicação e cargos autorizados para cada formulário'],
 
- recrutamento:['Recrutamento','Configurações, liberação de provas e candidatos.'],
+ recrutamento:['Recrutamento','Painel, perguntas e candidaturas gerenciados diretamente no Discord.'],
  'recruitment-review':['Correção de provas','Revise respostas, atribua notas e publique os resultados do recrutamento.'],
 
  provas:['Central de Provas','Criação de provas escritas, tickets e avaliação manual'],
@@ -262,108 +262,26 @@ function moduleMetric(tab){const d=state.data||{};if(moduleDefs[tab]?.comingSoon
 
 // Configurador administrativo. A prova permanece fechada na página pública.
 function renderRecruitmentModule(rows){
- const guild=String(state.guild||''),validGuild=/^\\d{15,25}$/.test(guild);
- const wrap=el('section',undefined,'recruit-v2-shell');
- const top=el('div',undefined,'recruit-v2-top');
- const intro=el('div');intro.append(el('span','PAINEL ADMINISTRATIVO · V2','recruit-v2-kicker'),el('h2','Central de Recrutamento'),el('p','Gerencie as etapas e permissões do recrutamento deste servidor.'));top.append(intro);
- const reload=el('button','↻ Atualizar','button ghost');reload.type='button';reload.onclick=()=>{state.recruitV2Cache=null;render()};top.append(reload);wrap.append(top);
- if(!validGuild){wrap.append(el('p','Selecione um servidor para carregar as configurações de recrutamento.','warning-note'));rows.append(wrap);return;}
- if(!state.canEdit){wrap.append(el('p','Somente o dono ou alguém com a permissão Administrador real neste servidor pode alterar o recrutamento.','warning-note'));rows.append(wrap);return;}
- const cache=state.recruitV2Cache;
- if(!cache||cache.guild!==guild){
-  wrap.append(el('p','Conectando ao Discord e carregando canais, cargos e configurações...','hint'));rows.append(wrap);
-  if(state.recruitV2Loading!==guild){
-   state.recruitV2Loading=guild;
-   api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild))
-    .then(data=>{state.recruitV2Cache={guild,...data};state.recruitV2Loading=null;state.recruitV2Error='';})
-    .catch(e=>{state.recruitV2Loading=null;state.recruitV2Error=e.message||'Falha ao carregar recrutamento';})
-    .finally(()=>{if(state.tab==='recrutamento')render()});
-  }
-  if(state.recruitV2Error){wrap.append(el('p',state.recruitV2Error,'error'));const retry=el('button','Tentar novamente','button ghost');retry.onclick=()=>{state.recruitV2Error='';state.recruitV2Cache=null;render()};wrap.append(retry);}
-  return;
- }
- if(!cache.config || !Array.isArray(cache.config.questions) || !cache.config.questions.length){
-  wrap.append(el('p','O Nero Bot ainda está sincronizando o banco de perguntas deste servidor. Atualize em alguns segundos; o editor não vai substituir suas perguntas salvas por uma lista antiga.','warning-note'));
-  const retry=el('button','↻ Consultar banco do bot','button ghost');retry.type='button';retry.onclick=()=>{state.recruitV2Cache=null;state.recruitV2Error='';render();};wrap.append(retry);rows.append(wrap);return;
- }
- const cfg=JSON.parse(JSON.stringify(cache.config));
- let dirty=false,saving=false;
- const mark=()=>{dirty=true;save.disabled=saving||!dirty;};
- const nav=el('nav',undefined,'recruit-v2-tabs');
- const content=el('div',undefined,'recruit-v2-content');
- const pages={};
- const tabs=[['overview','Visão geral'],['channels','Canais'],['roles','Cargos'],['form','Formulário'],['questions','Perguntas']];
- let active='overview';
- for(const [id,label] of tabs){
-  const t=el('button',label,'recruit-v2-tab');t.type='button';t.setAttribute('aria-current',String(active===id));
-  t.onclick=()=>{active=id;for(const [k,node] of Object.entries(pages))node.hidden=k!==active;for(const n of nav.children)n.setAttribute('aria-current',String(n===t));};
-  nav.append(t);const page=el('section',undefined,'recruit-v2-page');page.hidden=id!==active;pages[id]=page;content.append(page);
- }
- wrap.append(nav,content);
- const makeField=(parent,label,hint)=>{const box=el('div',undefined,'recruit-v2-field');box.append(el('span',label));if(hint)box.append(el('small',hint));parent.append(box);return box;};
- const selectField=(parent,label,items,value,change,placeholder='Não definido')=>{
-  const box=makeField(parent,label),select=el('select');select.append(option(placeholder,''));
-  for(const item of items)select.append(option(item.name,item.id));
-  select.value=value||'';select.onchange=()=>change(select.value||null);box.append(select);return select;
- };
- const channels=Array.isArray(cache.channels)?cache.channels:[];
- const roles=Array.isArray(cache.roles)?cache.roles:[];
- const cats=channels.filter(c=>c.type===4),texts=channels.filter(c=>[0,5].includes(c.type));
- const status=pages.overview,hero=el('div',undefined,'recruit-v2-status');
- const statePill=el('span',cfg.open?'ABERTO':'FECHADO','recruit-v2-pill '+(cfg.open?'is-open':'is-closed'));
- const stateCopy=el('div');stateCopy.append(el('strong',cfg.open?'Inscrições abertas':'Inscrições fechadas'),el('p',cfg.open?'Os candidatos podem iniciar uma inscrição pelo painel publicado no Discord.':'O botão de inscrição informa que o formulário está fechado.'));hero.append(statePill,stateCopy);
- const toggle=el('button',cfg.open?'Fechar recrutamento':'Abrir recrutamento','button '+(cfg.open?'danger':''));toggle.type='button';toggle.onclick=()=>{cfg.open=!cfg.open;statePill.textContent=cfg.open?'ABERTO':'FECHADO';statePill.className='recruit-v2-pill '+(cfg.open?'is-open':'is-closed');stateCopy.replaceChildren(el('strong',cfg.open?'Inscrições abertas':'Inscrições fechadas'),el('p',cfg.open?'Os candidatos podem iniciar uma inscrição pelo painel publicado no Discord.':'O botão de inscrição informa que o formulário está fechado.'));toggle.textContent=cfg.open?'Fechar recrutamento':'Abrir recrutamento';mark();};hero.append(toggle);status.append(hero);
- const stats=el('div',undefined,'recruit-v2-stats');
- for(const [name,value] of [['Perguntas',cfg.questions.length+'/30'],['Cargos de aprovação',cfg.approvedRoleIds.length],['Imagem obrigatória',cfg.requireImage?'Sim':'Não']]){const tile=el('div',undefined,'recruit-v2-stat');tile.append(el('small',name),el('strong',String(value)));stats.append(tile);}
- status.append(stats);
- status.append(el('p','O bot mantém as inscrições, os tickets privados, as respostas e as avaliações. O site administra as mesmas opções de configuração, sem substituir o histórico do Discord.','hint'));
- const publish=el('div',undefined,'recruit-v2-publish');publish.append(el('h3','Painel público no Discord'),el('p','Para publicar ou republicar a mensagem com o botão “Iniciar inscrição”, use o comando /painelrecrutamento no servidor e escolha o canal.'));status.append(publish);
- const chPage=pages.channels;chPage.append(el('h3','Canais e organização'),el('p','Escolha onde o bot criará os tickets e onde enviará relatórios e anúncios.'));
- selectField(chPage,'Categoria dos tickets',cats,cfg.categoryId,v=>{cfg.categoryId=v;mark();});
- selectField(chPage,'Canal de relatórios',texts,cfg.reportChannelId,v=>{cfg.reportChannelId=v;mark();});
- selectField(chPage,'Canal de anúncios',texts,cfg.announcementChannelId,v=>{cfg.announcementChannelId=v;mark();});
- const rolePage=pages.roles;rolePage.append(el('h3','Cargos e permissões'),el('p','Os cargos selecionados são conferidos com os cargos reais do servidor antes de salvar.'));
- const multi=(parent,label,selected,change,hint)=>{const box=makeField(parent,label,hint),list=el('div',undefined,'recruit-v2-checklist');for(const role of roles){const item=el('label',undefined,'recruit-v2-check');const check=el('input');check.type='checkbox';check.checked=selected.includes(role.id);check.onchange=()=>{const next=check.checked?[...selected,role.id]:selected.filter(x=>x!==role.id);selected=next;change(next);};item.append(check,el('span',role.name));list.append(item);}box.append(list);return list;};
- multi(rolePage,'Cargos adicionados ao aprovar',cfg.approvedRoleIds,v=>{cfg.approvedRoleIds=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>!v.includes(x));mark();},'Pode selecionar mais de um cargo. Segure Ctrl ou toque para selecionar vários.');
- multi(rolePage,'Cargos removidos ao aprovar',cfg.removeRoleIds,v=>{cfg.removeRoleIds=v.filter(x=>!cfg.approvedRoleIds.includes(x)&&x!==cfg.recruiterRoleId);mark();},'Não é permitido remover o cargo da equipe nem um cargo que será adicionado.');
- selectField(rolePage,'Cargo da equipe de recrutamento',roles,cfg.recruiterRoleId,v=>{cfg.recruiterRoleId=v;cfg.removeRoleIds=cfg.removeRoleIds.filter(x=>x!==v);mark();});
- const formPage=pages.form;formPage.append(el('h3','Identificação do candidato'),el('p','O formulário inicial do bot coleta nome RP, ID RP e a imagem anexada. A inscrição continua em ticket privado.'));
- const imageRow=el('label',undefined,'recruit-v2-toggle'),imageCheck=el('input');imageCheck.type='checkbox';imageCheck.checked=!!cfg.requireImage;imageCheck.onchange=()=>{cfg.requireImage=imageCheck.checked;mark();};imageRow.append(imageCheck,el('span','Exigir imagem no formulário inicial'));formPage.append(imageRow);
- formPage.append(el('p','Quando ativada, a imagem é obrigatória. O bot aceita somente imagem e limita o arquivo a 8 MB. Não solicite documentos ou dados pessoais reais.','hint'));
- const bannerField=makeField(formPage,'Banner do painel público','Para anexar o arquivo diretamente, use /painelrecrutamento → Configurações → Banner do painel no Discord. O link salvo aqui é compartilhado com o bot.');
- const bannerInput=el('input');bannerInput.type='url';bannerInput.placeholder='https://.../banner.png';bannerInput.maxLength=500;bannerInput.value=cfg.bannerUrl||'';
- bannerInput.oninput=()=>{cfg.bannerUrl=bannerInput.value.trim()||null;mark();};
- bannerField.append(bannerInput);
- if(cfg.bannerUrl){const preview=el('img');preview.src=cfg.bannerUrl;preview.alt='Prévia do banner do recrutamento';preview.loading='lazy';preview.style.maxWidth='100%';preview.style.maxHeight='180px';preview.style.objectFit='contain';preview.style.borderRadius='12px';bannerField.append(preview);}
-
- const qPage=pages.questions;qPage.append(el('h3','Banco de perguntas'),el('p','O candidato responde perguntas abertas diretamente no ticket privado. Cada pergunta tem o tempo definido pelo sistema do bot.'));
- const qCount=el('p',cfg.questions.length+' de 30 perguntas cadastradas','recruit-v2-count');qPage.append(qCount);
- const qList=el('div',undefined,'recruit-v2-question-list');
- const drawQuestions=()=>{
-  qList.replaceChildren();qCount.textContent=cfg.questions.length+' de 30 perguntas cadastradas';
-  cfg.questions.forEach((question,index)=>{
-   const card=el('article',undefined,'recruit-v2-question'),head=el('div',undefined,'recruit-v2-question-head');
-   head.append(el('strong','Pergunta '+(index+1)));
-   const controls=el('div',undefined,'recruit-v2-q-actions');
-   for(const [label,delta] of [['↑',-1],['↓',1]]){const move=el('button',label,'button ghost');move.type='button';move.disabled=index+delta<0||index+delta>=cfg.questions.length;move.onclick=()=>{const next=index+delta;[cfg.questions[index],cfg.questions[next]]=[cfg.questions[next],cfg.questions[index]];mark();drawQuestions();};controls.append(move);}
-   const remove=el('button','Remover','button ghost');remove.type='button';remove.onclick=()=>{cfg.questions.splice(index,1);mark();drawQuestions();};controls.append(remove);head.append(controls);
-   const input=el('textarea');input.rows=2;input.maxLength=900;input.value=question;input.placeholder='Digite a pergunta aberta de RP';input.oninput=()=>{cfg.questions[index]=input.value;mark();};card.append(head,input);qList.append(card);
-  });
- };
- drawQuestions();qPage.append(qList);
- const addQuestion=el('button','＋ Adicionar pergunta','button ghost');addQuestion.type='button';addQuestion.disabled=cfg.questions.length>=30;addQuestion.onclick=()=>{if(cfg.questions.length>=30)return;cfg.questions.push('Nova pergunta de RP');mark();drawQuestions();addQuestion.disabled=cfg.questions.length>=30;};qPage.append(addQuestion);
- const footer=el('div',undefined,'recruit-v2-footer'),save=el('button','Salvar configurações','button'),saveStatus=el('p','','recruit-v2-save-status');save.type='button';save.disabled=true;
- save.onclick=async()=>{if(saving)return;saving=true;save.disabled=true;save.textContent='Salvando...';saveStatus.textContent='Gravando as opções deste servidor...';saveStatus.className='recruit-v2-save-status';
-  try{
-   const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({config:cfg,updatedAt:cache.updatedAt||null})});
-   state.recruitV2Cache={...cache,config:result.config,updatedAt:result.updatedAt};dirty=false;
-   saveStatus.textContent='Configurações confirmadas no banco. O Nero Bot busca a atualização automaticamente em até 60 segundos.';
-   saveStatus.className='recruit-v2-save-status success';
-  }catch(e){saveStatus.textContent=e.message||'Não foi possível salvar';saveStatus.className='recruit-v2-save-status error';await uiNotice(saveStatus.textContent,'Erro ao salvar recrutamento');}
-  finally{saving=false;save.textContent='Salvar configurações';save.disabled=!dirty;}
- };
- footer.append(save,saveStatus);wrap.append(footer);
- rows.append(wrap);
+ const panel=el('section',undefined,'recruit-v2-shell');
+ const head=el('div',undefined,'recruit-v2-top'),intro=el('div');
+ intro.append(
+  el('span','FLUXO OFICIAL · DISCORD','recruit-v2-kicker'),
+  el('h2','Recrutamento gerenciado no Nero Bot'),
+  el('p','Candidaturas, perguntas, tickets privados, anexos, correção e aprovação são executados diretamente no Discord. O site não usa mais o formulário antigo nem altera candidaturas.')
+ );
+ head.append(intro);panel.append(head);
+ const steps=el('div',undefined,'recruit-v2-content');
+ const items=[
+  ['01 · Publicar o painel','No servidor, use /painelrecrutamento e escolha o canal. O bot publica o painel Components V2.'],
+  ['02 · Configurar o processo','Abra as configurações do painel. Defina categoria dos tickets, canal de relatórios, anúncios e cargos.'],
+  ['03 · Gerenciar perguntas','Em Gerenciar perguntas, selecione qualquer pergunta para editar, remover ou mudar a ordem. Também é possível adicionar novas perguntas. O banco existente é preservado.'],
+  ['04 · Anexos e identidade visual','Na opção Banner do painel, anexe a imagem diretamente pelo Discord. A mensagem publicada é atualizada sem duplicação.'],
+  ['05 · Candidaturas e avaliação','O candidato preenche nome RP, ID RP e imagem exigida; depois responde às perguntas abertas em ticket privado. A equipe avalia pelo painel do bot.']
+ ];
+ for(const [title,description] of items){const card=el('article',undefined,'recruit-v2-stat');card.append(el('strong',title),el('p',description));steps.append(card);}
+ panel.append(steps);
+ panel.append(el('p','As perguntas salvas no Supabase continuam sendo sincronizadas com o Nero Bot. O editor do site não substitui esse banco por uma lista local.','hint'));
+ rows.append(panel);
 }
 function moduleHub(key){
  if(window.NeroV4?.renderHub?.(key,{state,openTab,requiredHours,allowedFeature}))return;
