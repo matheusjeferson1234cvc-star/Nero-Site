@@ -591,7 +591,7 @@ function renderRecruitmentModule(rows){
   'Por que conhecer as regras é essencial para um RP justo?'
  ];
  const cfg=cache.config?JSON.parse(JSON.stringify(cache.config)):{
-  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:false,questions:defaults.slice()
+  open:true,categoryId:null,reportChannelId:null,announcementChannelId:null,approvedRoleIds:[],removeRoleIds:[],recruiterRoleId:null,requireImage:true,questions:defaults.slice()
  };
  let dirty=false,saving=false;
  const mark=()=>{dirty=true;save.disabled=saving||!dirty;};
