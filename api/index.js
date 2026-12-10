@@ -61,17 +61,18 @@ const db=async(table,options={})=>{
  const headers={apikey:key,'Content-Type':'application/json',Prefer:options.prefer||'resolution=merge-duplicates,return=representation'};
  // Chaves sb_secret_ não são JWT e não devem ser enviadas como Bearer.
  if(!key.startsWith('sb_secret_'))headers.Authorization=`Bearer ${key}`;
+ const method=options.method||'GET',retryable=['GET','PATCH','DELETE','HEAD'].includes(method);
  let response,lastError;
  for(let attempt=0;attempt<3;attempt++){
   try{
-   response=await fetch(endpoint,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});
+   response=await fetch(endpoint,{method,headers,body:options.body?JSON.stringify(options.body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});
    if(response.ok)return response.json();
    const detail=(await response.text()).slice(0,180);
-   if(![429,502,503,504].includes(response.status)||attempt===2)throw Error(`Supabase ${response.status}: ${detail}`);
+   if(!retryable||![429,502,503,504].includes(response.status)||attempt===2)throw Error(`Supabase ${response.status}: ${detail}`);
    lastError=Error(`Supabase ${response.status}`);
   }catch(error){
    lastError=error;
-   if(attempt===2||/^Supabase (?!429|502|503|504)/.test(error.message))throw error;
+   if(attempt===2||!retryable||/^Supabase (?!429|502|503|504)/.test(error.message))throw error;
   }
   await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
  }
