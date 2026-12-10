@@ -978,7 +978,6 @@ module.exports=async(req,res)=>{
      'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
-     'bot-provas':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
      'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
      'bot-relatorios':{presenceLogChannelId:normalized.presenceLogChannelId,presenceReportsEnabled:normalized.presenceReportsEnabled}
     };
