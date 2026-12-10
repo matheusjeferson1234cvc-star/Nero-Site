@@ -155,3 +155,10 @@ Em 10/12/2026 foi criada a primeira versão do fluxo de anexos diretos:
 **Mensagem planejada para Atualizações Oficiais (não publicada ainda):**
 
 > A equipe Nero agradece a todos pela paciência durante este período. Pedimos desculpas pela demora no retorno do site e do bot. Estamos finalizando ajustes, revisando os sistemas e realizando testes para entregar uma plataforma mais estável, organizada e confiável. Obrigado por continuarem com a gente!
+
+### Validação desta entrega de anexos
+
+- A migração do bucket foi aplicada com sucesso no Supabase e a consulta posterior confirmou os limites e tipos de arquivo configurados.
+- Os dois workflows do repositório do site (Nero Site - Validacao e Testes Nero Recrutamento) concluíram com sucesso no commit de código `bcfb8c14b045788d4fe413e15a258becc757e18e`.
+- A análise de segurança do Supabase não retornou alertas no nível warning ou superior.
+- **Não significa deploy na Discloud:** o código está no GitHub/main e validado pelo CI; ainda é necessário publicar/reiniciar o site na Discloud e testar um upload real em cada tipo de módulo. Nenhum deploy do bot foi realizado nesta etapa.
