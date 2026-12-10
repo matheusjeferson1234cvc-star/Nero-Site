@@ -17,3 +17,8 @@ test('rejeita opção de ticket com identificador inválido',()=>{
  const cfg=schema.defaults();cfg.modules={support:{options:[{label:'Ajuda',value:'ID inválido'}]}};
  assert.throws(()=>schema.normalize(cfg),/identificador/);
 });
+
+test('rejeita identificadores duplicados nas opções do Atendimento',()=>{
+ const cfg=schema.defaults();cfg.modules={support:{options:[{label:'Ajuda',value:'ajuda'},{label:'Suporte',value:'ajuda'}]}};
+ assert.throws(()=>schema.normalize(cfg),/devem ser únicos/);
+});
