@@ -91,3 +91,15 @@ A decisão de produto é unificar a experiência do painel sem apagar a distinç
 - GitHub Actions verifica código e empacotamento; não prova que o processo esteja online na Discloud.
 - Não foi possível confirmar por esta auditoria o estado das variáveis no painel Discloud, o valor do segredo compartilhado, as permissões reais do bot ou o estado atual do Supabase.
 - Nenhum arquivo de dados, candidatura, registro ou histórico de produção deve ser apagado durante a limpeza do código.
+
+## 9. Banco Supabase conectado — verificação real
+
+Foi possível consultar o projeto Supabase **Central de horas** (`tghproklyflqothmccft`):
+
+- Projeto ativo e saudável.
+- As tabelas operacionais esperadas estão presentes, incluindo `guild_settings`, `guild_members`, `shift_cards`, `attendance_days`, `absence_justifications`, `attendance_warnings`, `nero_module_snapshots`, tabelas de provas, recrutamento e metas.
+- As colunas `bot_config`, revisões, `meta_config` e `recruitment_v2_config` existem em `guild_settings`.
+- RLS está habilitado nas tabelas consultadas.
+- Os verificadores de segurança, performance e saúde do projeto não retornaram alertas.
+
+**Dívida de versionamento:** o Supabase registra 13 migrações aplicadas, enquanto o repositório do site contém somente duas migrações versionadas. O banco atual está preparado, mas o Git não consegue recriar sozinho todo o esquema histórico a partir da pasta `supabase/migrations`. Antes de qualquer nova instalação ou ambiente de teste, precisamos recuperar/registrar as migrações históricas faltantes sem reaplicá-las no banco de produção.
