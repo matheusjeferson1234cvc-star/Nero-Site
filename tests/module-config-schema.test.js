@@ -50,3 +50,33 @@ test('reuniões aceitam solicitação de publicação identificada e não repete
  assert.equal(cfg.modules.meetings.publishRequestId,request);
  assert.throws(()=>schema.normalize({...schema.defaults(),modules:{meetings:{publishRequestId:'x'}}}),/Identificador de publicação inválido/);
 });
+
+test('mantém um banner independente por painel e servidor no contrato do site',()=>{
+ const images={
+  support:'https://assets.example.com/atendimento.png',
+  meetings:'https://assets.example.com/reunioes.webp',
+  hierarchy:'https://assets.example.com/hierarquia.jpg',
+  competitions:'https://assets.example.com/competicoes.gif',
+  boletins:'https://assets.example.com/boletins.png'
+ };
+ const cfg=schema.mergeStored({modules:{
+  support:{bannerUrl:images.support},
+  meetings:{bannerUrl:images.meetings},
+  hierarchy:{bannerUrl:images.hierarchy},
+  competitions:{bannerUrl:images.competitions},
+  boletins:{bannerUrl:images.boletins}
+ }});
+ for(const key of Object.keys(images))assert.equal(cfg.modules[key].bannerUrl,images[key]);
+ assert.throws(()=>schema.normalize({...schema.defaults(),modules:{meetings:{bannerUrl:'http://assets.example.com/banner.png'}}}),/HTTPS/);
+});
+test('painéis de ponto, justificativas e boas-vindas aceitam imagem estática anexada',()=>{
+ const cfg=schema.mergeStored({
+  panel:{customGif:'https://assets.example.com/ponto.png'},
+  justifications:{panelVisual:{customGif:'https://assets.example.com/justificativa.webp'}},
+  welcome:{join:{gif:'https://assets.example.com/entrada.jpg'},leave:{gif:'https://assets.example.com/saida.gif'}}
+ });
+ assert.equal(cfg.panel.customGif,'https://assets.example.com/ponto.png');
+ assert.equal(cfg.justifications.panelVisual.customGif,'https://assets.example.com/justificativa.webp');
+ assert.equal(cfg.welcome.join.gif,'https://assets.example.com/entrada.jpg');
+ assert.equal(cfg.welcome.leave.gif,'https://assets.example.com/saida.gif');
+});
