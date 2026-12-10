@@ -1257,7 +1257,7 @@ function moduleReportPage(){
   const sync=cache.syncStatus||{};wrap.append(el('p','Último contato do bot: '+(sync.lastSeenAt?date(sync.lastSeenAt):'Ainda não recebido')+' · Última sincronização concluída: '+(sync.lastSuccessAt?date(sync.lastSuccessAt):'Ainda não concluída')+(sync.lastError?' · Aviso: '+sync.lastError:''),'hint'));
  const names=new Map((state.data?.members||[]).map(x=>[String(x.user_id),x.display_name||x.username||x.user_id]));
  const label=id=>names.get(String(id))||String(id);
- const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p','Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
+ const snapshot=cache.snapshot,wrap=el('div',undefined,'bot-config-form');root.append(el('p',tab==='bot-config-modulos'?'Configurações sincronizadas por módulo.':'Dados recentes do módulo. Gerencie pelo Discord.','hint'),wrap);
  const list=tab==='bot-reunioes'?snapshot.meetings:tab==='bot-cursos'?snapshot.courses:snapshot.tickets;
  const statuses={scheduled:'Agendada',started:'Em andamento',closed:'Encerrada',inscrito:'Inscrito',aprovado:'Aprovado',reprovado:'Reprovado'};
  if(!list?.length){note(wrap,'Nenhum registro neste módulo.');return}
