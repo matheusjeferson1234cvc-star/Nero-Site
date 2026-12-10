@@ -5,7 +5,7 @@
   configuracoes:{title:'Configurações gerais',items:[['Configurações','configuracoes']]},
   administracao:{title:'Central do líder',items:[['Central do líder','administracao'],['Central de logs','bot-logs']]},
   bateponto:{title:'Bate-ponto',items:[['Visão geral','bateponto'],['Regras e horas','bot-geral'],['Turnos e cargos','bot-turnos'],['Canais e logs','bot-canais'],['Painel do Discord','bot-painel']]},
-  recrutamento:{title:'Recrutamento',items:[['Painel de recrutamento','recrutamento'],['Configurações e perguntas','recruitment-review']]},
+  recrutamento:{title:'Recrutamento',items:[['Painel de recrutamento','recrutamento'],['Painel no Discord','recruitment-review']]},
   provas:{title:'Provas da Academia',items:[['Gerenciar provas','provas']]},
   metas:{title:'Metas diárias',items:[['Metas e entregas','metas']]},
   boletins:{title:'Boletins',items:[['Registros','boletins'],['Configuração e painel','bot-boletins']]},
