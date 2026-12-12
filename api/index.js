@@ -498,9 +498,9 @@ module.exports=async(req,res)=>{
    try{const origin=new URL(req.headers.origin);if(origin.protocol!=='https:'||origin.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}
    const d=req.body||{},mime=String(d.mimeType||'').toLowerCase(),name=String(d.fileName||'').slice(0,120),encoded=String(d.data||'');
    const extensions={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'};
-   if(!extensions[mime]||!encoded||encoded.length>8500000)return json(res,400,{error:'Imagem inválida. Use PNG, JPG, WEBP ou GIF de até 6 MB.'});
+   if(!extensions[mime]||!encoded||encoded.length>17000000)return json(res,400,{error:'Imagem inválida. Use PNG, JPG, WEBP ou GIF de até 12 MB.'});
    let bytes;try{bytes=Buffer.from(encoded,'base64')}catch{return json(res,400,{error:'Arquivo de imagem inválido'})}
-   if(!bytes.length||bytes.length>6*1024*1024)return json(res,400,{error:'A imagem deve ter até 6 MB'});
+   if(!bytes.length||bytes.length>12*1024*1024)return json(res,400,{error:'A imagem deve ter até 12 MB'});
    const signature=bytes.subarray(0,12);
    const valid=(mime==='image/png'&&signature.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||
     (mime==='image/jpeg'&&signature[0]===255&&signature[1]===216&&signature[2]===255)||
@@ -509,7 +509,7 @@ module.exports=async(req,res)=>{
    if(!valid)return json(res,400,{error:'O conteúdo do arquivo não corresponde ao formato da imagem'});
    const purpose=String(d.purpose||'general').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40)||'general';
    const objectPath=gid+'/'+purpose+'/'+Date.now().toString(36)+'-'+crypto.randomBytes(8).toString('hex')+'.'+extensions[mime];
-   const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
+   const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,'').replace(/\/rest\/v1$/i,'');
    const key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
    if(!base||!key)return json(res,503,{error:'Armazenamento de imagens não está configurado'});
    const uploadUrl=base+'/storage/v1/object/nero-guild-assets/'+objectPath.split('/').map(encodeURIComponent).join('/');
