@@ -33,6 +33,7 @@ function assertResources(config,roles,channels,guildId){
  if(config.hierarchy){checkR(config.hierarchy.managerRoles);checkR(config.hierarchy.rankRoles);checkC([[config.hierarchy.channelId,text]]);if(config.hierarchy.warnings){checkR(config.hierarchy.warnings.managerRoles);checkR(config.hierarchy.warnings.roleIds.filter(Boolean));checkC([[config.hierarchy.warnings.publicationChannelId,text]]);}}
  if(config.competitions){checkR(config.competitions.roleIds);checkC([[config.competitions.announce,text],[config.competitions.logs,text],[config.competitions.winners,text]]);}
  if(config.exams){checkR(config.exams.reviewRoles);checkC([[config.exams.category,cat],[config.exams.logs,text],[config.exams.approved,text],[config.exams.rejected,text]]);}
- if(config.registration){checkR([config.registration.approvedRoleId].filter(Boolean));checkR(config.registration.reviewerRoleIds);checkC([[config.registration.logChannelId,text]]);}\n if(config.boletins){checkR([config.boletins.prisonRoleId,config.boletins.vehicleRoleId].filter(Boolean));checkC([[config.boletins.prisonChannelId,text],[config.boletins.vehicleChannelId,text]]);}
+ if(config.registration){checkR([config.registration.approvedRoleId].filter(Boolean));checkR(config.registration.reviewerRoleIds);checkC([[config.registration.logChannelId,text]]);}
+ if(config.boletins){checkR([config.boletins.prisonRoleId,config.boletins.vehicleRoleId].filter(Boolean));checkC([[config.boletins.prisonChannelId,text],[config.boletins.vehicleChannelId,text]]);}
 }
 module.exports={normalize,assertResources};
