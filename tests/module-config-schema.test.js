@@ -88,3 +88,10 @@ test('cargo automático de entrada é editável e validado no servidor seleciona
  assert.throws(()=>schema.assertResources(cfg,[],[{id:channel,type:0}],'999999999999999999'),/cargo inválido/);
  assert.throws(()=>schema.normalize({...schema.defaults(),welcome:{join:{roleId:'not-a-role'}}}),/Cargo de entrada inválido/);
 });
+
+
+test('registro usa somente TAG e nome no apelido automático',()=>{
+ const cfg=schema.mergeStored({modules:{registration:{nicknameTag:'BOPE',nicknameTemplate:'[{tag}] {name} | {id}'}}});
+ assert.equal(cfg.modules.registration.nicknameTemplate,'『{tag}』 {name}');
+ assert.equal(cfg.modules.registration.nicknameTemplate.includes('{id}'),false);
+});
