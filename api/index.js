@@ -121,7 +121,7 @@ const authorized=async(guild,user,req=null)=>{
    if(current&&canManageGuild(current))return {view:true,edit:true,scope:'full',accessReason:'discord-administrator-oauth'};
   }catch{}
  }
- const ownerCanEdit=globalOwner&&(process.env.BOT_OWNER_EDIT_GUILDS||'').split(/[\s,;]+/).includes(guild);
+ const ownerCanEdit=globalOwner; // O dono global do Nero pode administrar as configurações em qualquer servidor conectado.
  // O dono global pode consultar sem token; ele não recebe edição irrestrita.
  if(globalOwner&&!process.env.DISCORD_BOT_TOKEN)return {view:true,edit:false,accessReason:'discord-bot-not-configured'};
  let info;
