@@ -476,6 +476,8 @@ module.exports=async(req,res)=>{
     try{
      const connected=new Set(rows.map(g=>String(g.guild_id)));
      const guilds=await ownDiscordGuilds(oauth);
+     const iconById=new Map(guilds.map(g=>[String(g.id),typeof g.icon==='string'&&/^(a_)?[a-f0-9]{32}$/i.test(g.icon)?g.icon:null]));
+     for(const g of permitted)g.icon=iconById.get(String(g.guild_id))||null;
      managedGuilds=guilds.filter(canManageGuild).map(g=>({
       guild_id:g.id,name:String(g.name||'Servidor').slice(0,100),
       owner:g.owner===true,installed:connected.has(g.id),icon:typeof g.icon==='string'&&/^(a_)?[a-f0-9]{32}$/i.test(g.icon)?g.icon:null
