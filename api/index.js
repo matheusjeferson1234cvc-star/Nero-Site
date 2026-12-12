@@ -7,6 +7,7 @@ const recruitmentReviewAdmin=require('../recruitment-review-admin');
 const recruitmentPublish=require('../recruitment-publish');
 const neroUpdates=require('../nero-updates');
 const crypto=require('node:crypto');
+const { reportSiteError }=require('../site-error-monitor');
 const cookieValues=(req,key)=>String(req.headers.cookie||'').split(';').map(part=>{const i=part.indexOf('=');return i<0?null:[part.slice(0,i).trim(),part.slice(i+1).trim()]}).filter(pair=>pair&&pair[0]===key).map(pair=>pair[1]);
 const cookie=(req,key)=>cookieValues(req,key).at(-1)||'';
 const json=(res,status,data)=>{res.status(status).setHeader('Cache-Control','no-store');res.json(data)};
@@ -1057,5 +1058,5 @@ module.exports=async(req,res)=>{
    return json(res,200,{ok:true,guildId:gid,updatedAt:saved[0].updated_at});
   }
   return json(res,404,{error:'Rota não encontrada'});
- }catch(e){console.error(e);return json(res,500,{error:'Falha na integração; confira as configurações do servidor'})}
+ }catch(e){console.error('[Nero Site API] Falha na rota '+String(req.centralRoute||req.query?.centralRoute||'desconhecida')+':',e);reportSiteError(e,{route:'/api/'+String(req.centralRoute||req.query?.centralRoute||'desconhecida'),method:req.method}).catch(()=>{});return json(res,500,{error:'Falha na integração; confira as configurações do servidor'})}
 };
