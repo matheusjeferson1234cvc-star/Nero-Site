@@ -509,7 +509,7 @@ module.exports=async(req,res)=>{
    if(!valid)return json(res,400,{error:'O conteúdo do arquivo não corresponde ao formato da imagem'});
    const purpose=String(d.purpose||'general').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40)||'general';
    const objectPath=gid+'/'+purpose+'/'+Date.now().toString(36)+'-'+crypto.randomBytes(8).toString('hex')+'.'+extensions[mime];
-   const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
+   const base=String(process.env.SUPABASE_URL||'').replace(/\/+$/,'').replace(/\/rest\/v1$/i,'');
    const key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
    if(!base||!key)return json(res,503,{error:'Armazenamento de imagens não está configurado'});
    const uploadUrl=base+'/storage/v1/object/nero-guild-assets/'+objectPath.split('/').map(encodeURIComponent).join('/');
