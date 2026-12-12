@@ -21,6 +21,7 @@ create table if not exists public.nero_meta_submissions (
   user_id text not null,
   display_name text not null check (char_length(display_name) between 1 and 90),
   rp_id text not null check (char_length(rp_id) between 1 and 80),
+  quantity integer not null default 1 check (quantity between 1 and 99999),
   description text not null check (char_length(description) between 5 and 1500),
   evidence_url text not null,
   day date not null,
@@ -35,6 +36,7 @@ create table if not exists public.nero_meta_submissions (
 );
 
 alter table public.nero_meta_submissions
+  add column if not exists quantity integer not null default 1 check (quantity between 1 and 99999),
   add column if not exists review_channel_id text,
   add column if not exists review_message_id text;
 
