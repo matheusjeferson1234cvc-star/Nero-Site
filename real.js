@@ -1166,9 +1166,9 @@ function makeDiscordPreview(kind,getVisual){
  const desc=el('p',undefined,'discord-preview-description'),gif=el('img');
  gif.className='discord-preview-gif';gif.alt='Animação configurada para este painel';gif.loading='lazy';gif.hidden=true;
  const imageError=el('p',undefined,'discord-preview-image-hint');imageError.hidden=true;
- embed.append(title,desc,gif,imageError);
+ if(kind==='registro'){embed.classList.add('discord-preview-registration');embed.append(gif,imageError,title,desc)}else embed.append(title,desc,gif,imageError);
  const actions=el('div',undefined,'discord-preview-actions');
- const labels=kind==='ponto'?['Iniciar / Encerrar','Pausar / Retornar','Gerenciar equipe','Meus pontos','Configurações']:kind==='recrutamento'?['Participar','Pegar meu ID','Aprovados']:kind==='reunioes'?['Criar reunião','Gerenciar reuniões','Histórico e relatórios','Configurações']:['Enviar justificativa','Minhas solicitações'];
+ const labels=kind==='ponto'?['Iniciar / Encerrar','Pausar / Retornar','Gerenciar equipe','Meus pontos','Configurações']:kind==='recrutamento'?['Participar','Pegar meu ID','Aprovados']:kind==='reunioes'?['Criar reunião','Gerenciar reuniões','Histórico e relatórios','Configurações']:kind==='registro'?['📝 Registre-se','⚙️ Configurações']:['Enviar justificativa','Minhas solicitações'];
  for(const label of labels)actions.append(el('span',label,'discord-preview-action'));
  messageBody.append(author,embed,actions);message.append(avatar,messageBody);view.append(message);
  root.append(view,el('p','Prévia aproximada: os botões são ilustrativos. Nada é enviado ao Discord ao visualizar.','discord-preview-note'));
@@ -1366,11 +1366,11 @@ function botConfigPage(){
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
 if(state.tab==='bot-registro-config'){
- config.modules??={};const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleId:null,reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'[{tag}] {name} | {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
+ config.modules??={};const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleId:null,removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'[{tag}] {name} | {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
  const visual=section('Identidade do painel','Personalize o painel de registro no Discord. O GIF NERO REGISTRO pode ser usado como banner padrão ou substituído aqui.');
  field(visual,'Título do painel',x.panelTitle,v=>x.panelTitle=v,{max:100});field(visual,'Descrição',x.panelDescription,v=>x.panelDescription=v,{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'registro');
  const access=section('Aprovação e LOG','Defina quem recebe o cargo e onde a equipe acompanha os registros.');
- field(access,'Sistema de registro ativo',x.enabled,v=>x.enabled=v,{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);drop(access,'Cargo de aprovado / Novato',roleOptions,x.approvedRoleId,v=>x.approvedRoleId=v||null);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>x.reviewerRoleIds=v,25);
+ field(access,'Sistema de registro ativo',x.enabled,v=>x.enabled=v,{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);drop(access,'Cargo de aprovado / Novato',roleOptions,x.approvedRoleId,v=>x.approvedRoleId=v||null);rolesMulti(access,'Cargos para remover após aprovação',x.removeRoleIds||[],v=>x.removeRoleIds=v,25);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>x.reviewerRoleIds=v,25);
  const identity=section('TAG e apelido automático','A TAG e o modelo serão aplicados quando o registro for aprovado.');
  field(identity,'TAG padrão',x.nicknameTag,v=>x.nicknameTag=v,{max:24});field(identity,'Modelo de apelido',x.nicknameTemplate,v=>x.nicknameTemplate=v,{max:100});
  identity.append(el('p','Variáveis disponíveis: {tag}, {name} e {id}. Exemplo: [{tag}] {name} | {id}.','hint'));
