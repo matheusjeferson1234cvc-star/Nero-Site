@@ -1022,6 +1022,7 @@ module.exports=async(req,res)=>{
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
      'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
+     'bot-registro-config':{modules:{...(config.bot_config?.modules||{}),registration:normalized.modules.registration}},
      'bot-relatorios':{presenceLogChannelId:normalized.presenceLogChannelId,presenceReportsEnabled:normalized.presenceReportsEnabled}
     };
     // Nunca confirmar silenciosamente uma aba sem mapeamento: isso gravava
