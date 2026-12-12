@@ -6,9 +6,9 @@ const shifts=['Manhã','Tarde','Noite','Madrugada'];
 const visibleShifts=()=>state.data?.viewScope==='shift'?shifts.filter(k=>(state.data.allowedShifts||[]).includes(shortShift[k])):shifts;
 const api=async (path,options={})=>{const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d;try{d=await r.json()}catch{throw Error(r.status===444?'O servidor de hospedagem encerrou o envio da imagem. Tente novamente com um arquivo menor.':'A API não respondeu em JSON. Confira se a rota da API está publicada na aplicação do site na Discloud (possível erro 404).')}if(!r.ok)throw Error(d.error||`Erro HTTP ${r.status}`);return d};
 async function preparePanelImage(file){
- if(file.type==='image/gif'){if(file.size>3.5*1024*1024)throw Error('GIF animado: use um arquivo de até 3,5 MB.');return file;}
+ if(file.type==='image/gif'){if(file.size>10*1024*1024)throw Error('GIF animado: use um arquivo de até 10 MB.');return file;}
  if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Formato não suportado. Use PNG, JPG, WEBP ou GIF.');
- if(file.size>15*1024*1024)throw Error('A imagem original ultrapassa 15 MB.');
+ if(file.size>20*1024*1024)throw Error('A imagem original ultrapassa 20 MB.');
  if(typeof createImageBitmap!=='function')return file.size<=3.5*1024*1024?file:(()=>{throw Error('Seu navegador não permite reduzir esta imagem. Envie uma versão menor.');})();
  const bitmap=await createImageBitmap(file);
  try{
@@ -18,14 +18,14 @@ async function preparePanelImage(file){
    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
    for(const quality of [0.84,0.74,0.64,0.54]){
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
-    if(blob&&blob.size<=3.5*1024*1024)return new File([blob],(file.name.replace(/\.[^.]+$/,'')||'nero-painel')+'.webp',{type:'image/webp',lastModified:Date.now()});
+    if(blob&&blob.size<=10*1024*1024)return new File([blob],(file.name.replace(/\.[^.]+$/,'')||'nero-painel')+'.webp',{type:'image/webp',lastModified:Date.now()});
    }
   }
   throw Error('Não foi possível reduzir a imagem para o limite seguro de envio.');
  }finally{bitmap.close?.();}
 }
 function imageUploadField(container,label,value,onChange,purpose='panel'){
- const guildId=state.guild;const box=el('div',undefined,'bot-field nero-image-upload'),title=el('span',label),preview=el('img'),status=el('small','PNG, JPG e WEBP são reduzidos automaticamente. GIF animado: até 3,5 MB.','hint'),input=el('input'),actions=el('div',undefined,'field-row'),remove=el('button','Remover imagem','button ghost');
+ const guildId=state.guild;const box=el('div',undefined,'bot-field nero-image-upload'),title=el('span',label),preview=el('img'),status=el('small','PNG, JPG e WEBP são reduzidos automaticamente. GIF animado: até 10 MB.','hint'),input=el('input'),actions=el('div',undefined,'field-row'),remove=el('button','Remover imagem','button ghost');
  input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif';input.disabled=!state.canEdit;
  preview.alt='Prévia da imagem';preview.style.cssText='display:block;max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin:8px 0';
  const refresh=()=>{preview.hidden=!value;if(value)preview.src=value;else preview.removeAttribute('src');remove.hidden=!value};
