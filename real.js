@@ -1373,7 +1373,23 @@ if(state.tab==='bot-registro-config'){
  field(identity,'TAG padrão',x.nicknameTag,v=>x.nicknameTag=v,{max:24});field(identity,'Modelo de apelido',x.nicknameTemplate,v=>x.nicknameTemplate=v,{max:100});
  identity.append(el('p','Variáveis disponíveis: {tag}, {name} e {id}. Exemplo: [{tag}] {name} | {id}.','hint'));
  const history=section('Histórico de registros','Os registros aprovados e reprovados serão preservados no histórico do servidor, com data, responsável, ID e resultado. A foto enviada ficará vinculada ao registro.');
- history.append(el('p','A consulta do histórico ficará disponível nesta área após a ativação do módulo no bot.','hint'));
+ const records=Array.isArray(state.data?.registrationRecords)?state.data.registrationRecords:[];
+ history.append(el('p',records.length+' registro(s) sincronizado(s) no histórico permanente.','hint'));
+ const list=el('div',undefined,'nero-registration-history');
+ if(!records.length)list.append(el('p','Nenhum registro recebido ainda. Os próximos envios e decisões aparecerão aqui.','hint'));
+ for(const item of records){
+  const card=el('article',undefined,'nero-history-card');
+  const heading=el('div',undefined,'nero-history-heading');
+  heading.append(el('strong',String(item.id||'').slice(0,8).toUpperCase()),el('span',item.status==='approved'?'APROVADO':item.status==='rejected'?'REPROVADO':'PENDENTE','nero-history-status '+(item.status||'pending')));
+  const detail=el('p',(item.city_name||'—')+' · ID '+(item.player_id||'—')+' · WhatsApp '+(item.whatsapp||'—'),'');
+  const date=el('small',item.submitted_at?new Date(item.submitted_at).toLocaleString('pt-BR'):'Data não informada','hint');
+  card.append(heading,detail,date);
+  if(item.evidence_url){const link=el('a','Abrir foto do registro','button ghost');link.href=item.evidence_url;link.target='_blank';link.rel='noopener noreferrer';card.append(link)}
+  if(item.reviewed_by)card.append(el('small','Analisado por '+item.reviewed_by+(item.reviewed_at?' em '+new Date(item.reviewed_at).toLocaleString('pt-BR'):''),'hint'));
+  if(item.rejection_reason)card.append(el('p','Motivo: '+item.rejection_reason,'hint'));
+  list.append(card);
+ }
+ history.append(list);
  const preview=makeDiscordPreview('registro',()=>({title:x.panelTitle,description:x.panelDescription+'\n\nFormulário: nome na cidade, ID, WhatsApp e foto do registro.\nTAG automática após aprovação: '+(x.nicknameTag||'Não definida')}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
 }
 if(state.tab==='bot-atendimento-config'){
