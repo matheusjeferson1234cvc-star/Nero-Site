@@ -1155,7 +1155,7 @@ function makeDiscordPreview(kind,getVisual){
  const root=el('aside',undefined,'discord-preview-panel');
  root.append(el('span','PRÉVIA AO VIVO','discord-preview-kicker'),el('h3','Visual no Discord'));
  const view=el('div',undefined,'discord-preview-window');
- view.append(el('div',kind==='ponto'?'# bate-ponto':kind==='recrutamento'?'# recrutamento':kind==='boasvindas'?'# boas-vindas':'# justificativas','discord-preview-channel'));
+ view.append(el('div',kind==='ponto'?'# bate-ponto':kind==='recrutamento'?'# recrutamento':kind==='boasvindas'?'# boas-vindas':kind==='registro'?'# registro':'# justificativas','discord-preview-channel'));
  const message=el('div',undefined,'discord-preview-message');
  const avatar=el('span','C','discord-preview-avatar'),messageBody=el('div',undefined,'discord-preview-body');
  const author=el('div',undefined,'discord-preview-author');
