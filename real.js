@@ -202,7 +202,7 @@ const tabInfo={
  'boasvindas':['Boas-vindas e saída','Configurações exclusivas de entrada e saída do servidor'],
  'bot-boasvindas':['Configurações de boas-vindas','Canais, mensagens e identidade visual de entrada e saída'],
  'bot-alertas':['Advertências e notificações','Controle de avisos automáticos e mensagens'],
- 'bot-atendimento-config':['Configuração do Atendimento','Categoria, cargos, opções, limites e aparência dos tickets'],
+ 'bot-atendimento-config':['Configuração do Atendimento','Categoria, cargos, opções, limites e aparência dos tickets'],\n 'bot-registro-config':['Configuração do Registro','Formulário, cargo de aprovado, TAG automática, LOG, banner e histórico'],
  'bot-reunioes-config':['Logs e canais de reuniões','Canal de avisos, categoria e relatórios'],
  'bot-reunioes-painel':['Painel e publicação de reuniões','Banner, prévia e publicação da central no Discord'],
  'bot-hierarquia':['Configuração da Hierarquia','Cargos, gestores, publicação e aparência do efetivo'],
@@ -216,7 +216,7 @@ const moduleDefs={
  sistemas:{title:'Central de Sistemas',intro:'Selecione uma função para este servidor. Cada sistema tem sua própria área, sem misturar seus dados.',icon:'ico-spark',items:[
   ['bateponto','Bate-ponto · Sistema completo','Equipes, cartões, turnos, justificativas, logs, relatórios e todas as configurações.','ico-clock'],
   ['bot-reunioes','Reuniões V2','Presenças, faltas e justificativas de reuniões.','ico-calendar'],
-  ['bot-atendimento','Atendimento','Tickets e situação dos atendimentos.','ico-users'],
+  ['bot-atendimento','Atendimento','Tickets e situação dos atendimentos.','ico-users'],\n  ['bot-registro-config','Registro','Formulário, aprovação, TAG, cargo, LOG, banner e histórico de registros.','ico-file'],
   ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','ico-users'],
 
 
@@ -280,12 +280,12 @@ const moduleDefs={
 const parentTab=tab=>{
  if(tab==='bot-justificativas')return 'justificativas';
  if(tab==='bot-provas')return 'provas';
- if(['bateponto','bot-reunioes','bot-atendimento'].includes(tab))return 'sistemas';
+ if(['bateponto','bot-reunioes','bot-atendimento','bot-registro-config'].includes(tab))return 'sistemas';
  if(['boasvindas','bot-boasvindas'].includes(tab))return 'boasvindas';
  if(['jornada','resultados','administracao','configuracoes'].includes(tab))return 'bateponto';
  return (state.navOrigin&&moduleDefs[state.navOrigin]?.items.some(item=>item[0]===tab)?state.navOrigin:null)||Object.keys(moduleDefs).find(key=>key!=='sistemas'&&moduleDefs[key].items.some(item=>item[0]===tab))||null;
 };
-const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-alertas','bot-atendimento-config','bot-reunioes-config','bot-reunioes-painel','bot-hierarquia','bot-competicoes','bot-boletins','bot-relatorios','site-preferencias']);
+const pointPages=new Set(['bateponto','jornada','resultados','administracao','configuracoes','ativos','cancelados','justificativas','advertencias','folgas','ranking','presenca','turno','mensal','relatorios','membros','permissoes','laboratorio','bot-geral','bot-turnos','bot-canais','bot-painel','bot-alertas','bot-atendimento-config','bot-registro-config','bot-reunioes-config','bot-reunioes-painel','bot-hierarquia','bot-competicoes','bot-boletins','bot-relatorios','site-preferencias']);
 const allowedFeature=tab=>tab!=='bot-cursos'&&(!['comunicados','atualizacoes','provas','recruitment-review'].includes(tab)||state.canEdit)&&(!tab.startsWith('bot-')||state.canEdit)&&(tab!=='permissoes'||state.canEdit)&&(tab!=='laboratorio'||!!state.data?.isBotOwner)&&(state.data?.viewScope!=='shift'||(!tab.startsWith('bot-')&&!['folgas','permissoes','laboratorio'].includes(tab)));
 function svgIcon(symbol){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ico');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+symbol);svg.append(use);return svg}
 function moduleCard({tab,title,description,icon,meta}){
@@ -1363,6 +1363,19 @@ function botConfigPage(){
   grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
+if(state.tab==='bot-registro-config'){
+ config.modules??={};const x=config.modules.registration??={enabled:false,logChannelId:null,approvedRoleId:null,reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'[{tag}] {name} | {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
+ const visual=section('Identidade do painel','Personalize o painel de registro no Discord. O GIF NERO REGISTRO pode ser usado como banner padrão ou substituído aqui.');
+ field(visual,'Título do painel',x.panelTitle,v=>x.panelTitle=v,{max:100});field(visual,'Descrição',x.panelDescription,v=>x.panelDescription=v,{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'registro');
+ const access=section('Aprovação e LOG','Defina quem recebe o cargo e onde a equipe acompanha os registros.');
+ field(access,'Sistema de registro ativo',x.enabled,v=>x.enabled=v,{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);drop(access,'Cargo de aprovado / Novato',roleOptions,x.approvedRoleId,v=>x.approvedRoleId=v||null);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>x.reviewerRoleIds=v,25);
+ const identity=section('TAG e apelido automático','A TAG e o modelo serão aplicados quando o registro for aprovado.');
+ field(identity,'TAG padrão',x.nicknameTag,v=>x.nicknameTag=v,{max:24});field(identity,'Modelo de apelido',x.nicknameTemplate,v=>x.nicknameTemplate=v,{max:100});
+ identity.append(el('p','Variáveis disponíveis: {tag}, {name} e {id}. Exemplo: [{tag}] {name} | {id}.','hint'));
+ const history=section('Histórico de registros','Os registros aprovados e reprovados serão preservados no histórico do servidor, com data, responsável, ID e resultado. A foto enviada ficará vinculada ao registro.');
+ history.append(el('p','A consulta do histórico ficará disponível nesta área após a ativação do módulo no bot.','hint'));
+ const preview=makeDiscordPreview('registro',()=>({title:x.panelTitle,description:x.panelDescription+'\n\nFormulário: nome na cidade, ID, WhatsApp e foto do registro.\nTAG automática após aprovação: '+(x.nicknameTag||'Não definida')}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
+}
 if(state.tab==='bot-atendimento-config'){
  config.modules??={};const x=config.modules.support??={title:'Central de Atendimento',description:'Olá! Seja bem-vindo(a) à nossa central de atendimento.',rules:'',footer:'Nero Bot • Sistema de Atendimento',color:'#DC2626',bannerUrl:null,iconUrl:null,categoryId:null,logChannelId:null,roleIds:[],limit:1,deleteDelay:5,mentionStaff:false,allowClaim:true,allowOwnerClose:false,allowTransfer:true,requestRating:false,opening:'Seu atendimento foi aberto. Aguarde nossa equipe.',inactivity:0};
  const visual=section('Identidade e painel','Personalize o painel público de atendimento.');
