@@ -1201,7 +1201,7 @@ async function fetchBotEditor(){
   const sequence=++botEditorLoadSequence;state.botLoading=true;state.botLoadingGuild=forGuild;
   try{const response=await api(botUrl(forGuild));if(sequence!==botEditorLoadSequence||forGuild!==state.guild)return;
    if(String(response.guildId||'')!==forGuild)throw Error('O Supabase retornou configurações de outro servidor. Recarregue e tente novamente.');
-   state.botEditor=response;state.botEditorGuild=forGuild;state.botDraft=response.config?JSON.parse(JSON.stringify(response.config)):null;state.botDirty=false;state.botError='';
+   state.botEditor=response;state.botEditorGuild=forGuild;state.botDraft=response.config?JSON.parse(JSON.stringify(response.config)):null;state.botDirty=false;state.botRegistrationDirtyFields=new Set();state.botError='';
   }catch(e){if(sequence===botEditorLoadSequence&&forGuild===state.guild)state.botError=e.message}
   finally{if(sequence===botEditorLoadSequence){state.botLoading=false;state.botLoadingGuild=null;render()}}
  }
@@ -1300,6 +1300,7 @@ function botConfigPage(){
  let livePreview=null;
  const section=(heading,description)=>{const body=el('section',undefined,'bot-section');body.append(el('h3',heading),el('p',description,'bot-section-description'));grid.append(body);return body};
  const update=()=>{state.botDirty=true;state.botError='';const msg=rows.querySelector('.bot-status');if(msg)msg.textContent='Alterações não salvas. Toque em Salvar para enviar ao bot.';livePreview?.()};
+ const markRegistrationField=(...keys)=>{state.botRegistrationDirtyFields??=new Set();for(const key of keys)state.botRegistrationDirtyFields.add(key)};
  const field=(wrap,label,value,change,{type='text',max=150,min,maxNum,step}={})=>{const box=el('label',undefined,'bot-field'+(type==='checkbox'?' bot-toggle':'')),text=el('span',label),i=el('input');i.type=type;if(type==='checkbox'){i.checked=!!value;i.setAttribute('role','switch');i.setAttribute('aria-checked',String(!!value));}else i.value=value??'';if(max)i.maxLength=max;if(min!==undefined)i.min=min;if(maxNum!==undefined)i.max=maxNum;if(step)i.step=step;
   i.onchange=()=>{if(type==='checkbox')i.setAttribute('aria-checked',String(i.checked));change(type==='checkbox'?i.checked:type==='number'?Number(i.value):i.value);update()};box.append(text,i);wrap.append(box);return i};
  const drop=(wrap,label,options,value,change,{navigationOnly=false}={})=>{const box=el('label',undefined,'bot-field'),title=el('span',label),sel=el('select');for(const [name,id] of options)sel.append(option(name,id));sel.value=value??'';sel.onchange=()=>{change(sel.value);if(!navigationOnly)update()};box.append(title,sel);wrap.append(box);return sel};
@@ -1378,11 +1379,11 @@ if(state.tab==='bot-registro-config'){
  config.modules??={};
  const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleIds:[],removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'『{tag}』 {name} {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
  const visual=section('Identidade do painel','Personalize o painel de registro no Discord. O GIF NERO REGISTRO pode ser usado como banner padrão ou substituído aqui.');
- field(visual,'Título do painel',x.panelTitle,v=>x.panelTitle=v,{max:100});field(visual,'Descrição',x.panelDescription,v=>x.panelDescription=v,{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'registro');
+ field(visual,'Título do painel',x.panelTitle,v=>{x.panelTitle=v;markRegistrationField('panelTitle')},{max:100});field(visual,'Descrição',x.panelDescription,v=>{x.panelDescription=v;markRegistrationField('panelDescription')},{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;markRegistrationField('bannerUrl');update()},'registro');
  const access=section('Aprovação e LOG','Defina quem recebe o cargo e onde a equipe acompanha os registros.');
- field(access,'Sistema de registro ativo',x.enabled,v=>x.enabled=v,{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);rolesMulti(access,'Cargos adicionados após aprovação (até 25)',x.approvedRoleIds||(x.approvedRoleId?[x.approvedRoleId]:[]),v=>{x.approvedRoleIds=v;delete x.approvedRoleId},25);rolesMulti(access,'Cargos para remover após aprovação',x.removeRoleIds||[],v=>x.removeRoleIds=v,25);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>x.reviewerRoleIds=v,25);
+ field(access,'Sistema de registro ativo',x.enabled,v=>{x.enabled=v;markRegistrationField('enabled')},{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>{x.logChannelId=v||null;markRegistrationField('logChannelId')});rolesMulti(access,'Cargos adicionados após aprovação (até 25)',x.approvedRoleIds||(x.approvedRoleId?[x.approvedRoleId]:[]),v=>{x.approvedRoleIds=v;delete x.approvedRoleId;markRegistrationField('approvedRoleIds')},25);rolesMulti(access,'Cargos para remover após aprovação',x.removeRoleIds||[],v=>{x.removeRoleIds=v;markRegistrationField('removeRoleIds')},25);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>{x.reviewerRoleIds=v;markRegistrationField('reviewerRoleIds')},25);
  const identity=section('Identidade e TAG','Defina a TAG que será aplicada ao apelido quando o registro for aprovado.');
- field(identity,'TAG padrão (sem os símbolos)',x.nicknameTag,v=>{x.nicknameTag=v;x.nicknameTemplate='『{tag}』 {name} {id}';update()},{max:24});
+ field(identity,'TAG padrão (sem os símbolos)',x.nicknameTag,v=>{x.nicknameTag=v;x.nicknameTemplate='『{tag}』 {name} {id}';markRegistrationField('nicknameTag','nicknameTemplate')},{max:24});
  identity.append(el('p','Formato automático: 『'+(x.nicknameTag||'TAG')+'』 Nome 125. O NERO usa TAG, nome e ID, sem barra ou ponto entre nome e ID.','hint'));
  const history=section('Histórico de registros','Os registros aprovados e reprovados serão preservados no histórico do servidor, com data, responsável, ID e resultado. A foto enviada ficará vinculada ao registro.');
  const records=Array.isArray(state.data?.registrationRecords)?state.data.registrationRecords:[];
@@ -1587,8 +1588,8 @@ if(state.tab==='bot-boasvindas'){
   const action=el('div',undefined,'bot-actions'),save=el('button','Salvar configurações do bot','button'),reload=el('button','Descartar alterações e recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
  save.type='button';save.onclick=async()=>{const forGuild=state.guild,revision=state.botEditor?.revision,draft=JSON.parse(JSON.stringify(state.botDraft));save.disabled=true;status.textContent='Salvando no servidor selecionado…';try{
    if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
-   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft})});if(forGuild!==state.guild)return;
-   state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botError='';
+   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft,...(state.tab==='bot-registro-config'?{changedFields:[...(state.botRegistrationDirtyFields||[])]}:{})})});if(forGuild!==state.guild)return;
+   state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botRegistrationDirtyFields=new Set();state.botError='';
    status.textContent='';status.hidden=true;await load();
   }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{save.disabled=false}}
   reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
