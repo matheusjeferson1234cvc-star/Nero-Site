@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const schema=require('../bot-config-schema');
+const moduleConfig=require('../module-config-schema');
 const role='123456789012345678',channel='223456789012345678',category='323456789012345678';
 test('mergeStored mantém módulos já salvos ao carregar o editor',()=>{
  const base=schema.defaults(),saved={...base,modules:{meetings:{noticeChannelId:channel,categoryId:category,reportChannelId:null}}};
@@ -90,6 +91,27 @@ test('cargo automático de entrada é editável e validado no servidor seleciona
 });
 
 
+test('salvar LOG ou TAG não apaga cargos e outras configurações de Registro',()=>{
+ const current={enabled:true,logChannelId:null,approvedRoleIds:[role],removeRoleIds:[channel],reviewerRoleIds:[category],nicknameTag:'ANTIGO',nicknameTemplate:'『{tag}』 {name} {id}',bannerUrl:null,panelTitle:'Central',panelDescription:'Descrição'};
+ const logOnly=moduleConfig.mergeRegistrationPatch(current,{...current,logChannelId:channel,approvedRoleIds:[],removeRoleIds:[],reviewerRoleIds:[],nicknameTag:''},['logChannelId']);
+ assert.equal(logOnly.logChannelId,channel);
+ assert.deepEqual(logOnly.approvedRoleIds,[role]);
+ assert.deepEqual(logOnly.removeRoleIds,[channel]);
+ assert.deepEqual(logOnly.reviewerRoleIds,[category]);
+ assert.equal(logOnly.nicknameTag,'ANTIGO');
+ const tagOnly=moduleConfig.mergeRegistrationPatch(logOnly,{...logOnly,nicknameTag:'BOPE',logChannelId:null,approvedRoleIds:[],removeRoleIds:[],reviewerRoleIds:[]},['nicknameTag','nicknameTemplate']);
+ assert.equal(tagOnly.nicknameTag,'BOPE');
+ assert.equal(tagOnly.logChannelId,channel);
+ assert.deepEqual(tagOnly.approvedRoleIds,[role]);
+ assert.deepEqual(tagOnly.removeRoleIds,[channel]);
+ assert.deepEqual(tagOnly.reviewerRoleIds,[category]);
+});
+test('a remoção intencional de todos os cargos é preservada como alteração explícita',()=>{
+ const current={approvedRoleIds:[role],approvedRoleId:role};
+ const cleared=moduleConfig.mergeRegistrationPatch(current,{approvedRoleIds:[]},['approvedRoleIds']);
+ assert.deepEqual(cleared.approvedRoleIds,[]);
+ assert.equal(Object.hasOwn(cleared,'approvedRoleId'),false);
+});
 test('registro usa TAG, nome e ID sem barra ou ponto',()=>{
  const cfg=schema.mergeStored({modules:{registration:{nicknameTag:'BOPE',nicknameTemplate:'[{tag}] {name} | {id}'}}});
  assert.equal(cfg.modules.registration.nicknameTemplate,'『{tag}』 {name} {id}');
