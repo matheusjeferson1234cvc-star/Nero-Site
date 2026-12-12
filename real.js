@@ -1366,14 +1366,14 @@ function botConfigPage(){
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
 if(state.tab==='bot-registro-config'){
- config.modules??={};const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleId:null,removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'[{tag}] {name} | {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
+ config.modules??={};const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleId:null,removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'『{tag}』 {name}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
  const visual=section('Identidade do painel','Personalize o painel de registro no Discord. O GIF NERO REGISTRO pode ser usado como banner padrão ou substituído aqui.');
  field(visual,'Título do painel',x.panelTitle,v=>x.panelTitle=v,{max:100});field(visual,'Descrição',x.panelDescription,v=>x.panelDescription=v,{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'registro');
  const access=section('Aprovação e LOG','Defina quem recebe o cargo e onde a equipe acompanha os registros.');
  field(access,'Sistema de registro ativo',x.enabled,v=>x.enabled=v,{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);drop(access,'Cargo de aprovado / Novato',roleOptions,x.approvedRoleId,v=>x.approvedRoleId=v||null);rolesMulti(access,'Cargos para remover após aprovação',x.removeRoleIds||[],v=>x.removeRoleIds=v,25);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>x.reviewerRoleIds=v,25);
- const identity=section('TAG e apelido automático','A TAG e o modelo serão aplicados quando o registro for aprovado.');
- field(identity,'TAG padrão',x.nicknameTag,v=>x.nicknameTag=v,{max:24});field(identity,'Modelo de apelido',x.nicknameTemplate,v=>x.nicknameTemplate=v,{max:100});
- identity.append(el('p','Variáveis disponíveis: {tag}, {name} e {id}. Exemplo: [{tag}] {name} | {id}.','hint'));
+ const identity=section('Identidade e TAG','Defina a TAG que será aplicada ao apelido quando o registro for aprovado.');
+ field(identity,'TAG padrão (sem os símbolos)',x.nicknameTag,v=>{x.nicknameTag=v;x.nicknameTemplate='『{tag}』 {name}';update()},{max:24});
+ identity.append(el('p','Formato automático: 『'+(x.nicknameTag||'TAG')+'』 Nome. O NERO usa somente a TAG e o nome informado no registro; não inclui ID, ponto ou barra.','hint'));
  const history=section('Histórico de registros','Os registros aprovados e reprovados serão preservados no histórico do servidor, com data, responsável, ID e resultado. A foto enviada ficará vinculada ao registro.');
  const records=Array.isArray(state.data?.registrationRecords)?state.data.registrationRecords:[];
  history.append(el('p',records.length+' registro(s) sincronizado(s) no histórico permanente.','hint'));
@@ -1392,7 +1392,7 @@ if(state.tab==='bot-registro-config'){
   list.append(card);
  }
  history.append(list);
- const preview=makeDiscordPreview('registro',()=>({title:x.panelTitle,customGif:x.bannerUrl,description:x.panelDescription+'\n\nFormulário: nome na cidade, ID, WhatsApp e foto do registro.\nTAG automática após aprovação: '+(x.nicknameTag||'Não definida')}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
+ const preview=makeDiscordPreview('registro',()=>({title:x.panelTitle,customGif:x.bannerUrl,description:x.panelDescription+'\n\nFormulário: nome na cidade, ID, WhatsApp e foto do registro.\nApelido após aprovação: 『'+(x.nicknameTag||'TAG')+'』 Nome}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
 }
 if(state.tab==='bot-atendimento-config'){
  config.modules??={};const x=config.modules.support??={title:'Central de Atendimento',description:'Olá! Seja bem-vindo(a) à nossa central de atendimento.',rules:'',footer:'Nero Bot • Sistema de Atendimento',color:'#DC2626',bannerUrl:null,iconUrl:null,categoryId:null,logChannelId:null,roleIds:[],limit:1,deleteDelay:5,mentionStaff:false,allowClaim:true,allowOwnerClose:false,allowTransfer:true,requestRating:false,opening:'Seu atendimento foi aberto. Aguarde nossa equipe.',inactivity:0};
