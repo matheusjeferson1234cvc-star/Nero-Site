@@ -526,7 +526,7 @@ module.exports=async(req,res)=>{
     if(req.method==='GET'){
      const [settings,submissions]=await Promise.all([
       db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
-      db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+yesterdayBR()+'&select=id,user_id,day,status,display_name,rp_id,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'})
+      db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+yesterdayBR()+'&select=id,user_id,day,status,display_name,rp_id,quantity,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'})
      ]);
      return json(res,200,{config:settings[0]?.meta_config||{},submissions});
     }
@@ -550,11 +550,11 @@ module.exports=async(req,res)=>{
      return json(res,200,{ok:true});
     }
     if(action==='submit'){
-     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),description=String(d.description||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
-     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||description.length<5||description.length>1500||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta ou comprovante inválidos'});
+     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),quantity=Number(d.quantity),description=String(d.description||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
+     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||!Number.isInteger(quantity)||quantity<1||quantity>99999||description.length<5||description.length>1500||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta ou comprovante inválidos'});
      const duplicate=await db('nero_meta_submissions',{query:metaFilter+'&user_id=eq.'+userId+'&day=eq.'+day+'&select=id&limit=1'});
      if(duplicate.length)return json(res,409,{error:'Você já registrou uma meta neste dia'});
-     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,description,evidence_url:evidenceUrl,day}});
+     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,quantity,description,evidence_url:evidenceUrl,day}});
      return json(res,201,{ok:true,id:created[0]?.id});
     }
     if(action==='decision'){
@@ -596,7 +596,7 @@ module.exports=async(req,res)=>{
    if(req.method==='GET'){
     const [settings,submissions,roles,channels]=await Promise.all([
      db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
-     db('nero_meta_submissions',{query:metaFilter+'&select=id,user_id,display_name,rp_id,description,evidence_url,day,submitted_at,status,reviewed_by,reviewed_at,rejection_reason&order=submitted_at.desc&limit=500'}),
+     db('nero_meta_submissions',{query:metaFilter+'&select=id,user_id,display_name,rp_id,quantity,description,evidence_url,day,submitted_at,status,reviewed_by,reviewed_at,rejection_reason&order=submitted_at.desc&limit=500'}),
      discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')
     ]);
     return json(res,200,{guildId:gid,config:settings[0]?.meta_config||{},submissions,
@@ -610,13 +610,13 @@ module.exports=async(req,res)=>{
    if(action==='settings'){
     const c=d.config||{},participantRoles=c.participantRoles,reviewerRoles=c.reviewerRoles;
     if(!Array.isArray(participantRoles)||!participantRoles.length||participantRoles.length>30||!participantRoles.every(x=>/^[0-9]{15,25}$/.test(String(x)))||!Array.isArray(reviewerRoles)||reviewerRoles.length>30||!reviewerRoles.every(x=>/^[0-9]{15,25}$/.test(String(x))))return json(res,400,{error:'Selecione cargos válidos'});
-    if(!/^[0-9]{15,25}$/.test(String(c.autoLogChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||''))||new Set([c.autoLogChannelId,c.resultChannelId,c.reviewChannelId]).size!==3)return json(res,400,{error:'Selecione três canais diferentes: autolog, resultado e análise'});
+    if(!/^[0-9]{15,25}$/.test(String(c.autoLogChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.resultChannelId||''))||!/^[0-9]{15,25}$/.test(String(c.reviewChannelId||''))||new Set([c.autoLogChannelId,c.resultChannelId,c.reviewChannelId]).size!==3|| (c.responsibleUserId&&!/^[0-9]{15,25}$/.test(String(c.responsibleUserId))))return json(res,400,{error:'Selecione três canais diferentes: autolog, resultado e análise'});
     if(c.bannerUrl&&(!/^https:\/\//i.test(c.bannerUrl)||String(c.bannerUrl).length>600))return json(res,400,{error:'Banner HTTPS inválido'});
     if(c.gifUrl&&(!/^https:\/\//i.test(c.gifUrl)||String(c.gifUrl).length>600))return json(res,400,{error:'GIF HTTPS inválido'});
     const [guildRoles,guildChannels]=await Promise.all([discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')]);
     const validRoles=new Set(guildRoles.filter(r=>r.id!==gid&&!r.managed).map(r=>r.id)),validChannels=new Set(guildChannels.filter(ch=>[0,5].includes(ch.type)).map(ch=>ch.id));
     if([...participantRoles,...reviewerRoles].some(x=>!validRoles.has(x))||!validChannels.has(c.autoLogChannelId)||!validChannels.has(c.resultChannelId)||!validChannels.has(c.reviewChannelId))return json(res,400,{error:'Cargo ou canal não pertence a este servidor'});
-    const rows=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),config={...(rows[0]?.meta_config||{}),participantRoles,reviewerRoles,autoLogChannelId:c.autoLogChannelId,resultChannelId:c.resultChannelId,reviewChannelId:c.reviewChannelId,bannerUrl:String(c.bannerUrl||''),gifUrl:String(c.gifUrl||'')};
+    const rows=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),config={...(rows[0]?.meta_config||{}),participantRoles,reviewerRoles,autoLogChannelId:c.autoLogChannelId,resultChannelId:c.resultChannelId,reviewChannelId:c.reviewChannelId,responsibleUserId:String(c.responsibleUserId||''),bannerUrl:String(c.bannerUrl||''),gifUrl:String(c.gifUrl||'')};
     const saved=await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:config,updated_at:new Date().toISOString()}});
     if(!saved.length||String(saved[0].guild_id)!==String(gid)||!sameJson(saved[0].meta_config,config))return json(res,502,{code:'METAS_SAVE_UNCONFIRMED',error:'O banco não confirmou a gravação das configurações de Metas.'});
     return json(res,200,{ok:true,guildId:gid,config:saved[0].meta_config,updatedAt:saved[0].updated_at});
