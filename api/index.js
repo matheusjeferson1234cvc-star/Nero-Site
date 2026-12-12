@@ -1018,6 +1018,7 @@ module.exports=async(req,res)=>{
      'bot-boasvindas':{welcome:normalized.welcome},
      'bot-alertas':{notifications:normalized.notifications},
      'bot-atendimento-config':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
+      'bot-registro-config':{modules:{...(config.bot_config?.modules||{}),registration:normalized.modules.registration}},
      'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
