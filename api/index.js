@@ -1,5 +1,6 @@
 const warningDecision=require('../warning-decision');
 const botSchema=require('../bot-config-schema');
+const moduleConfigSchema=require('../module-config-schema');
 const shiftAccess=require('../shift-access');
 const recruitment=require('../recruitment-config');
 const recruitmentPanel=require('../recruitment-panel');
@@ -1022,7 +1023,7 @@ module.exports=async(req,res)=>{
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
      'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
-     'bot-registro-config':{modules:{...(config.bot_config?.modules||{}),registration:{...(config.bot_config?.modules?.registration||{}),...(normalized.modules.registration||{})}}},
+     'bot-registro-config':{modules:{...(config.bot_config?.modules||{}),registration:moduleConfigSchema.mergeRegistrationPatch(config.bot_config?.modules?.registration||{},normalized.modules.registration||{},payload.changedFields)}},
      'bot-relatorios':{presenceLogChannelId:normalized.presenceLogChannelId,presenceReportsEnabled:normalized.presenceReportsEnabled}
     };
     // Nunca confirmar silenciosamente uma aba sem mapeamento: isso gravava
