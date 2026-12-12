@@ -315,6 +315,12 @@ module.exports=async(req,res)=>{
     }
     return json(res,200,{ok:true});
    }
+   if(d.type==='registration-records'){
+    if(!Array.isArray(d.records)||d.records.length>50)return json(res,400,{error:'Lote de registros inválido'});
+    const rows=d.records.filter(x=>/^[0-9a-f-]{36}$/i.test(String(x.id||''))&&/^[0-9]{15,25}$/.test(String(x.userId||''))&&['pending','approved','rejected'].includes(x.status)&&x.cityName&&x.playerId&&x.whatsapp&&/^https:\/\//i.test(String(x.evidenceUrl||''))).map(x=>({id:x.id,guild_id:gid,user_id:x.userId,city_name:String(x.cityName).slice(0,90),player_id:String(x.playerId).slice(0,32),whatsapp:String(x.whatsapp).slice(0,24),evidence_url:x.evidenceUrl,status:x.status,submitted_at:new Date(x.submittedAt).toISOString(),reviewed_by:x.reviewedBy||null,reviewed_at:x.reviewedAt?new Date(x.reviewedAt).toISOString():null,rejection_reason:x.rejectionReason||null,applied_tag:x.appliedTag||null,nickname_before:x.nicknameBefore||null,nickname_after:x.nicknameAfter||null,discord_message_id:x.messageId||null,log_channel_id:x.logChannelId||null}));
+    if(rows.length)await db('nero_registration_records',{method:'POST',query:'?on_conflict=id',body:rows});
+    return json(res,200,{ok:true,count:rows.length});
+   }
    if(d.type==='members'){
     if(!Array.isArray(d.members)||d.members.length>50)return json(res,400,{error:'Lote inválido'});
     const rows=d.members.filter(m=>/^\d{15,25}$/.test(String(m.userId))).map(m=>({guild_id:gid,user_id:m.userId,display_name:String(m.displayName||'').slice(0,100),avatar_url:m.avatarUrl||null,role_ids:Array.isArray(m.roleIds)?m.roleIds:[]}));
@@ -944,17 +950,18 @@ module.exports=async(req,res)=>{
   }
   if(path==='data'&&req.method==='GET'){
    const missing=[];
-   const [members,cards,settings,attendance,justifications,warnings]=await Promise.all([
+   const [members,cards,settings,attendance,justifications,warnings,registrationRecords]=await Promise.all([
     db('guild_members',{query:`?guild_id=eq.${gid}&select=*&limit=2000`}),
     db('shift_cards',{query:`?guild_id=eq.${gid}&select=*&order=started_at.desc&limit=3000`}),
     db('guild_settings',{query:`?guild_id=eq.${gid}&select=*`}),
     supplemental('attendance_days',`?guild_id=eq.${gid}&select=*&order=day.desc&limit=3000`,missing),
     supplemental('absence_justifications',`?guild_id=eq.${gid}&select=*&order=created_at.desc&limit=800`,missing),
-    supplemental('attendance_warnings',`?guild_id=eq.${gid}&select=*&order=created_at.desc&limit=800`,missing)
+    supplemental('attendance_warnings',`?guild_id=eq.${gid}&select=*&order=created_at.desc&limit=800`,missing),
+    supplemental('nero_registration_records',`?guild_id=eq.${gid}&select=*&order=submitted_at.desc&limit=1000`,missing)
    ]);
    const oldSettings=settings[0]||null;
    if(oldSettings&&(!('time_off' in oldSettings)||!('point_mode' in oldSettings)))missing.push('guild_settings: folgas e modo');
-   const payload={members,cards,settings:oldSettings,attendance,justifications,warnings,missingSchema:missing,canEdit:rights.edit,accessReason:rights.accessReason||'unknown',isBotOwner:isBotOwner(user),viewScope:rights.scope||'full',allowedShifts:rights.allowedShifts||[],permissionDetails:rights.permissionDetails||null};
+   const payload={members,cards,settings:oldSettings,attendance,justifications,warnings,registrationRecords,missingSchema:missing,canEdit:rights.edit,accessReason:rights.accessReason||'unknown',isBotOwner:isBotOwner(user),viewScope:rights.scope||'full',allowedShifts:rights.allowedShifts||[],permissionDetails:rights.permissionDetails||null};
    return json(res,200,rights.scope==='shift'?shiftAccess.scopeData(payload,rights.allowedShifts):payload);
   }
   if(path==='warnings-preview'&&req.method==='GET'){
