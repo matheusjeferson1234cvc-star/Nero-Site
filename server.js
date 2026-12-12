@@ -211,7 +211,9 @@ const server = http.createServer(async (req, res) => {
     serveStatic(req, res, url);
   } catch (error) {
     console.error('Erro ao processar requisição:', error);
-    reportSiteError(error, { route: (() => { try { return new URL(req.url || '/', 'http://localhost').pathname; } catch { return 'URL inválida'; } })(), method: req.method }).catch(() => {});
+    if ((Number(error.statusCode) || 500) >= 500) {
+      reportSiteError(error, { route: (() => { try { return new URL(req.url || '/', 'http://localhost').pathname; } catch { return 'URL inválida'; } })(), method: req.method }).catch(() => {});
+    }
     sendError(res, error.statusCode || 500, error.statusCode === 413
       ? 'Requisição muito grande'
       : error.statusCode === 400 ? 'JSON inválido' : 'Erro interno do servidor');
