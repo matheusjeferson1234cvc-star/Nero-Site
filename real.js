@@ -1374,13 +1374,14 @@ function botConfigPage(){
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
 if(state.tab==='bot-registro-config'){
- const x=config.registration??={enabled:true,logChannelId:null,approvedRoleIds:[],removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'『{tag}』 {name} {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
+ config.modules??={};
+ const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleIds:[],removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'『{tag}』 {name} {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
  const visual=section('Identidade do painel','Personalize o painel de registro no Discord. O GIF NERO REGISTRO pode ser usado como banner padrão ou substituído aqui.');
  field(visual,'Título do painel',x.panelTitle,v=>x.panelTitle=v,{max:100});field(visual,'Descrição',x.panelDescription,v=>x.panelDescription=v,{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'registro');
  const access=section('Aprovação e LOG','Defina quem recebe o cargo e onde a equipe acompanha os registros.');
  field(access,'Sistema de registro ativo',x.enabled,v=>x.enabled=v,{type:'checkbox'});drop(access,'Canal de LOG',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);rolesMulti(access,'Cargos adicionados após aprovação (até 25)',x.approvedRoleIds||(x.approvedRoleId?[x.approvedRoleId]:[]),v=>{x.approvedRoleIds=v;delete x.approvedRoleId},25);rolesMulti(access,'Cargos para remover após aprovação',x.removeRoleIds||[],v=>x.removeRoleIds=v,25);rolesMulti(access,'Cargos responsáveis por analisar',x.reviewerRoleIds,v=>x.reviewerRoleIds=v,25);
  const identity=section('Identidade e TAG','Defina a TAG que será aplicada ao apelido quando o registro for aprovado.');
- field(identity,'TAG padrão (sem os símbolos)',x.nicknameTag,v=>{x.nicknameTag=v;x.nicknameTemplate='『{tag}』 {name}';update()},{max:24});
+ field(identity,'TAG padrão (sem os símbolos)',x.nicknameTag,v=>{x.nicknameTag=v;x.nicknameTemplate='『{tag}』 {name} {id}';update()},{max:24});
  identity.append(el('p','Formato automático: 『'+(x.nicknameTag||'TAG')+'』 Nome 125. O NERO usa TAG, nome e ID, sem barra ou ponto entre nome e ID.','hint'));
  const history=section('Histórico de registros','Os registros aprovados e reprovados serão preservados no histórico do servidor, com data, responsável, ID e resultado. A foto enviada ficará vinculada ao registro.');
  const records=Array.isArray(state.data?.registrationRecords)?state.data.registrationRecords:[];
