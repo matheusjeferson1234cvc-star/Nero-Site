@@ -36,4 +36,11 @@ function assertResources(config,roles,channels,guildId){
  if(config.registration){checkR(config.registration.approvedRoleIds);checkR(config.registration.reviewerRoleIds);checkC([[config.registration.logChannelId,text]]);}
  if(config.boletins){checkR([config.boletins.prisonRoleId,config.boletins.vehicleRoleId].filter(Boolean));checkC([[config.boletins.prisonChannelId,text],[config.boletins.vehicleChannelId,text]]);}
 }
-module.exports={normalize,assertResources};
+const REGISTRATION_FIELDS=['enabled','logChannelId','approvedRoleIds','removeRoleIds','reviewerRoleIds','nicknameTag','nicknameTemplate','bannerUrl','panelTitle','panelDescription'];
+function mergeRegistrationPatch(current={},incoming={},changedFields){
+ const merged={...(current&&typeof current==='object'?current:{})};
+ const fields=Array.isArray(changedFields)?changedFields:REGISTRATION_FIELDS;
+ for(const key of fields){if(!REGISTRATION_FIELDS.includes(key)||!Object.hasOwn(incoming,key))continue;merged[key]=incoming[key];if(key==='approvedRoleIds')delete merged.approvedRoleId;}
+ return merged;
+}
+module.exports={normalize,assertResources,mergeRegistrationPatch,REGISTRATION_FIELDS};
