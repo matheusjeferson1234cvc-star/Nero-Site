@@ -9,6 +9,7 @@ const { URL } = require('node:url');
 
 const ROOT = __dirname;
 const apiHandler = require('./api/index.js');
+const { reportSiteError } = require('./site-error-monitor');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = '0.0.0.0';
 const MAX_BODY = 10 * 1024 * 1024;
@@ -210,6 +211,7 @@ const server = http.createServer(async (req, res) => {
     serveStatic(req, res, url);
   } catch (error) {
     console.error('Erro ao processar requisição:', error);
+    reportSiteError(error, { route: (() => { try { return new URL(req.url || '/', 'http://localhost').pathname; } catch { return 'URL inválida'; } })(), method: req.method }).catch(() => {});
     sendError(res, error.statusCode || 500, error.statusCode === 413
       ? 'Requisição muito grande'
       : error.statusCode === 400 ? 'JSON inválido' : 'Erro interno do servidor');
