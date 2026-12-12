@@ -1392,7 +1392,7 @@ if(state.tab==='bot-registro-config'){
   list.append(card);
  }
  history.append(list);
- const preview=makeDiscordPreview('registro',()=>({title:x.panelTitle,description:x.panelDescription+'\n\nFormulário: nome na cidade, ID, WhatsApp e foto do registro.\nTAG automática após aprovação: '+(x.nicknameTag||'Não definida')}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
+ const preview=makeDiscordPreview('registro',()=>({title:x.panelTitle,customGif:x.bannerUrl,description:x.panelDescription+'\n\nFormulário: nome na cidade, ID, WhatsApp e foto do registro.\nTAG automática após aprovação: '+(x.nicknameTag||'Não definida')}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(visual,preview.root);livePreview=preview.refresh;livePreview();
 }
 if(state.tab==='bot-atendimento-config'){
  config.modules??={};const x=config.modules.support??={title:'Central de Atendimento',description:'Olá! Seja bem-vindo(a) à nossa central de atendimento.',rules:'',footer:'Nero Bot • Sistema de Atendimento',color:'#DC2626',bannerUrl:null,iconUrl:null,categoryId:null,logChannelId:null,roleIds:[],limit:1,deleteDelay:5,mentionStaff:false,allowClaim:true,allowOwnerClose:false,allowTransfer:true,requestRating:false,opening:'Seu atendimento foi aberto. Aguarde nossa equipe.',inactivity:0};
