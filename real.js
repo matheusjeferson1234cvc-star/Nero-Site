@@ -818,7 +818,15 @@ function moduleHub(key){
  rows.append(tools);
 }
 function serverCard(g,linked){
- const card=el('div',undefined,'server-select-card'),identity=el('div',undefined,'server-select-identity'),avatar=el('span',(g.name||'S').slice(0,1).toUpperCase(),'server-select-avatar'),copy=el('div');
+ const initial=(g.name||'S').slice(0,1).toUpperCase();
+ const card=el('div',undefined,'server-select-card'),identity=el('div',undefined,'server-select-identity'),avatar=el('span',initial,'server-select-avatar'),copy=el('div');
+ const icon=String(g.icon||'');
+ if(/^(a_[a-f0-9]{32}|[a-f0-9]{32})$/i.test(icon)){
+  const image=el('img');image.alt='';image.loading='lazy';image.decoding='async';
+  image.style.cssText='display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit';
+  image.src='https://cdn.discordapp.com/icons/'+encodeURIComponent(g.guild_id)+'/'+icon+(icon.startsWith('a_')?'.gif':'.png')+'?size=128';
+  image.onerror=()=>{image.remove();avatar.textContent=initial};avatar.textContent='';avatar.append(image);
+ }
  copy.append(el('strong',g.name||'Servidor sem nome'),el('small',g.owner?'Você é dono deste servidor':linked?'Acesso autorizado pelo Discord':'Cargo Administrador detectado'));
  identity.append(avatar,copy);card.append(identity);
  if(linked){
@@ -1366,7 +1374,7 @@ function botConfigPage(){
   visual.append(el('p','As solicitações, os canais de análise e o visual do painel são salvos juntos para este servidor.','hint'));
  }
 if(state.tab==='bot-registro-config'){
- config.modules??={};const x=config.modules.registration??={enabled:true,logChannelId:null,approvedRoleId:null,removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'『{tag}』 {name} {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
+ const x=config.registration??={enabled:true,logChannelId:null,approvedRoleId:null,removeRoleIds:[],reviewerRoleIds:[],nicknameTag:'',nicknameTemplate:'『{tag}』 {name} {id}',bannerUrl:null,panelTitle:'Central de Registro',panelDescription:'Realize seu registro oficial. Preencha os dados e envie a foto de comprovação.'};
  const visual=section('Identidade do painel','Personalize o painel de registro no Discord. O GIF NERO REGISTRO pode ser usado como banner padrão ou substituído aqui.');
  field(visual,'Título do painel',x.panelTitle,v=>x.panelTitle=v,{max:100});field(visual,'Descrição',x.panelDescription,v=>x.panelDescription=v,{max:1000});imageUploadField(visual,'Banner / GIF do painel',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'registro');
  const access=section('Aprovação e LOG','Defina quem recebe o cargo e onde a equipe acompanha os registros.');
