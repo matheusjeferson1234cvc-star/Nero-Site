@@ -12,7 +12,7 @@ const apiHandler = require('./api/index.js');
 const { reportSiteError } = require('./site-error-monitor');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = '0.0.0.0';
-const MAX_BODY = 10 * 1024 * 1024;
+const MAX_BODY = 20 * 1024 * 1024;
 const RECRUITMENT_DISABLED_MESSAGE = 'O recrutamento é realizado no Discord pelo Nero Bot, usando /painelrecrutamento.';
 
 const mime = {
