@@ -217,7 +217,8 @@ const moduleDefs={
  sistemas:{title:'Central de Sistemas',intro:'Selecione uma função para este servidor. Cada sistema tem sua própria área, sem misturar seus dados.',icon:'ico-spark',items:[
   ['bateponto','Bate-ponto · Sistema completo','Equipes, cartões, turnos, justificativas, logs, relatórios e todas as configurações.','ico-clock'],
   ['bot-reunioes','Reuniões V2','Presenças, faltas e justificativas de reuniões.','ico-calendar'],
-  ['bot-atendimento','Atendimento','Tickets e situação dos atendimentos.','ico-users'],\n  ['bot-registro-config','Registro','Formulário, aprovação, TAG, cargo, LOG, banner e histórico de registros.','ico-file'],
+  ['bot-atendimento','Atendimento','Tickets e situação dos atendimentos.','ico-users'],
+  ['bot-registro-config','Registro','Formulário, aprovação, TAG, cargo, LOG, banner e histórico de registros.','ico-file'],
   ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','ico-users'],
 
 
