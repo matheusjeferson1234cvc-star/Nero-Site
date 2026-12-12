@@ -2,6 +2,10 @@
   "version": 2,
   "rewrites": [
     {
+      "source": "/api/image-upload",
+      "destination": "/api/index?centralRoute=image-upload"
+    },
+    {
       "source": "/api/time-off",
       "destination": "/api/index?centralRoute=time-off"
     },
