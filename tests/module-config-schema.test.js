@@ -90,8 +90,8 @@ test('cargo automático de entrada é editável e validado no servidor seleciona
 });
 
 
-test('registro usa somente TAG e nome no apelido automático',()=>{
+test('registro usa TAG, nome e ID sem barra ou ponto',()=>{
  const cfg=schema.mergeStored({modules:{registration:{nicknameTag:'BOPE',nicknameTemplate:'[{tag}] {name} | {id}'}}});
- assert.equal(cfg.modules.registration.nicknameTemplate,'『{tag}』 {name}');
- assert.equal(cfg.modules.registration.nicknameTemplate.includes('{id}'),false);
+ assert.equal(cfg.modules.registration.nicknameTemplate,'『{tag}』 {name} {id}');
+ assert.equal(cfg.modules.registration.nicknameTemplate.includes('{id}'),true);
 });
