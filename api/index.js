@@ -561,7 +561,7 @@ module.exports=async(req,res)=>{
      if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||!Number.isInteger(quantity)||quantity<1||quantity>99999||!allowedTypes.includes(deliveryType)||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta, tipo de entrega ou comprovante inválidos'});
      const duplicate=await db('nero_meta_submissions',{query:metaFilter+'&user_id=eq.'+userId+'&day=eq.'+day+'&delivery_type=eq.'+encodeURIComponent(deliveryType)+'&select=id&limit=1'});
      if(duplicate.length)return json(res,409,{error:'Você já registrou este tipo de entrega neste dia'});
-     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,quantity,delivery_type:deliveryType,evidence_url:evidenceUrl,day}});
+     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,quantity,description:deliveryType,delivery_type:deliveryType,evidence_url:evidenceUrl,day}});
      return json(res,201,{ok:true,id:created[0]?.id});
     }
     if(action==='decision'){
