@@ -464,7 +464,7 @@ module.exports=async(req,res)=>{
   }
   if(path==='me'){const user=session(req);return json(res,200,{user,isBotOwner:isBotOwner(user)});}
   if(path==='logout'){if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});res.setHeader('Set-Cookie',['ch_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0','ch_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0']);return json(res,200,{ok:true})}
-  const user=session(req);if(!user&&path!=='metas')return json(res,401,{error:'Faça login pelo Discord'});
+  const user=session(req);if(!user&&!['metas','image-upload'].includes(path))return json(res,401,{error:'Faça login pelo Discord'});
   if(path==='guilds'){
    // Lista principal: servidores administrados pelo usuário, inclusive sem bot.
    // A API de gerenciamento dos registros segue verificando os cargos via token do BOT.
