@@ -524,10 +524,9 @@ module.exports=async(req,res)=>{
    const metaFilter='?guild_id=eq.'+encodeURIComponent(gid);
    if(botRequest){
     if(req.method==='GET'){
-     const [settings,submissions]=await Promise.all([
-      db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
-      db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+yesterdayBR()+'&select=id,user_id,day,status,display_name,rp_id,quantity,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'})
-     ]);
+     const settings=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'});
+     const fromDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()-31*86400000));
+     const submissions=await db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+fromDay+'&select=id,user_id,day,status,display_name,rp_id,quantity,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'});
      return json(res,200,{config:settings[0]?.meta_config||{},submissions});
     }
     if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
@@ -539,7 +538,14 @@ module.exports=async(req,res)=>{
      let next={...current};
      if(action==='settings')next={...current,...d.config};
      if(action==='panel')next={...current,panel:{channelId:String(d.channelId||''),messageId:String(d.messageId||'')}};
-     if(action==='closed')next={...current,lastClosedDay:String(d.day||'')};
+     if(action==='closed'){
+      const closedDay=String(d.day||'');
+      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(closedDay))return json(res,400,{error:'Data de fechamento inválida'});
+      if(d.stage==='autolog')next={...current,lastClosedLogDay:closedDay};
+      else if(d.stage==='report')next={...current,lastClosedReportDay:closedDay};
+      else if(!d.stage||d.stage==='complete')next={...current,lastClosedDay:closedDay};
+      else return json(res,400,{error:'Etapa de fechamento inválida'});
+     }
      await db('guild_settings',{method:'PATCH',query:metaFilter,body:{meta_config:next,updated_at:new Date().toISOString()}});
      return json(res,200,{ok:true,config:next});
     }
