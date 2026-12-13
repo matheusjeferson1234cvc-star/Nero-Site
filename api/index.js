@@ -526,7 +526,7 @@ module.exports=async(req,res)=>{
     if(req.method==='GET'){
      const settings=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'});
      const fromDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()-31*86400000));
-     const submissions=await db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+fromDay+'&select=id,user_id,day,status,display_name,rp_id,quantity,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'});
+     const submissions=await db('nero_meta_submissions',{query:metaFilter+'&day=gte.'+fromDay+'&select=id,user_id,day,status,display_name,rp_id,quantity,delivery_type,description,evidence_url,submitted_at&order=submitted_at.desc&limit=2000'});
      return json(res,200,{config:settings[0]?.meta_config||{},submissions});
     }
     if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
@@ -556,11 +556,12 @@ module.exports=async(req,res)=>{
      return json(res,200,{ok:true});
     }
     if(action==='submit'){
-     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),quantity=Number(d.quantity),description=String(d.description||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
-     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||!Number.isInteger(quantity)||quantity<1||quantity>99999||description.length<5||description.length>1500||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta ou comprovante inválidos'});
-     const duplicate=await db('nero_meta_submissions',{query:metaFilter+'&user_id=eq.'+userId+'&day=eq.'+day+'&select=id&limit=1'});
-     if(duplicate.length)return json(res,409,{error:'Você já registrou uma meta neste dia'});
-     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,quantity,description,evidence_url:evidenceUrl,day}});
+     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),quantity=Number(d.quantity),deliveryType=String(d.deliveryType||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
+     const allowedTypes=Array.isArray(current.deliveryTypes)?current.deliveryTypes:['Dinheiro sujo','Materiais','Outras entregas'];
+     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||!Number.isInteger(quantity)||quantity<1||quantity>99999||!allowedTypes.includes(deliveryType)||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta, tipo de entrega ou comprovante inválidos'});
+     const duplicate=await db('nero_meta_submissions',{query:metaFilter+'&user_id=eq.'+userId+'&day=eq.'+day+'&delivery_type=eq.'+encodeURIComponent(deliveryType)+'&select=id&limit=1'});
+     if(duplicate.length)return json(res,409,{error:'Você já registrou este tipo de entrega neste dia'});
+     const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,quantity,delivery_type:deliveryType,evidence_url:evidenceUrl,day}});
      return json(res,201,{ok:true,id:created[0]?.id});
     }
     if(action==='decision'){
