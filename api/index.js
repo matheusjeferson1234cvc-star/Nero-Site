@@ -517,7 +517,7 @@ module.exports=async(req,res)=>{
    let base;
    try{
     const storageBase=new URL(String(process.env.SUPABASE_URL||'').trim());
-    storageBase.pathname=storageBase.pathname.replace(/\\/rest\\/v1\\/?$/i,'').replace(/\\/+$/,'');
+    storageBase.pathname=storageBase.pathname.replace(/\/rest\/v1\/?$/i,'').replace(/\/+$/,'');
     storageBase.search='';storageBase.hash='';
     base=storageBase.origin+storageBase.pathname;
    }catch{return json(res,503,{error:'SUPABASE_URL inválida para o armazenamento de imagens'});}
