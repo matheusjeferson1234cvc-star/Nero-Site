@@ -540,7 +540,7 @@ module.exports=async(req,res)=>{
      if(action==='panel')next={...current,panel:{channelId:String(d.channelId||''),messageId:String(d.messageId||'')}};
      if(action==='closed'){
       const closedDay=String(d.day||'');
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(closedDay))return json(res,400,{error:'Data de fechamento inválida'});
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(closedDay))return json(res,400,{error:'Data de fechamento inválida'});
       if(d.stage==='autolog')next={...current,lastClosedLogDay:closedDay};
       else if(d.stage==='report')next={...current,lastClosedReportDay:closedDay};
       else if(!d.stage||d.stage==='complete')next={...current,lastClosedDay:closedDay};
