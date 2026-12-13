@@ -493,8 +493,10 @@ module.exports=async(req,res)=>{
 
   if(path==='image-upload'){
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
-   const user=session(req);if(!user)return json(res,401,{error:'Entre com o Discord'});
-   const rights=await authorized(gid,user,req);if(!rights.edit||rights.scope==='shift')return json(res,403,{error:'Somente administradores deste servidor podem enviar imagens'});
+   const user=session(req);
+   const botRequest=!!process.env.BOT_SYNC_SECRET&&same(req.headers['x-bot-secret'],process.env.BOT_SYNC_SECRET);
+   if(!user&&!botRequest)return json(res,401,{error:'Entre com o Discord'});
+   if(user){const rights=await authorized(gid,user,req);if(!rights.edit||rights.scope==='shift')return json(res,403,{error:'Somente administradores deste servidor podem enviar imagens'});}
    if(!req.headers.origin||!req.headers.host)return json(res,403,{error:'Origem não identificada'});
    try{const origin=new URL(req.headers.origin);if(origin.protocol!=='https:'||origin.host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}
    const d=req.body||{},mime=String(d.mimeType||'').toLowerCase(),name=String(d.fileName||'').slice(0,120),encoded=String(d.data||'');
