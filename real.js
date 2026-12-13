@@ -984,8 +984,11 @@ function announcementPage(){
  if(!state.canEdit){note(rows,'Só o dono ou Administrador do servidor pode editar e publicar mensagens.','error');return}
  const key='nero-announcement-draft:'+guild;
  let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
- const defaults={format:'v2',channelId:'',messageId:'',title:'🔴 NERO BOT | LANÇAMENTO OFICIAL',message:typeof NERO_LANCAMENTO==='string'?NERO_LANCAMENTO:'',buttonLabel:'',buttonUrl:''};
+ const defaults={format:'v2',channelId:'',messageId:'',title:'',message:'',buttonLabel:'',buttonUrl:''};
  const draft={...defaults,...saved};
+ // Remove o antigo modelo automático de lançamento, inclusive de rascunhos salvos antes desta atualização.
+ if(draft.title==='🔴 NERO BOT | LANÇAMENTO OFICIAL')draft.title='';
+ if(typeof NERO_LANCAMENTO==='string'&&draft.message===NERO_LANCAMENTO)draft.message='';
  const cols=el('div',undefined,'nero-announcement-cols'),form=el('section',undefined,'nero-announcement-panel nero-announcement-editor'),preview=el('section',undefined,'nero-announcement-panel nero-announcement-preview');
  cols.append(form,preview);rows.append(cols);
  form.append(el('small','SERVIDOR SELECIONADO','nero-announcement-hint'),el('h3',guildName));
@@ -1052,7 +1055,8 @@ function announcementPage(){
   sending=true;persist();refresh.disabled=true;update();status.className='nero-announcement-status';status.textContent=editing?'Atualizando mensagem no Discord...':'Publicando no Discord...';
   try{
    const result=await api('announce?guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({channelId:channel.value,format:format.value,title:title.value.trim(),message:message.value.trim(),buttonLabel:buttonLabel.value.trim(),buttonUrl:buttonUrl.value.trim(),messageId:messageId.value.trim()})});
-   if(result.messageId)messageId.value=result.messageId;persist();
+   // Após publicar, limpa o editor para o próximo comunicado começar em branco.
+   messageId.value='';title.value='';message.value='';buttonLabel.value='';buttonUrl.value='';persist();update();
    status.replaceChildren(el('span',editing?'Mensagem atualizada! ':'Mensagem publicada! '));
    const link=el('a','Abrir no Discord');link.href=result.url;link.target='_blank';link.rel='noopener noreferrer';status.append(link);status.className='nero-announcement-status success';
   }catch(e){status.textContent=e.message;status.className='nero-announcement-status error'}
