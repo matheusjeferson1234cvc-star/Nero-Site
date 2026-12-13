@@ -576,7 +576,7 @@ module.exports=async(req,res)=>{
        {name:'👤 Membro',value:String(row.display_name||'Não informado').slice(0,256),inline:true},
        {name:'🆔 ID RP',value:String(row.rp_id||'Não informado').slice(0,256),inline:true},
        {name:'📅 Data da meta',value:String(row.day||'Não informada'),inline:true},
-       {name:'📝 Meta registrada',value:String(row.description||'Sem descrição').slice(0,1024),inline:false}
+       {name:'📦 Tipo de entrega',value:String(row.delivery_type||row.description||'Não informado').slice(0,256),inline:false}
       ];
       if(!approved&&reason)fields.push({name:'📌 Motivo da reprovação',value:reason.slice(0,1024),inline:false});
       const embed={
@@ -603,7 +603,7 @@ module.exports=async(req,res)=>{
    if(req.method==='GET'){
     const [settings,submissions,roles,channels]=await Promise.all([
      db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'}),
-     db('nero_meta_submissions',{query:metaFilter+'&select=id,user_id,display_name,rp_id,quantity,description,evidence_url,day,submitted_at,status,reviewed_by,reviewed_at,rejection_reason&order=submitted_at.desc&limit=500'}),
+     db('nero_meta_submissions',{query:metaFilter+'&select=id,user_id,display_name,rp_id,quantity,delivery_type,description,evidence_url,day,submitted_at,status,reviewed_by,reviewed_at,rejection_reason&order=submitted_at.desc&limit=500'}),
      discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')
     ]);
     return json(res,200,{guildId:gid,config:settings[0]?.meta_config||{},submissions,
