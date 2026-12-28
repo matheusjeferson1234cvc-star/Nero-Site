@@ -62,3 +62,6 @@ html[data-manager-theme="dark"] .brand-wordmark strong{font-size:0!important}
 html[data-manager-theme="dark"] .brand-wordmark strong:after{content:"NERO";font-size:23px;font-weight:950;font-style:italic;letter-spacing:-.07em;color:#fff}
 html[data-manager-theme="dark"] .brand-wordmark small{font-size:9px!important;letter-spacing:.16em;color:#c2aab0!important}
 @media(max-width:640px){html[data-manager-theme="dark"] .v4-dashboard:before{min-height:122px!important;background-position:64% center!important}}
+
+/* Nero welcome and boost artwork */
+.welcome-static-banner{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,.12);margin-top:12px;background:#080b10}
