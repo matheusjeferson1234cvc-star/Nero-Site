@@ -24,6 +24,17 @@ function normalizeWelcome(input){
   const roleId=k==='join'?(item.roleId||null):null;if(roleId!==null&&!snowflake(roleId))throw Error('Cargo de entrada inválido');
   out[k]={enabled,channelId,message:message.trim(),title:title.trim(),color,avatar,banner,gif,roleId};
  }
+ const extras={
+  invites:{enabled:false,logChannelId:null,message:'{membro} entrou usando o convite de {convidador} ({codigo}).'},
+  boost:{enabled:false,channelId:null,logChannelId:null,message:'Obrigado {membro} pelo boost! Agora temos {boosts} impulsionamentos.'}
+ };
+ for(const key of ['invites','boost']){
+  const item=source[key]??{},base=extras[key];
+  if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Configuração de '+key+' inválida');
+  const enabled=item.enabled??base.enabled,channelId=item.channelId||null,logChannelId=item.logChannelId||null,message=item.message??base.message;
+  if(typeof enabled!=='boolean'||(channelId!==null&&!snowflake(channelId))||(logChannelId!==null&&!snowflake(logChannelId))||typeof message!=='string'||!message.trim()||message.length>1000||enabled&&key==='boost'&&!channelId)throw Error('Configure canais e mensagem válidos para '+key);
+  out[key]={enabled,channelId,logChannelId,message:message.trim()};
+ }
  return out;
 }
 function normalize(input){
