@@ -1583,6 +1583,26 @@ if(state.tab==='bot-boasvindas'){
   ta.oninput=()=>{item.message=ta.value;update()};
   livePreview=refreshPreview;
   refreshPreview();
+  // Sistemas complementares permanecem na mesma central, sem criar painéis Discord separados.
+  config.welcome.invites??={enabled:false,logChannelId:null,message:'{membro} entrou usando o convite de {convidador} ({codigo}).'};
+  config.welcome.boost??={enabled:false,channelId:null,logChannelId:null,message:'Obrigado {membro} pelo boost! Agora temos {boosts} impulsionamentos.'};
+  const inviteCfg=config.welcome.invites;
+  const inviteSection=section('🔎 Rastreamento de convites','Registra quem convidou cada novo membro. O Discord precisa permitir que o Nero consulte os convites do servidor.');
+  field(inviteSection,'Ativar registro de convites',!!inviteCfg.enabled,v=>inviteCfg.enabled=v,{type:'checkbox'});
+  drop(inviteSection,'Canal de logs de convites',channelOptions,inviteCfg.logChannelId,v=>inviteCfg.logChannelId=v||null);
+  const inviteMessage=el('label',undefined,'bot-field welcome-message-field');inviteMessage.append(el('span','Mensagem de registro'));
+  const inviteText=el('textarea');inviteText.rows=3;inviteText.maxLength=1000;inviteText.value=inviteCfg.message||'';inviteText.oninput=()=>{inviteCfg.message=inviteText.value;update()};inviteMessage.append(inviteText);inviteSection.append(inviteMessage);
+  inviteSection.append(el('p','Variáveis: {membro}, {convidador}, {codigo}, {usos}. Convites desconhecidos serão identificados como não rastreados.','hint'));
+  grid.append(inviteSection);
+  const boostCfg=config.welcome.boost;
+  const boostSection=section('💎 Agradecimento por Boost','Agradece automaticamente quando alguém impulsionar o servidor e registra alterações no canal de logs.');
+  field(boostSection,'Ativar agradecimento por Boost',!!boostCfg.enabled,v=>boostCfg.enabled=v,{type:'checkbox'});
+  drop(boostSection,'Canal da mensagem de agradecimento',channelOptions,boostCfg.channelId,v=>boostCfg.channelId=v||null);
+  drop(boostSection,'Canal de logs de Boost',channelOptions,boostCfg.logChannelId,v=>boostCfg.logChannelId=v||null);
+  const boostMessage=el('label',undefined,'bot-field welcome-message-field');boostMessage.append(el('span','Mensagem de agradecimento'));
+  const boostText=el('textarea');boostText.rows=3;boostText.maxLength=1000;boostText.value=boostCfg.message||'';boostText.oninput=()=>{boostCfg.message=boostText.value;update()};boostMessage.append(boostText);boostSection.append(boostMessage);
+  boostSection.append(el('p','Variáveis: {membro}, {servidor}, {boosts}. O banner roxo do Nero será aplicado automaticamente.','hint'));
+  grid.append(boostSection);
  } if(state.tab==='bot-alertas'){
    const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
    field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
