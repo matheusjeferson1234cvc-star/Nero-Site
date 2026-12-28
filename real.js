@@ -1511,9 +1511,9 @@ if(state.tab==='bot-boasvindas'){
   ta.placeholder=isJoin?'Bem-vindo(a), {membro}, ao {servidor}!':'Até logo, {nome}!';
   textLabel.append(ta);editor.append(textLabel);
   const templates=isJoin?[
-   ['Padrão','Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros. Leia as regras e aproveite!'],
+   ['Padrão','Bem-vindo(a), {membro}, ao {servidor}! Somos {total} membros. Convidado por: {convidador}. Leia as regras e aproveite!'],
    ['Curta','Olá, {membro}! Que bom ter você no {servidor}.'],
-   ['Comunidade','Seja bem-vindo(a), {membro}! Você é o membro nº {total} do {servidor}.']
+   ['Comunidade','Seja bem-vindo(a), {membro}! Você é o membro nº {total} do {servidor}. Convite de: {convidador}.']
   ]:[
    ['Agradecimento','Até logo, {nome}! Obrigado por fazer parte do {servidor}.'],
    ['Curta','{nome} saiu do {servidor}. Até mais!'],
@@ -1535,7 +1535,7 @@ if(state.tab==='bot-boasvindas'){
   imageUploadField(editor,'Imagem/GIF personalizado da mensagem',item.gif||'',v=>{item.gif=v||null;update();refreshPreview()},'boas-vindas-'+kind);
   const vars=el('div',undefined,'welcome-variables');
   vars.append(el('strong','Variáveis disponíveis'));
-  vars.append(el('p','{membro} menção • {nome} nome • {servidor} nome do servidor • {total} quantidade de membros'));
+  vars.append(el('p','{membro} menção • {nome} nome • {servidor} servidor • {total} membros • {convidador} quem convidou • {codigo} código do convite • {usos} usos'));
   editor.append(vars);
   const previewHead=el('div',undefined,'welcome-preview-heading');
   previewHead.append(el('span','PRÉVIA AO VIVO','welcome-editor-kicker'),el('strong','Como aparece no Discord'));
@@ -1592,7 +1592,8 @@ if(state.tab==='bot-boasvindas'){
   drop(inviteSection,'Canal de logs de convites',channelOptions,inviteCfg.logChannelId,v=>inviteCfg.logChannelId=v||null);
   const inviteMessage=el('label',undefined,'bot-field welcome-message-field');inviteMessage.append(el('span','Mensagem de registro'));
   const inviteText=el('textarea');inviteText.rows=3;inviteText.maxLength=1000;inviteText.value=inviteCfg.message||'';inviteText.oninput=()=>{inviteCfg.message=inviteText.value;update()};inviteMessage.append(inviteText);inviteSection.append(inviteMessage);
-  inviteSection.append(el('p','Variáveis: {membro}, {convidador}, {codigo}, {usos}. Convites desconhecidos serão identificados como não rastreados.','hint'));
+  inviteSection.append(el('p','Variáveis: {membro}, {convidador}, {codigo}, {usos}. O Nero precisa da permissão Gerenciar Servidor para consultar convites. Convites desconhecidos serão identificados como não rastreados.','hint'));
+  const inviteBanner=el('img',undefined,'welcome-static-banner');inviteBanner.src='/assets/nero-welcome-banner.svg';inviteBanner.alt='Banner verde de boas-vindas do Nero Bot';inviteSection.append(inviteBanner);
   grid.append(inviteSection);
   const boostCfg=config.welcome.boost;
   const boostSection=section('💎 Agradecimento por Boost','Agradece automaticamente quando alguém impulsionar o servidor e registra alterações no canal de logs.');
@@ -1602,6 +1603,7 @@ if(state.tab==='bot-boasvindas'){
   const boostMessage=el('label',undefined,'bot-field welcome-message-field');boostMessage.append(el('span','Mensagem de agradecimento'));
   const boostText=el('textarea');boostText.rows=3;boostText.maxLength=1000;boostText.value=boostCfg.message||'';boostText.oninput=()=>{boostCfg.message=boostText.value;update()};boostMessage.append(boostText);boostSection.append(boostMessage);
   boostSection.append(el('p','Variáveis: {membro}, {servidor}, {boosts}. O banner roxo do Nero será aplicado automaticamente.','hint'));
+  const boostBanner=el('img',undefined,'welcome-static-banner');boostBanner.src='/assets/nero-boost-banner.svg';boostBanner.alt='Banner roxo de agradecimento por Boost do Nero Bot';boostSection.append(boostBanner);
   grid.append(boostSection);
  } if(state.tab==='bot-alertas'){
    const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
