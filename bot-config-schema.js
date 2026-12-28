@@ -81,7 +81,7 @@ function assertResources(config,roles,channels,guildId){
  const availableRoles=new Set(roles.filter(r=>r.id!==guildId&&!r.managed).map(r=>r.id));
  const availableChannels=new Set(channels.filter(c=>[0,5].includes(c.type)).map(c=>c.id));
  const roleIds=[config.welcome?.join?.roleId,config.serviceRoleId,...Object.values(config.shifts).flatMap(s=>[...s.roleIds,...s.supervisorRoles])].filter(Boolean);
- const channelIds=[...Object.values(config.welcome||{}).map(x=>x.channelId),config.auditChannelId,config.presenceChannelId,config.presenceLogChannelId,config.justifications.reviewChannelId,config.justifications.logChannelId,...Object.values(config.shifts).map(s=>s.logChannelId)].filter(Boolean);
+ const channelIds=[...Object.values(config.welcome||{}).flatMap(x=>[x.channelId,x.logChannelId]),config.auditChannelId,config.presenceChannelId,config.presenceLogChannelId,config.justifications.reviewChannelId,config.justifications.logChannelId,...Object.values(config.shifts).map(s=>s.logChannelId)].filter(Boolean);
  if(roleIds.some(id=>!availableRoles.has(id)))throw Error('Há um cargo inválido, gerenciado ou de outro servidor');
  if(channelIds.some(id=>!availableChannels.has(id)))throw Error('Há um canal inválido ou de outro servidor');
  moduleConfig.assertResources(config.modules||{},roles,channels,guildId);
@@ -104,7 +104,7 @@ function mergeStored(raw){
   shifts:Object.fromEntries(SHIFTS.map(key=>[key,{...base.shifts[key],...(source.shifts?.[key]||{})}])),
   justifications:{...base.justifications,...(source.justifications||{}),panelVisual:{...base.justifications.panelVisual,...(source.justifications?.panelVisual||{})}},
   panel:{...base.panel,...(source.panel||{})},
-  welcome:{...base.welcome,...(source.welcome||{}),join:{...base.welcome.join,...(source.welcome?.join||{})},leave:{...base.welcome.leave,...(source.welcome?.leave||{})}},
+  welcome:{...base.welcome,...(source.welcome||{}),join:{...base.welcome.join,...(source.welcome?.join||{})},leave:{...base.welcome.leave,...(source.welcome?.leave||{})},invites:{...base.welcome.invites,...(source.welcome?.invites||{})},boost:{...base.welcome.boost,...(source.welcome?.boost||{})}},
   modules:{...(source.modules||{})}
  };
  return normalize(merged);
