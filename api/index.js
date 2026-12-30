@@ -1044,6 +1044,8 @@ module.exports=async(req,res)=>{
      'bot-alertas':{notifications:normalized.notifications},
      'bot-atendimento-config':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
      'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'bot-reunioes-painel':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'bot-provas':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
      'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},
