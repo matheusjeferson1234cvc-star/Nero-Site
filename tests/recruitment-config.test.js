@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test');const assert=require('node:assert/strict');
-const {starting,normalize,RP_QUESTION_BANK}=require('../recruitment-config');
+const {starting,normalize,RP_QUESTION_BANK}=require('../api/_lib/recruitment-config');
 test('banco-base possui 30 perguntas gerais de RP para polícias e organizações',()=>{
  for(const kind of ['policia','organizacao']){
   const data=normalize(starting(kind));
@@ -38,4 +38,14 @@ test('GIF e emoji animado são validados por servidor',()=>{
  assert.equal(normalize(base).gifUrl,base.gifUrl);
  assert.throws(()=>normalize({...base,gifUrl:'http://example.com/nero.gif'}),/GIF/);
  assert.throws(()=>normalize({...base,animatedEmojiId:'erro'}),/emoji/);
+});
+test('cada rodada preserva o gabarito depois de embaralhar as alternativas',()=>{
+ const {shuffleOptions}=require('../api/_lib/recruitment-config');
+ const base=starting('policia'),round=shuffleOptions(base);
+ assert.equal(round.passPercent,70);
+ round.questions.forEach((q,i)=>{
+  const original=base.questions[i];
+  assert.equal(q.options[q.correct],original.options[original.correct]);
+  assert.deepEqual([...q.options].sort(),[...original.options].sort());
+ });
 });

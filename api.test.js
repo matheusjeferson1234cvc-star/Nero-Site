@@ -37,3 +37,42 @@ test('API de folgas não confirma gravação quando o banco não atualiza nenhum
   assert.equal(r.statusCode,404);assert.equal(r.data.code,'GUILD_NOT_SYNCED');
  }finally{global.fetch=original}
 });
+
+test('cargo de serviço rejeita permissões administrativas e permite corrigir legado sem bloquear outras abas',async t=>{
+ const guildId='123456789012345678',userId='111111111111111111';
+ const roles=['8','32','268435456',null,'1024'].map((permissions,i)=>({id:String(i+1).repeat(18),permissions}));
+ const headers={cookie:signedCookie(userId),origin:'https://test.invalid',host:'test.invalid'};
+ const query={guildId,scope:'editor'};
+ const patches=[];
+ let stored=roles[0].id;
+ t.mock.method(global,'fetch',async(url,options={})=>{
+  if(url.endsWith('/roles'))return Response.json(roles);
+  if(url.endsWith('/channels'))return Response.json([]);
+  if(url.includes('/guilds/'))return Response.json({owner_id:userId});
+  if(options.method==='PATCH'){
+   patches.push(JSON.parse(options.body).bot_config);
+   return Response.json([{guild_id:guildId,bot_config_revision:2}]);
+  }
+  return Response.json([{bot_config_revision:1,bot_config:{serviceRoleId:stored}}]);
+ });
+ const get=await request('bot-config',{query,headers});
+ assert.deepEqual(get.data.roles.map(r=>r.serviceRoleAllowed),[false,false,false,false,true]);
+ async function save(serviceRoleId,section='bot-canais'){
+  const config={...require('./bot-config-schema').defaults(),serviceRoleId};
+  return request('bot-config',{method:'POST',query,headers,body:{config,section,revision:1}});
+ }
+ assert.equal((await save(stored,'bot-alertas')).statusCode,200);
+ assert.equal((await save(stored)).statusCode,200);
+ stored='777777777777777777';
+ assert.equal((await save(stored,'bot-geral')).statusCode,200);
+ assert.equal((await save(roles[0].id,'bot-alertas')).statusCode,200);
+ assert.equal(patches.at(-1).serviceRoleId,stored);
+ for(const role of roles.slice(0,4)){
+  const result=await save(role.id);
+  assert.equal(result.statusCode,400);
+  assert.equal(result.data.code,'UNSAFE_SERVICE_ROLE');
+ }
+ assert.equal(patches.length,4);
+ assert.equal((await save(roles[4].id)).statusCode,200);
+ assert.equal((await save(null)).statusCode,200);
+});

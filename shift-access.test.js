@@ -33,3 +33,15 @@ test('valores de turno não reconhecidos são excluídos',()=>{
  assert.equal(x.cards.length,1);
  assert.deepEqual(x.allowedShifts,['madrugada']);
 });
+test('mesmo o cadastro de membro do próprio turno fica restrito à administração',()=>{
+ const payload=access.scopeData({cards:[{user_id:'1',shift:'Noite'}],
+  registrationRecords:[{user_id:'1',whatsapp:'privado'}]},['noite']);
+ assert.deepEqual(payload.registrationRecords,[]);
+});
+test('leitura geral não expõe motivos, dados cadastrais nem configurações internas',()=>{
+ const data=access.readOnlyData({registrationRecords:[{whatsapp:'privado'}],
+  cards:[{cancellation_reason:'privado'}],justifications:[{reason:'privado'}],
+  warnings:[{reason:'privado'}],settings:{bot_config:{modules:'privado',requiredHours:4}}});
+ assert.equal(JSON.stringify(data).includes('privado'),false);
+ assert.equal(data.settings.bot_config.requiredHours,4);
+});

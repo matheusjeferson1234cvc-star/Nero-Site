@@ -23,7 +23,7 @@ function questionsForCandidate(config){
   {type:'choice',title:q.title,options:q.options}: {type:'written',title:q.title});
 }
 function normalizeAnswers(answers,questions){
- if(!Array.isArray(answers)||answers.length!==questions.length||answers.length>20)throw Error('Quantidade de respostas inválida');
+ if(!Array.isArray(answers)||answers.length!==questions.length||answers.length>30)throw Error('Quantidade de respostas inválida');
  return answers.map((v,i)=>{
   if(v===null||v===undefined||v==='')return null;
   if(questions[i].type==='choice'){
@@ -49,7 +49,7 @@ module.exports=async(req,res)=>{
   const round=rounds.find(r=>isOpen(r));
   if(!isOpen(round))return output(res,423,{error:'O recrutamento foi encerrado'});
   const config=round.config_snapshot;
-  if(!config||!Array.isArray(config.questions)||!config.questions.length||config.questions.length>20)
+  if(!config||!Array.isArray(config.questions)||!config.questions.length||config.questions.length>30)
    return output(res,503,{error:'Prova indisponível'});
   const now=new Date();
   const keyQuery='?guild_id=eq.'+guildId+'&round_id=eq.'+round.id+'&user_id=eq.'+session.id;

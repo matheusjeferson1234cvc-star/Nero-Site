@@ -16,3 +16,11 @@ test('não aprova nota abaixo da mínima',()=>{
 test('resposta escrita pede revisão em vez de decisão automática',()=>{
  assert.equal(assessObjective({passPercent:50,questions:[{type:'written',rubric:'comunicação correta'}]},['olá']),null);
 });
+test('corrige as 30 questões de uma rodada com alternativas embaralhadas',()=>{
+ const bank=require('../../api/_lib/recruitment-config');
+ const config=bank.shuffleOptions(bank.starting('policia'));
+ const answers=config.questions.map(q=>q.correct);
+ assert.equal(assessObjective(config,answers).score,100);
+ for(let i=0;i<10;i++)answers[i]=(answers[i]+1)%4;
+ assert.equal(assessObjective(config,answers).decision,'rejected');
+});

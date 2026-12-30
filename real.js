@@ -1349,7 +1349,12 @@ function botConfigPage(){
  if(state.tab==='bot-canais'){
   const core=section('Serviço e auditoria','Selecione o cargo temporário de quem está em serviço e o canal de auditoria.');
   const coreFields=el('div',undefined,'bot-two-cols');core.append(coreFields);
-  drop(coreFields,'Cargo temporário: Em serviço',roleOptions,config.serviceRoleId,v=>config.serviceRoleId=v||null);
+  const serviceRoles=[['Nenhum cargo',''],...editor.roles.filter(r=>r.serviceRoleAllowed!==false).map(r=>[r.name,r.id])];
+  if(config.serviceRoleId&&!serviceRoles.some(([,id])=>id===config.serviceRoleId)){
+   serviceRoles.push(['Cargo indisponível • escolha outro',config.serviceRoleId]);
+  }
+  core.append(el('p','O cargo temporário não pode ter Administrador, Gerenciar Servidor ou Gerenciar Cargos.','hint'));
+  drop(coreFields,'Cargo temporário: Em serviço',serviceRoles,config.serviceRoleId,v=>config.serviceRoleId=v||null);
   drop(coreFields,'Canal de auditoria',channelOptions,config.auditChannelId,v=>config.auditChannelId=v||null);
   const presence=section('📋 Resumo geral de presença','Este canal recebe o relatório consolidado de presença do servidor. Ele não substitui os logs individuais configurados dentro de cada turno.');
   drop(presence,'Canal dos relatórios de presença',channelOptions,config.presenceChannelId,v=>config.presenceChannelId=v||null);
@@ -1608,7 +1613,7 @@ if(state.tab==='bot-boasvindas'){
  } if(state.tab==='bot-alertas'){
    const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
    field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
-   c.append(el('p','Os comprovantes são enviados como mensagens organizadas no PV, sem imagens ou anexos.','hint'));
+   c.append(el('p','O Nero envia o comprovante de ponto em PNG no PV. Se não conseguir gerar a imagem, envia os dados em texto.','hint'));
   }
   if(!livePreview){
    const info=tabInfo[state.tab]||['Configuração do Nero Bot','Prévia da mensagem deste sistema.'];

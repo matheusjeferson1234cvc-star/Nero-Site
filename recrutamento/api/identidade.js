@@ -2,6 +2,7 @@
 // Identificação por ID Discord + código privado via DM. Sem OAuth para candidatos.
 // Não responde a nenhum pedido enquanto o recrutamento não estiver aberto e configurado.
 const {isSnowflake,secretOK,newCode,digest,matchesHash,isOpen,issueSession}=require('../lib/identity-core');
+const {sendPrivate}=require('../lib/private-message');
 const api='https://discord.com/api/v10';
 const json=(res,status,data)=>res.status(status).setHeader('Cache-Control','no-store').json(data);
 const configs=()=>({
@@ -60,7 +61,8 @@ async function start(req,res,b,guildId,c){
  const qs='?guild_id=eq.'+guildId+'&round_id=eq.'+round.id+'&user_id=eq.'+userId;
  const rows=await db('nero_recruitment_identity_challenges'+qs+'&select=cooldown_until');
  if(rows.length&&Date.parse(rows[0].cooldown_until)>Date.now())return json(res,429,{error:'Aguarde antes de pedir outro código'});
- try{await discord('/guilds/'+guildId+'/members/'+userId)}catch(e){
+ let member;
+ try{member=await discord('/guilds/'+guildId+'/members/'+userId)}catch(e){
   // Resposta deliberadamente genérica: não divulgar se um ID pertence ao servidor.
   if(e.status===404)return json(res,200,{ok:true,message:'Se a conta estiver no servidor, receberá instruções por mensagem privada.'});
   throw e;
@@ -74,11 +76,13 @@ async function start(req,res,b,guildId,c){
   method:'POST',body:row,prefer:'resolution=merge-duplicates,return=representation'
  });
  try{
-  const dm=await discord('/users/@me/channels',{method:'POST',body:{recipient_id:userId}});
-  await discord('/channels/'+dm.id+'/messages',{method:'POST',body:{
-   content:'**Nero Recrutamento**\nSeu código de confirmação é: **'+code+
-    '**\nVálido por 5 minutos. Não compartilhe este código. Se não solicitou, ignore.',
-   allowed_mentions:{parse:[]}
+  // O código permanece copiável e nunca entra na imagem nem em seus metadados.
+  const content='**Nero Recrutamento**\nSeu código de confirmação é: **'+code+
+   '**\nVálido por 5 minutos. Não compartilhe este código. Se não solicitou, ignore.';
+  await sendPrivate({guildId,userId,member,content,fallback:{content},card:{
+   title:'Confirmação de identidade',status:'Código enviado',tone:'blue',
+   fields:[['Solicitação','Acesso ao recrutamento'],['Validade','5 minutos'],
+    ['Segurança','Use o código nesta mensagem apenas na página de recrutamento. Não compartilhe com ninguém.']]
   }});
  }catch(e){
   // Impedir código órfão quando as mensagens privadas estão desativadas.

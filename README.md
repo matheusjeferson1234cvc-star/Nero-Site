@@ -37,3 +37,17 @@ npm run start
 ```
 
 Não publique tokens, chaves Supabase ou o segredo de sincronização no GitHub.
+
+## Preparação do banco e atualização segura
+
+Em um projeto Supabase novo, execute `supabase.sql`, depois os arquivos de `supabase/migrations/` em ordem de nome. Aplique também `supabase-provas.sql`, `supabase-nero-manager.sql` e `recrutamento/sql/identity.sql` para os respectivos módulos. Em instalações existentes, faça backup e aplique as migrações pendentes antes de atualizar a API. Mantenha a chave de serviço no servidor.
+
+Somente administradores com acesso de edição recebem fichas de registro. O gabarito histórico está no histórico público do Git. Troque as questões antes de abrir uma prova real. Novos modelos usam 70% e cada rodada embaralha as alternativas. Modelos salvos mantêm a nota configurada.
+
+## Mensagens privadas do Nero
+
+Execute `npm ci` antes dos testes e da inicialização. A aplicação principal e o projeto opcional em `recrutamento/` têm instalações independentes. Nos dois ambientes, instale as dependências opcionais do Sharp para a plataforma de destino e disponibilize a fonte DejaVu Sans.
+
+As duas formas de analisar uma meta enviam a mesma ficha ao titular do registro. A decisão continua salva se o PV estiver fechado. O serviço independente de recrutamento mantém o código de oito dígitos em texto copiável, fora da imagem. O site principal continua bloqueando as antigas rotas públicas de recrutamento.
+
+Quando `BOT_OWNER_EDIT_GUILDS` está definida, apenas os IDs listados (separados por espaço, vírgula ou ponto e vírgula) permitem edição pelo privilégio de dono global. Uma lista vazia desativa essa exceção. Ao omitir a variável, preserva-se a edição global do dono configurado. Os direitos próprios de dono ou administrador no Discord continuam válidos.

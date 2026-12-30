@@ -172,7 +172,7 @@ function serveStatic(req, res, url) {
 
   // Nunca expor arquivos de ambiente, controle de versão ou código interno.
   const blocked = /(^|[/\\])(?:\.git|\.github|node_modules|tests|recrutamento\/sql)(?:[/\\]|$)|(^|[/\\])(?:\.env[^/\\]*|package-lock\.json|server\.js)$/i;
-  if (blocked.test(relative) || /\.(?:sql|md|map)$/i.test(relative)) {
+  if (relative.split(path.sep)[0].toLowerCase() === 'api' || blocked.test(relative) || /\.(?:sql|md|map)$/i.test(relative)) {
     return sendError(res, 404, 'Arquivo não encontrado');
   }
 

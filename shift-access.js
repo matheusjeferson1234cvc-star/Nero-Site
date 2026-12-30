@@ -38,8 +38,19 @@ function scopeData(data,allowed){
    dates:(settings.time_off?.dates||[]).filter(x=>x.shift==='all'||included(x.shift))
   }
  };
- return {...data,cards,attendance,justifications,warnings,
+ return {...data,registrationRecords:[],cards,attendance,justifications,warnings,
   members:(data.members||[]).filter(m=>permittedUsers.has(String(m.user_id))),
   settings:filteredSettings,canEdit:false,accessReason:'shift-supervisor',viewScope:'shift',allowedShifts:[...accepted]};
 }
 module.exports={names,key,forSupervisor,scopeData};
+
+// A consulta de presença não exige os motivos pessoais nem a configuração interna.
+function readOnlyData(data){
+ const {guild_id,name,point_mode,shift_roles,shift_hours,time_off,bot_config}=data.settings||{};
+ return {...data,registrationRecords:[],
+  settings:{guild_id,name,point_mode,shift_roles,shift_hours,time_off,bot_config:{requiredHours:bot_config?.requiredHours}},
+  cards:data.cards.map(({cancellation_reason,...card})=>card),
+  justifications:data.justifications.map(({reason,...item})=>item),
+  warnings:data.warnings.map(({reason,...item})=>item)};
+}
+module.exports.readOnlyData=readOnlyData;

@@ -1,8 +1,9 @@
+const {sendMetaDecision}=require('./_lib/meta-dm');
 const warningDecision=require('../warning-decision');
 const botSchema=require('../bot-config-schema');
 const moduleConfigSchema=require('../module-config-schema');
 const shiftAccess=require('../shift-access');
-const recruitment=require('../recruitment-config');
+const recruitment=require('./_lib/recruitment-config');
 const recruitmentPanel=require('../recruitment-panel');
 const recruitmentReviewAdmin=require('../recruitment-review-admin');
 const recruitmentPublish=require('../recruitment-publish');
@@ -48,6 +49,14 @@ const ownDiscordGuilds=async oauth=>{
  if(!Array.isArray(data))throw Error('Resposta inválida do Discord');
  return data;
 };
+// A permissão e a transição de estado são verificadas na mesma gravação.
+function decideMeta(metaFilter,submissionId,status,reviewerId,reason){
+ const approvalGuard=status==='approved'?'&user_id=neq.'+reviewerId:'';
+ return db('nero_meta_submissions',{
+  method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending'+approvalGuard,
+  body:{status,reviewed_by:reviewerId,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}
+ });
+}
 const db=async(table,options={})=>{
  const rawUrl=String(process.env.SUPABASE_URL||'').trim(),key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!rawUrl||!key)throw Error('Supabase não configurado');
@@ -96,6 +105,12 @@ const editorDiscordError=(res,e)=>{
  console.error('Configurações do bot / Discord:',e);
  return json(res,503,{code:'DISCORD_API_UNAVAILABLE',error:'Não foi possível consultar cargos e canais no Discord. Confira DISCORD_BOT_TOKEN e a conexão do site na Discloud.'});
 };
+function safeServiceRole(role,guildId){
+ // Administrator, ManageGuild e ManageRoles nunca são temporários de ponto.
+ const forbidden=8n|32n|(1n<<28n);
+ return Boolean(role&&role.id!==guildId&&!role.managed&&/^\d+$/.test(String(role.permissions))&&
+  (BigInt(role.permissions)&forbidden)===0n);
+}
 const editorDiscordResources=async(gid)=>Promise.all([discord(`/guilds/${gid}/roles`),discord(`/guilds/${gid}/channels`)]);
 const validDate=v=>typeof v==='string'&&!Number.isNaN(Date.parse(v));
 const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
@@ -122,7 +137,8 @@ const authorized=async(guild,user,req=null)=>{
    if(current&&canManageGuild(current))return {view:true,edit:true,scope:'full',accessReason:'discord-administrator-oauth'};
   }catch{}
  }
- const ownerCanEdit=globalOwner; // O dono global do Nero pode administrar as configurações em qualquer servidor conectado.
+ const editGuilds=process.env.BOT_OWNER_EDIT_GUILDS;
+ const ownerCanEdit=globalOwner&&(editGuilds===undefined||editGuilds.split(/[,;\s]+/).includes(guild));
  // O dono global pode consultar sem token; ele não recebe edição irrestrita.
  if(globalOwner&&!process.env.DISCORD_BOT_TOKEN)return {view:true,edit:false,accessReason:'discord-bot-not-configured'};
  let info;
@@ -229,7 +245,7 @@ module.exports=async(req,res)=>{
    if(req.query?.check==='database'){
     if(!configured.supabase)return json(res,200,{...result,database:{ready:false,message:'Configurar SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis do site na Discloud'}});
     const names=['guild_settings','guild_members','shift_cards','attendance_days','absence_justifications','attendance_warnings',
-     'nero_meta_submissions','nero_exam_jobs','nero_exam_snapshots','nero_module_snapshots',
+     'nero_registration_settings','nero_registration_records','nero_meta_submissions','nero_exam_jobs','nero_exam_snapshots','nero_module_snapshots',
      'nero_update_settings','nero_update_posts','nero_recruitment_templates','nero_recruitment_rounds',
      'nero_recruitment_identity_challenges','nero_recruitment_attempts','nero_recruitment_approvals',
      'nero_recruitment_publications','nero_recruitment_permissions','nero_manager_credentials'];
@@ -301,14 +317,13 @@ module.exports=async(req,res)=>{
     if(old.length){
      const current=old[0];
      const pending=(Number(current.bot_config_revision)||0)>(Number(current.bot_config_applied_revision)||0);
-     if(!pending){
-      syncPatch.point_mode=incomingMode;
-      if(d.fullConfig){
-       try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig})}
-       catch(e){console.warn('Configuração do bot ignorada:',e.message)}
-      }
+     if(pending)return json(res,200,{ok:true,pending:true});
+     syncPatch.point_mode=incomingMode;
+     if(d.fullConfig){
+      try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig})}
+      catch(e){console.warn('Configuração do bot ignorada:',e.message)}
      }
-     await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:syncPatch});
+     await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}&bot_config_revision=eq.${current.bot_config_revision||0}`,body:syncPatch});
     }else{
      const first={guild_id:gid,name:'',...syncPatch,point_mode:incomingMode};
      if(d.fullConfig)try{first.bot_config=botSchema.normalize(d.fullConfig)}catch(e){console.warn('Configuração inicial ignorada:',e.message)}
@@ -577,33 +592,9 @@ module.exports=async(req,res)=>{
     if(action==='decision'){
      const submissionId=String(d.submissionId||''),status=String(d.status||''),reviewerId=String(d.reviewerId||''),reason=String(d.reason||'').trim();
      if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||!/^[0-9]{15,25}$/.test(reviewerId)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
-     const changed=await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending',body:{status,reviewed_by:reviewerId,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}});
-     if(!changed.length)return json(res,409,{error:'Esta meta já foi analisada ou não existe'});
-     let dmSent=false;
-     try{
-      const row=changed[0],approved=status==='approved';
-      const fields=[
-       {name:'👤 Membro',value:String(row.display_name||'Não informado').slice(0,256),inline:true},
-       {name:'🆔 ID RP',value:String(row.rp_id||'Não informado').slice(0,256),inline:true},
-       {name:'📅 Data da meta',value:String(row.day||'Não informada'),inline:true},
-       {name:'📦 Tipo de entrega',value:String(row.delivery_type||row.description||'Não informado').slice(0,256),inline:false}
-      ];
-      if(!approved&&reason)fields.push({name:'📌 Motivo da reprovação',value:reason.slice(0,1024),inline:false});
-      const embed={
-       title:approved?'✅ META DIÁRIA APROVADA':'❌ META DIÁRIA REPROVADA',
-       description:approved?'Sua meta foi analisada e aprovada pela equipe.':'Sua meta foi analisada pela equipe e não foi aprovada.',
-       color:approved?0x22c55e:0xef4444,
-       fields,
-       ...(row.evidence_url&&/^https:\/\//i.test(row.evidence_url)?{image:{url:row.evidence_url}}:{}),
-       footer:{text:'NERO BOT • Resultado da análise'}
-      };
-      const dm=await fetch('https://discord.com/api/v10/users/@me/channels',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({recipient_id:row.user_id})});
-      if(dm.ok){
-       const channel=await dm.json();
-       const sent=await fetch('https://discord.com/api/v10/channels/'+channel.id+'/messages',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({embeds:[embed],allowed_mentions:{parse:[]}})});
-       dmSent=sent.ok;
-      }
-     }catch{}
+     const changed=await decideMeta(metaFilter,submissionId,status,reviewerId,reason);
+     if(!changed.length)return json(res,409,{error:status==='approved'?'A meta não está pendente ou pertence a você. Peça a outro avaliador para aprovar.':'Meta já analisada ou inexistente'});
+     const dmSent=await sendMetaDecision(gid,changed[0],status,reason);
      return json(res,200,{ok:true,userId:changed[0].user_id,status,dmSent});
     }
     return json(res,400,{error:'Ação de Metas inválida'});
@@ -656,14 +647,12 @@ module.exports=async(req,res)=>{
    if(action==='decision'){
     const submissionId=String(d.submissionId||''),status=String(d.status||''),reason=String(d.reason||'').trim();
     if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
-    const changed=await db('nero_meta_submissions',{method:'PATCH',query:metaFilter+'&id=eq.'+submissionId+'&status=eq.pending',body:{status,reviewed_by:user.id,reviewed_at:new Date().toISOString(),rejection_reason:status==='rejected'?reason:null}});
-    if(!changed.length)return json(res,409,{error:'Meta já analisada ou inexistente'});
+    const changed=await decideMeta(metaFilter,submissionId,status,user.id,reason);
+     if(!changed.length)return json(res,409,{error:status==='approved'?'A meta não está pendente ou pertence a você. Peça a outro avaliador para aprovar.':'Meta já analisada ou inexistente'});
     const row=changed[0];let dmSent=false,logUpdated=false;
     try{
      if(process.env.DISCORD_BOT_TOKEN){
-      const dm=await fetch('https://discord.com/api/v10/users/@me/channels',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({recipient_id:row.user_id})});
-      if(dm.ok){const channel=await dm.json();const message=status==='approved'?'Sua meta diária foi aprovada.':'Sua meta diária foi reprovada. Motivo: '+reason;
-       const sent=await fetch('https://discord.com/api/v10/channels/'+channel.id+'/messages',{method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({content:message})});dmSent=sent.ok;}
+      dmSent=await sendMetaDecision(gid,row,status,reason);
       if(row.review_channel_id&&row.review_message_id){
        const url='https://discord.com/api/v10/channels/'+row.review_channel_id+'/messages/'+row.review_message_id;
        const old=await fetch(url,{headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN}});
@@ -830,7 +819,7 @@ module.exports=async(req,res)=>{
    const opensAt=new Date(),closesAt=new Date(opensAt.getTime()+windowMinutes*60000);
    let created;
    try{created=await db('nero_recruitment_rounds',{method:'POST',
-    body:{guild_id:gid,kind,state:'open',opens_at:opensAt.toISOString(),closes_at:closesAt.toISOString(),duration_minutes:cfg.durationMinutes,config_snapshot:cfg,opened_by:user.id,auto_enabled:true}
+    body:{guild_id:gid,kind,state:'open',opens_at:opensAt.toISOString(),closes_at:closesAt.toISOString(),duration_minutes:cfg.durationMinutes,config_snapshot:recruitment.shuffleOptions(cfg),opened_by:user.id,auto_enabled:true}
    })}catch(e){
     if(/409|23505|duplicate/i.test(String(e.message)))return json(res,409,{error:'Um recrutamento já está aberto neste servidor'});
     throw e;
@@ -979,12 +968,13 @@ module.exports=async(req,res)=>{
     supplemental('attendance_days',`?guild_id=eq.${gid}&select=*&order=day.desc&limit=3000`,missing),
     supplemental('absence_justifications',`?guild_id=eq.${gid}&select=*&order=created_at.desc&limit=800`,missing),
     supplemental('attendance_warnings',`?guild_id=eq.${gid}&select=*&order=created_at.desc&limit=800`,missing),
-    supplemental('nero_registration_records',`?guild_id=eq.${gid}&select=*&order=submitted_at.desc&limit=1000`,missing)
+    rights.edit&&rights.scope!=='shift'?supplemental('nero_registration_records',`?guild_id=eq.${gid}&select=*&order=submitted_at.desc&limit=1000`,missing):[]
    ]);
    const oldSettings=settings[0]||null;
    if(oldSettings&&(!('time_off' in oldSettings)||!('point_mode' in oldSettings)))missing.push('guild_settings: folgas e modo');
    const payload={members,cards,settings:oldSettings,attendance,justifications,warnings,registrationRecords,missingSchema:missing,canEdit:rights.edit,accessReason:rights.accessReason||'unknown',isBotOwner:isBotOwner(user),viewScope:rights.scope||'full',allowedShifts:rights.allowedShifts||[],permissionDetails:rights.permissionDetails||null};
-   return json(res,200,rights.scope==='shift'?shiftAccess.scopeData(payload,rights.allowedShifts):payload);
+   const visible=rights.edit&&rights.scope!=='shift'?payload:shiftAccess.readOnlyData(payload);
+   return json(res,200,rights.scope==='shift'?shiftAccess.scopeData(visible,rights.allowedShifts):visible);
   }
   if(path==='warnings-preview'&&req.method==='GET'){
    if(!isBotOwner(user)&&!rights.edit)return json(res,403,{error:'Somente o dono ou Administrador do Discord pode simular a avaliação'});
@@ -1014,7 +1004,7 @@ module.exports=async(req,res)=>{
     let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
     return json(res,200,{guildId:gid,config:botSchema.mergeStored(config.bot_config),configInitialized:!!config.bot_config,canEdit:rights.edit,revision:Number.isInteger(config.bot_config_revision)?config.bot_config_revision:0,appliedRevision:config.bot_config_applied_revision||0,appliedAt:config.bot_config_applied_at||null,
-     roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position})).sort((a,b)=>b.position-a.position),
+     roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position,serviceRoleAllowed:safeServiceRole(r,gid)})).sort((a,b)=>b.position-a.position),
      channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type}))});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
@@ -1025,7 +1015,12 @@ module.exports=async(req,res)=>{
    try{normalized=botSchema.normalize(payload.config)}catch(e){return json(res,400,{error:e.message})}
    let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
-   try{botSchema.assertResources(normalized,roles,channels,gid)}catch(e){return json(res,400,{error:e.message})}
+   const changesServiceRole=payload.section==='bot-canais'&&normalized.serviceRoleId!==config.bot_config?.serviceRoleId;
+   if(changesServiceRole&&normalized.serviceRoleId&&!safeServiceRole(roles.find(r=>r.id===normalized.serviceRoleId),gid)){
+    return json(res,400,{code:'UNSAFE_SERVICE_ROLE',error:'Escolha um cargo de serviço sem Administrador, Gerenciar Servidor ou Gerenciar Cargos.'});
+   }
+   // Um cargo antigo ou removido não deve impedir edições independentes.
+   try{botSchema.assertResources(changesServiceRole?normalized:{...normalized,serviceRoleId:null},roles,channels,gid)}catch(e){return json(res,400,{error:e.message})}
    let patch;
     const revisionFilter=payload.revision===0?'&or=(bot_config_revision.eq.0,bot_config_revision.is.null)':`&bot_config_revision=eq.${payload.revision}`;
     const firstSection=String(payload.section||'');

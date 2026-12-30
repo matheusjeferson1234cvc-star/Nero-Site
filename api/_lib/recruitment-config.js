@@ -343,7 +343,7 @@ const kinds=Object.keys(DEFAULTS);
 const clone=v=>JSON.parse(JSON.stringify(v));
 const starting=kind=>{
  if(!kinds.includes(kind))throw Error('Tipo de prova inválido');
- return {passPercent:50,durationMinutes:30,gifUrl:'',animatedEmojiId:'',animatedEmojiName:'',questions:clone(DEFAULTS[kind])};
+ return {passPercent:70,durationMinutes:30,gifUrl:'',animatedEmojiId:'',animatedEmojiName:'',questions:clone(DEFAULTS[kind])};
 };
 const cleanString=(v,max,label)=>{
  if(typeof v!=='string'||v.trim().length<2||v.length>max)throw Error(label+' inválido');
@@ -381,3 +381,17 @@ function normalize(input){
  return {passPercent,durationMinutes,gifUrl,animatedEmojiId,animatedEmojiName,questions};
 }
 module.exports={DEFAULTS,RP_QUESTION_BANK,starting,normalize,kinds};
+
+module.exports.shuffleOptions = function shuffleOptions(config) {
+ const {randomInt} = require('node:crypto');
+ const questions = config.questions.map(question => {
+  if (question.type !== 'choice') return question;
+  const order = question.options.map((_, index) => index);
+  for (let i = order.length - 1; i > 0; i--) {
+   const j = randomInt(i + 1);
+   [order[i], order[j]] = [order[j], order[i]];
+  }
+  return {...question, options:order.map(index => question.options[index]), correct:order.indexOf(question.correct)};
+ });
+ return {...config, questions};
+};
