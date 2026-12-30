@@ -13,6 +13,7 @@ test('resposta limitada nunca inclui cartões ou cancelamentos de outros turnos'
   attendance:[{user_id:'1',shift:'Noite'},{user_id:'2',shift:'Manhã'}],
   warnings:[{user_id:'2',shift:'Manhã'}],
   justifications:[{user_id:'1',shift:'Noite'}],
+  registrationRecords:[{user_id:'1',whatsapp:'111111111'},{user_id:'2',whatsapp:'222222222'}],
   members:[{user_id:'1',role_ids:['n']},{user_id:'2',role_ids:['m']}],
   settings:{shift_roles:{Noite:['n'],Manhã:['m']},shift_hours:{Noite:['20:00','23:00'],Manhã:['07:00','11:00']},time_off:{weekly:{all:[0],manha:[1],noite:[3]},dates:[{shift:'manha',date:'2026-11-09'},{shift:'noite',date:'2026-11-10'}]},bot_config:{secret:'not-for-supervisors'},roles:{allowed:['admin']}}
  };
@@ -20,6 +21,7 @@ test('resposta limitada nunca inclui cartões ou cancelamentos de outros turnos'
  assert.equal(restricted.cards.length,1);
  assert.equal(restricted.cards[0].user_id,'1');
  assert.equal(restricted.warnings.length,0);
+ assert.deepEqual(restricted.registrationRecords,[]);
  assert.deepEqual(restricted.members.map(m=>m.user_id),['1']);
  assert.equal(restricted.settings.bot_config,undefined);
  assert.equal(restricted.settings.roles,undefined);
