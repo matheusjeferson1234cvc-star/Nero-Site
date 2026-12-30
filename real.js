@@ -1614,24 +1614,69 @@ if(state.tab==='bot-boasvindas'){
   boostSection.append(el('p','Variáveis: {membro}, {servidor}, {boosts}. O banner roxo do Nero será aplicado automaticamente.','hint'));
   const boostBanner=el('img',undefined,'welcome-static-banner');boostBanner.src='/assets/nero-boost-banner.svg';boostBanner.alt='Banner roxo de agradecimento por Boost do Nero Bot';boostSection.append(boostBanner);
   }else{
-  const logNames={cargos:'Cargos dos membros',apelidos:'Apelidos',funcoes:'Criação e edição de cargos',canais:'Canais e categorias',permissoes:'Permissões',moderacao:'Moderação',voz:'Movimentação de voz',mensagens:'Mensagens',servidor:'Servidor'};
-  const audit=config.guildAudit??={channelId:null,events:Object.keys(logNames)};
-  const logBox=section('🛡️ Log Geral','Selecione um canal privado da equipe. Os cartões V2 não incluem conteúdo de mensagens nem entradas e saídas do servidor. O bot precisa de Ver registro de auditoria para ações administrativas.');
-  const options=[['Desativado',''],...editor.channels.filter(c=>c.type===0).map(c=>['#'+c.name,c.id])];
-  if(audit.channelId&&!options.some(o=>o[1]===audit.channelId))options.push(['Canal indisponível',audit.channelId]);
-  drop(logBox,'Canal do Log Geral',options,audit.channelId,v=>{audit.channelId=v||null;tabs.lastElementChild.lastElementChild.textContent=v?'ATIVO':'DESATIVADO'});
-  const grid=el('div',undefined,'bot-two-cols');
-  for(const [key,label] of Object.entries(logNames)){
-   const line=el('label',undefined,'bot-field bot-toggle'),cb=el('input');
-   cb.type='checkbox';cb.checked=audit.events.includes(key);
-   cb.onchange=()=>{
-    if(!cb.checked&&audit.events.length===1){cb.checked=true;return;}
-    audit.events=cb.checked?[...audit.events,key]:audit.events.filter(x=>x!==key);
-    update();
-   };
-   line.append(el('span',label),cb);grid.append(line);
+  const groups=[
+   ['Membros',[
+    ['cargos','Atribuição de cargos','Quem recebeu ou perdeu um cargo'],
+    ['apelidos','Apelidos','Nome anterior e novo'],
+    ['moderacao','Moderação','Banimentos, expulsões e castigos']]],
+   ['Estrutura',[
+    ['funcoes','Gestão de cargos','Criação, edição e exclusão'],
+    ['canais','Canais e categorias','Criação, edição e exclusão'],
+    ['permissoes','Permissões','Acesso de membros e cargos']]],
+   ['Atividade',[
+    ['mensagens','Mensagens','Edições e exclusões, sem o conteúdo'],
+    ['voz','Voz','Conexões, saídas e trocas de canal'],
+    ['servidor','Servidor','Mudanças nas configurações gerais']]]
+  ];
+  const keys=groups.flatMap(([,items])=>items.map(([key])=>key));
+  const audit=config.guildAudit??={channelId:null,events:keys.slice()};
+  const logBox=section('Log Geral','Escolha um canal privado e os eventos que a equipe vai acompanhar.');
+  const header=el('div',undefined,'audit-settings-header');
+  const status=el('strong','','audit-status'),total=el('span','','audit-total');
+  status.setAttribute('aria-live','polite');total.setAttribute('aria-live','polite');
+  header.append(status,total);logBox.append(header);
+  const destinations=editor.channels.filter(c=>c.type===0&&c.auditPrivate);
+  const options=[['Desativado',''],...destinations.map(c=>['#'+c.name,c.id])];
+  if(audit.channelId&&!options.some(o=>o[1]===audit.channelId))options.push(['Canal indisponível ou público',audit.channelId]);
+  drop(logBox,'Canal de destino',options,audit.channelId,v=>{audit.channelId=v||null;refreshAudit()});
+  const help=el('p','','hint');
+  const cards=el('div',undefined,'audit-settings-grid');
+  const counters=[],checks=[];
+  const notice=el('p','','hint');notice.setAttribute('role','status');
+  function refreshAudit(){
+   const valid=destinations.some(c=>c.id===audit.channelId);
+   const state=!audit.channelId?'Desativado':valid?'Canal selecionado':'Verifique o canal';
+   status.textContent=state;
+   tabs.lastElementChild.lastElementChild.textContent=state.toUpperCase();
+   total.textContent=audit.events.length+' de '+keys.length+' categorias';
+   help.textContent=!destinations.length?'Nenhum canal privado encontrado. Negue a permissão Ver canal a @everyone no Discord.':
+    audit.channelId&&!valid?'O destino foi removido ou está público. Escolha outro canal.':
+    'O NERO precisa ver o canal e enviar mensagens. Permita anexos para exibir os ícones 3D.';
+   for(const [items,count] of counters)count.textContent=items.filter(([k])=>audit.events.includes(k)).length+' / '+items.length;
+   for(const [key,cb] of checks)cb.checked=audit.events.includes(key);
   }
-  logBox.append(grid,el('p','Mantenha ao menos um grupo selecionado. Para pausar todos os eventos, escolha Desativado.','hint'));
+  for(const [title,items] of groups){
+   const group=el('div',undefined,'audit-settings-group'),head=el('div',undefined,'audit-group-title'),count=el('small');
+   counters.push([items,count]);head.append(el('strong',title),count);group.append(head);
+   for(const [key,label,description] of items){
+    const line=el('label',undefined,'bot-field bot-toggle audit-option'),cb=el('input');
+    const icon=el('img');icon.alt='';icon.src='/assets/log-geral/'+key+'.png';
+    const copy=el('span');copy.append(el('strong',label),el('small',description));
+    cb.type='checkbox';cb.setAttribute('aria-label',label);checks.push([key,cb]);
+    cb.onchange=()=>{
+     if(!cb.checked&&audit.events.length===1){
+      cb.checked=true;notice.textContent='Mantenha uma categoria ou escolha Desativado no canal de destino.';return;
+     }
+     notice.textContent='';
+     audit.events=keys.filter(k=>k===key?cb.checked:audit.events.includes(k));
+     refreshAudit();update();
+    };
+    line.append(icon,copy,cb);group.append(line);
+   }
+   cards.append(group);
+  }
+  refreshAudit();
+  logBox.append(help,cards,notice,el('p','Para ações administrativas, conceda ao NERO a permissão Ver registro de auditoria. Entradas e saídas do servidor continuam em abas próprias.','hint'));
   }
   livePreview??=()=>{};
  } if(state.tab==='bot-alertas'){

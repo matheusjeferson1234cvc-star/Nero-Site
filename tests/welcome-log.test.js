@@ -10,7 +10,7 @@ function el(tag,textContent,cls=''){
 }
 test('Boas-vindas abre as cinco abas e salva o Log Geral sem sobrescrever os banners',async()=>{
  const config=require('../bot-config-schema').defaults(),channelId='222222222222222222';
- const state={guild:'test',botEditorGuild:'test',botEditor:{config,revision:1,roles:[],channels:[{id:channelId,type:0,name:'logs'}]},botDraft:structuredClone(config),canEdit:true,tab:'bot-boasvindas'};
+ const state={guild:'test',botEditorGuild:'test',botEditor:{config,revision:1,roles:[],channels:[{id:channelId,type:0,name:'logs',auditPrivate:true},{id:'444444444444444444',type:0,name:'publico',auditPrivate:false}]},botDraft:structuredClone(config),canEdit:true,tab:'bot-boasvindas'};
  const rows=el('div');
  let saved;
  const context={el,state,$:id=>id==='rows'?rows:el('div'),option:label=>el('option',label),imageUploadField(){},botUrl(){},load(){},
@@ -27,8 +27,10 @@ test('Boas-vindas abre as cinco abas e salva o Log Geral sem sobrescrever os ban
  const controls=rows.all(),cb=controls.filter(n=>n.type==='checkbox');
  assert.equal(cb.length,9);
  const channel=controls.find(n=>n.tag==='select');
+ assert.equal(channel.children.length,2);assert.equal(rows.querySelector('.audit-total').textContent,'9 de 9 categorias');
  channel.value=channelId;channel.onchange();
  cb[0].checked=false;cb[0].onchange();
+ assert.equal(rows.querySelector('.audit-total').textContent,'8 de 9 categorias');
  await controls.find(n=>n.textContent==='Salvar configurações do bot').onclick();
  assert.equal(saved.saveAudit,true);assert.equal(saved.saveWelcome,false);
  assert.equal(saved.config.guildAudit.events.length,8);

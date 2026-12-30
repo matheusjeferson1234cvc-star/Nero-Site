@@ -95,7 +95,10 @@ test('logs gerais aceitam só canal privado do servidor e preservam a seleção'
  const save=()=>request('bot-config',{method:'POST',query:{scope:'editor',guildId},headers:{cookie:signedCookie(user)},body:{section:'bot-boasvindas',saveAudit:true,saveWelcome:false,revision:1,config}});
  config.guildAudit={channelId:id,events:['apelidos','voz']};
  assert.equal((await save()).statusCode,400);
+ const getAudit=()=>request('bot-config',{query:{scope:'editor',guildId},headers:{cookie:signedCookie(user)}});
+ assert.equal((await getAudit()).data.channels[0].auditPrivate,false);
  deny='1024';
+ assert.equal((await getAudit()).data.channels[0].auditPrivate,true);
  assert.equal((await save()).statusCode,200);
  assert.deepEqual(saved.guildAudit,config.guildAudit);
  assert.equal(saved.welcome,undefined);

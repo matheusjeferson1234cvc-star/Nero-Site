@@ -121,6 +121,11 @@ function safeServiceRole(role,guildId){
  return Boolean(role&&role.id!==guildId&&!role.managed&&/^\d+$/.test(String(role.permissions))&&
   (BigInt(role.permissions)&forbidden)===0n);
 }
+function auditPrivate(c,gid){
+ if(c?.type!==0)return false;
+ const rule=c.permission_overwrites?.find(o=>o.id===gid);
+ return !!rule && !!(BigInt(rule.deny||0)&1024n) && !(BigInt(rule.allow||0)&1024n);
+}
 const editorDiscordResources=async(gid)=>Promise.all([discord(`/guilds/${gid}/roles`),discord(`/guilds/${gid}/channels`)]);
 const validDate=v=>typeof v==='string'&&!Number.isNaN(Date.parse(v));
 const validDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
@@ -1018,7 +1023,7 @@ module.exports=async(req,res)=>{
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
     return json(res,200,{guildId:gid,config:botSchema.mergeStored(config.bot_config),configInitialized:!!config.bot_config,canEdit:rights.edit,revision:Number.isInteger(config.bot_config_revision)?config.bot_config_revision:0,appliedRevision:config.bot_config_applied_revision||0,appliedAt:config.bot_config_applied_at||null,
      roles:roles.filter(r=>r.id!==gid&&!r.managed).map(r=>({id:r.id,name:r.name,position:r.position,serviceRoleAllowed:safeServiceRole(r,gid)})).sort((a,b)=>b.position-a.position),
-     channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type}))});
+     channels:channels.filter(c=>[0,4,5].includes(c.type)).map(c=>({id:c.id,name:c.name,type:c.type,auditPrivate:auditPrivate(c,gid)}))});
    }
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
    if(req.headers.origin&&req.headers.host){try{if(new URL(req.headers.origin).host!==req.headers.host)return json(res,403,{error:'Origem não autorizada'})}catch{return json(res,403,{error:'Origem inválida'})}}
@@ -1031,8 +1036,7 @@ module.exports=async(req,res)=>{
    const saveAudit=payload.section==='bot-boasvindas'&&payload.saveAudit===true;
    if(saveAudit&&normalized.guildAudit.channelId){
     const dest=channels.find(c=>c.id===normalized.guildAudit.channelId&&c.type===0);
-    const everyone=dest?.permission_overwrites?.find(o=>o.id===gid);
-    if(!everyone||!(BigInt(everyone.deny||0)&1024n))return json(res,400,{error:'Selecione um canal de texto privado com Ver canal negado a @everyone.'});
+    if(!auditPrivate(dest,gid))return json(res,400,{error:'Selecione um canal de texto privado com Ver canal negado a @everyone.'});
    }
    const changesServiceRole=payload.section==='bot-canais'&&normalized.serviceRoleId!==config.bot_config?.serviceRoleId;
    if(changesServiceRole&&normalized.serviceRoleId&&!safeServiceRole(roles.find(r=>r.id===normalized.serviceRoleId),gid)){
