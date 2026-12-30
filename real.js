@@ -1480,17 +1480,23 @@ if(state.tab==='bot-boasvindas'){
    value.color??=key==='join'?'#16a34a':'#dc2626';
    value.avatar??=true;value.banner??=true;
   }
-  const kind=state.welcomeEditorKind==='leave'?'leave':'join';
-  const item=config.welcome[kind],isJoin=kind==='join';if(isJoin)item.roleId??=null;
+  config.welcome.invites??={enabled:false,logChannelId:null,message:'{membro} entrou usando o convite de {convidador} ({codigo}).'};
+  config.welcome.boost??={enabled:false,channelId:null,logChannelId:null,message:'Obrigado {membro} pelo boost! Agora temos {boosts} impulsionamentos.'};
+  const choices=[['join','Entrada','👋'],['leave','Saída','🚪'],['invites','Convites','🔎'],['boost','Boosts','💎'],['audit','Log Geral','🛡️']];
+  const kind=choices.some(([k])=>k===state.welcomeEditorKind)?state.welcomeEditorKind:'join';
   const tabs=el('div',undefined,'welcome-tabs');
-  for(const [key,label,icon] of [['join','Boas-vindas','👋'],['leave','Saída de membros','🚪']]){
+  for(const [key,label,icon] of choices){
    const b=el('button',undefined,'welcome-tab'+(key===kind?' active':''));
    b.type='button';b.setAttribute('aria-pressed',String(key===kind));
-   b.append(el('span',icon+' '+label),el('small',config.welcome[key].enabled?'ATIVO':'DESATIVADO','welcome-tab-status'));
+   const active=key==='audit'?config.guildAudit?.channelId:config.welcome[key].enabled;
+   b.append(el('span',icon+' '+label),el('small',active?'ATIVO':'DESATIVADO','welcome-tab-status'));
+   if(key==='audit')b.style.gridColumn='1 / -1';
    b.onclick=()=>{state.welcomeEditorKind=key;render()};
    tabs.append(b);
   }
   grid.append(tabs);
+  if(kind==='join'||kind==='leave'){
+  const item=config.welcome[kind],isJoin=kind==='join';if(isJoin)item.roleId??=null;
   const intro=el('div',undefined,'welcome-editor-intro');
   intro.append(el('span',isJoin?'MENSAGEM DE ENTRADA':'MENSAGEM DE SAÍDA','welcome-editor-kicker'));
   intro.append(el('h3',isJoin?'Receba novos membros com a identidade do servidor':'Personalize a mensagem de despedida'));
@@ -1588,9 +1594,7 @@ if(state.tab==='bot-boasvindas'){
   ta.oninput=()=>{item.message=ta.value;update()};
   livePreview=refreshPreview;
   refreshPreview();
-  // Sistemas complementares permanecem na mesma central, sem criar painéis Discord separados.
-  config.welcome.invites??={enabled:false,logChannelId:null,message:'{membro} entrou usando o convite de {convidador} ({codigo}).'};
-  config.welcome.boost??={enabled:false,channelId:null,logChannelId:null,message:'Obrigado {membro} pelo boost! Agora temos {boosts} impulsionamentos.'};
+  }else if(kind==='invites'){
   const inviteCfg=config.welcome.invites;
   const inviteSection=section('🔎 Rastreamento de convites','Registra quem convidou cada novo membro. O Discord precisa permitir que o Nero consulte os convites do servidor.');
   field(inviteSection,'Ativar registro de convites',!!inviteCfg.enabled,v=>inviteCfg.enabled=v,{type:'checkbox'});
@@ -1599,7 +1603,7 @@ if(state.tab==='bot-boasvindas'){
   const inviteText=el('textarea');inviteText.rows=3;inviteText.maxLength=1000;inviteText.value=inviteCfg.message||'';inviteText.oninput=()=>{inviteCfg.message=inviteText.value;update()};inviteMessage.append(inviteText);inviteSection.append(inviteMessage);
   inviteSection.append(el('p','Variáveis: {membro}, {convidador}, {codigo}, {usos}. O Nero precisa da permissão Gerenciar Servidor para consultar convites. Convites desconhecidos serão identificados como não rastreados.','hint'));
   const inviteBanner=el('img',undefined,'welcome-static-banner');inviteBanner.src='/assets/nero-welcome-banner.svg';inviteBanner.alt='Banner verde de boas-vindas do Nero Bot';inviteSection.append(inviteBanner);
-  grid.append(inviteSection);
+  }else if(kind==='boost'){
   const boostCfg=config.welcome.boost;
   const boostSection=section('💎 Agradecimento por Boost','Agradece automaticamente quando alguém impulsionar o servidor e registra alterações no canal de logs.');
   field(boostSection,'Ativar agradecimento por Boost',!!boostCfg.enabled,v=>boostCfg.enabled=v,{type:'checkbox'});
@@ -1609,7 +1613,27 @@ if(state.tab==='bot-boasvindas'){
   const boostText=el('textarea');boostText.rows=3;boostText.maxLength=1000;boostText.value=boostCfg.message||'';boostText.oninput=()=>{boostCfg.message=boostText.value;update()};boostMessage.append(boostText);boostSection.append(boostMessage);
   boostSection.append(el('p','Variáveis: {membro}, {servidor}, {boosts}. O banner roxo do Nero será aplicado automaticamente.','hint'));
   const boostBanner=el('img',undefined,'welcome-static-banner');boostBanner.src='/assets/nero-boost-banner.svg';boostBanner.alt='Banner roxo de agradecimento por Boost do Nero Bot';boostSection.append(boostBanner);
-  grid.append(boostSection);
+  }else{
+  const logNames={cargos:'Cargos dos membros',apelidos:'Apelidos',funcoes:'Criação e edição de cargos',canais:'Canais e categorias',permissoes:'Permissões',moderacao:'Moderação',voz:'Movimentação de voz',mensagens:'Mensagens',servidor:'Servidor'};
+  const audit=config.guildAudit??={channelId:null,events:Object.keys(logNames)};
+  const logBox=section('🛡️ Log Geral','Selecione um canal privado da equipe. Os cartões V2 não incluem conteúdo de mensagens nem entradas e saídas do servidor. O bot precisa de Ver registro de auditoria para ações administrativas.');
+  const options=[['Desativado',''],...editor.channels.filter(c=>c.type===0).map(c=>['#'+c.name,c.id])];
+  if(audit.channelId&&!options.some(o=>o[1]===audit.channelId))options.push(['Canal indisponível',audit.channelId]);
+  drop(logBox,'Canal do Log Geral',options,audit.channelId,v=>{audit.channelId=v||null;tabs.lastElementChild.lastElementChild.textContent=v?'ATIVO':'DESATIVADO'});
+  const grid=el('div',undefined,'bot-two-cols');
+  for(const [key,label] of Object.entries(logNames)){
+   const line=el('label',undefined,'bot-field bot-toggle'),cb=el('input');
+   cb.type='checkbox';cb.checked=audit.events.includes(key);
+   cb.onchange=()=>{
+    if(!cb.checked&&audit.events.length===1){cb.checked=true;return;}
+    audit.events=cb.checked?[...audit.events,key]:audit.events.filter(x=>x!==key);
+    update();
+   };
+   line.append(el('span',label),cb);grid.append(line);
+  }
+  logBox.append(grid,el('p','Mantenha ao menos um grupo selecionado. Para pausar todos os eventos, escolha Desativado.','hint'));
+  }
+  livePreview??=()=>{};
  } if(state.tab==='bot-alertas'){
    const c=section('Avisos e notificações','Defina como o bot envia as notificações do bate-ponto. As advertências manuais são gerenciadas na Hierarquia.');
    field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
@@ -1623,7 +1647,10 @@ if(state.tab==='bot-boasvindas'){
   const action=el('div',undefined,'bot-actions'),save=el('button','Salvar configurações do bot','button'),reload=el('button','Descartar alterações e recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
  save.type='button';save.onclick=async()=>{const forGuild=state.guild,revision=state.botEditor?.revision,draft=JSON.parse(JSON.stringify(state.botDraft));save.disabled=true;status.textContent='Salvando no servidor selecionado…';try{
    if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
-   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft,...(state.tab==='bot-registro-config'?{changedFields:[...(state.botRegistrationDirtyFields||[])]}:{})})});if(forGuild!==state.guild)return;
+   const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab,config:draft,...(state.tab==='bot-boasvindas'?{
+    saveAudit:JSON.stringify(draft.guildAudit)!==JSON.stringify(state.botEditor.config.guildAudit),
+    saveWelcome:JSON.stringify(draft.welcome)!==JSON.stringify(state.botEditor.config.welcome)
+   }:{}),...(state.tab==='bot-registro-config'?{changedFields:[...(state.botRegistrationDirtyFields||[])]}:{})})});if(forGuild!==state.guild)return;
    state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botRegistrationDirtyFields=new Set();state.botError='';
    status.textContent='';status.hidden=true;await load();
   }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{save.disabled=false}}

@@ -1028,6 +1028,12 @@ module.exports=async(req,res)=>{
    try{normalized=botSchema.normalize(payload.config)}catch(e){return json(res,400,{error:e.message})}
    let roles,channels;
     try{[roles,channels]=await editorDiscordResources(gid)}catch(e){return editorDiscordError(res,e)}
+   const saveAudit=payload.section==='bot-boasvindas'&&payload.saveAudit===true;
+   if(saveAudit&&normalized.guildAudit.channelId){
+    const dest=channels.find(c=>c.id===normalized.guildAudit.channelId&&c.type===0);
+    const everyone=dest?.permission_overwrites?.find(o=>o.id===gid);
+    if(!everyone||!(BigInt(everyone.deny||0)&1024n))return json(res,400,{error:'Selecione um canal de texto privado com Ver canal negado a @everyone.'});
+   }
    const changesServiceRole=payload.section==='bot-canais'&&normalized.serviceRoleId!==config.bot_config?.serviceRoleId;
    if(changesServiceRole&&normalized.serviceRoleId&&!safeServiceRole(roles.find(r=>r.id===normalized.serviceRoleId),gid)){
     return json(res,400,{code:'UNSAFE_SERVICE_ROLE',error:'Escolha um cargo de serviço sem Administrador, Gerenciar Servidor ou Gerenciar Cargos.'});
@@ -1043,7 +1049,7 @@ module.exports=async(req,res)=>{
      'bot-canais':{serviceRoleId:normalized.serviceRoleId,auditChannelId:normalized.auditChannelId,presenceChannelId:normalized.presenceChannelId},
      'bot-painel':{panel:normalized.panel},
      'bot-justificativas':{justifications:normalized.justifications},
-     'bot-boasvindas':{welcome:normalized.welcome},
+     'bot-boasvindas':{...(payload.saveWelcome!==false?{welcome:normalized.welcome}:{}),...(saveAudit?{guildAudit:normalized.guildAudit}:{})},
      'bot-alertas':{notifications:normalized.notifications},
      'bot-atendimento-config':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
      'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},

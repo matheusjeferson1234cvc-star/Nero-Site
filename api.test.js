@@ -76,3 +76,31 @@ test('cargo de serviço rejeita permissões administrativas e permite corrigir l
  assert.equal((await save(roles[4].id)).statusCode,200);
  assert.equal((await save(null)).statusCode,200);
 });
+
+test('logs gerais aceitam só canal privado do servidor e preservam a seleção',async t=>{
+ const guildId='123456789123456789',id='334455667788990011',user='211111111111111111';
+ let saved,deny='0';
+ t.mock.method(global,'fetch',async(url,opts={})=>{
+  if(url.endsWith('/roles'))return Response.json([]);
+  if(url.endsWith('/channels'))return Response.json([{id,type:0,permission_overwrites:[{id:guildId,deny}]}]);
+  if(url.includes('/guilds/'))return Response.json({owner_id:user});
+  if(opts.method==='PATCH'){
+   saved=JSON.parse(opts.body).bot_config;
+   return Response.json([{guild_id:guildId,bot_config_revision:2}]);
+  }
+  return Response.json([{bot_config_revision:1,bot_config:{}}]);
+ });
+ const config=require('./bot-config-schema').defaults();
+ assert.equal(config.guildAudit.channelId,null);
+ const save=()=>request('bot-config',{method:'POST',query:{scope:'editor',guildId},headers:{cookie:signedCookie(user)},body:{section:'bot-boasvindas',saveAudit:true,saveWelcome:false,revision:1,config}});
+ config.guildAudit={channelId:id,events:['apelidos','voz']};
+ assert.equal((await save()).statusCode,400);
+ deny='1024';
+ assert.equal((await save()).statusCode,200);
+ assert.deepEqual(saved.guildAudit,config.guildAudit);
+ assert.equal(saved.welcome,undefined);
+ config.guildAudit.channelId='444444444444444444';
+ assert.equal((await save()).statusCode,400);
+ config.guildAudit={channelId:id,events:['entrada']};
+ assert.equal((await save()).statusCode,400);
+});

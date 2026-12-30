@@ -51,6 +51,11 @@ function normalize(input){
  c.minMembers=num(input.minMembers,2,4,'Mínimo da equipe');c.maxMembers=num(input.maxMembers,2,4,'Máximo da equipe');
  if(c.maxMembers<c.minMembers)throw Error('O máximo de integrantes não pode ser menor que o mínimo');
  c.inviteMinutes=num(input.inviteMinutes,5,60,'Validade do convite');
+ const auditKeys=['cargos','apelidos','funcoes','canais','permissoes','moderacao','voz','mensagens','servidor'];
+ const audit=input.guildAudit??{};
+ const events=audit.events??auditKeys;
+ if(typeof audit!=='object'||Array.isArray(audit)||!Array.isArray(events)||!events.length||events.some(k=>!auditKeys.includes(k)))throw Error('Selecione os eventos dos logs gerais');
+ c.guildAudit={channelId:id(audit.channelId,'Canal dos logs gerais'),events:auditKeys.filter(k=>events.includes(k))};
  c.serviceRoleId=id(input.serviceRoleId,'Cargo em serviço');c.auditChannelId=id(input.auditChannelId,'Canal de auditoria');c.presenceChannelId=id(input.presenceChannelId,'Canal de logs de presença');c.presenceLogChannelId=id(input.presenceLogChannelId,'Canal de relatórios de presença');c.presenceReportsEnabled=bool(input.presenceReportsEnabled===undefined?true:input.presenceReportsEnabled,'Relatórios de presença');
  c.notifications={pointDm:bool(input.notifications?.pointDm,'Notificações por DM'),receiptImage:false}; // O modelo antigo foi descontinuado. pointDm controla o envio do novo comprovante.
  c.shifts={};for(const key of SHIFTS){const s=input.shifts?.[key];if(!s||!time(s.start)||!time(s.end))throw Error(`Horários inválidos: ${key}`);
