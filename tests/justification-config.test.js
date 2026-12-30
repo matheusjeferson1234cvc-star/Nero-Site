@@ -92,3 +92,18 @@ test('editor oferece acesso direto pelo histórico e identifica o canal de decis
  assert.match(real,/Configurar painel de justificativas pelo site/);
  assert.match(real,/Canal de logs de aprovação e reprovação/);
 });
+
+test('editor salva Provas e publicação de Reuniões na mesma configuração validada',()=>{
+ const real=fs.readFileSync('real.js','utf8');
+ const api=fs.readFileSync('api/index.js','utf8');
+ assert.match(real,/if\(state\.tab==='bot-provas'\)/);
+ assert.match(api,/'bot-provas':\{modules:/);
+ assert.match(api,/'bot-reunioes-painel':\{modules:/);
+});
+test('contrato geral preserva minutos obrigatórios vindos do bot e exige log de convites',()=>{
+ const base=schema.defaults();
+ const config=schema.normalize({...base,mandatoryMinutes:180,welcome:{invites:{enabled:true,logChannelId:'123456789012345678'}}});
+ assert.equal(config.mandatoryMinutes,180);
+ assert.equal(config.requiredHours,3);
+ assert.throws(()=>schema.normalize({...base,welcome:{invites:{enabled:true}}}),/Configure canais e mensagem/);
+});

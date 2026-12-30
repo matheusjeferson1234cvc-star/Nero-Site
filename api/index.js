@@ -293,6 +293,11 @@ module.exports=async(req,res)=>{
     return json(res,200,{ok:true});
    }
    if(d.type==='bot-settings'){
+    let normalizedFullConfig=null;
+    if(d.fullConfig){
+     try{normalizedFullConfig=botSchema.normalize(d.fullConfig)}
+     catch(e){return json(res,400,{ok:false,error:'Configuração rejeitada pelo schema do site: '+e.message})}
+    }
     const old=await db('guild_settings',{query:`?guild_id=eq.${gid}&select=*`});
     // Mudanças do site prevalecem até a confirmação; depois, o bot pode
     // atualizar a tela do site com configurações editadas diretamente no Discord.
@@ -303,15 +308,15 @@ module.exports=async(req,res)=>{
      const pending=(Number(current.bot_config_revision)||0)>(Number(current.bot_config_applied_revision)||0);
      if(!pending){
       syncPatch.point_mode=incomingMode;
-      if(d.fullConfig){
-       try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig})}
-       catch(e){console.warn('Configuração do bot ignorada:',e.message)}
+      if(normalizedFullConfig){
+       try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...normalizedFullConfig})}
+       catch(e){return json(res,400,{ok:false,error:'Configuração rejeitada ao mesclar com o estado salvo: '+e.message})}
       }
      }
      await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}`,body:syncPatch});
     }else{
      const first={guild_id:gid,name:'',...syncPatch,point_mode:incomingMode};
-     if(d.fullConfig)try{first.bot_config=botSchema.normalize(d.fullConfig)}catch(e){console.warn('Configuração inicial ignorada:',e.message)}
+     if(normalizedFullConfig)first.bot_config=normalizedFullConfig
      await db('guild_settings',{method:'POST',body:first});
     }
     return json(res,200,{ok:true});
@@ -1030,7 +1035,7 @@ module.exports=async(req,res)=>{
     const revisionFilter=payload.revision===0?'&or=(bot_config_revision.eq.0,bot_config_revision.is.null)':`&bot_config_revision=eq.${payload.revision}`;
     const firstSection=String(payload.section||'');
     const sectionConfigParts={
-     'bot-geral':{pointMode:normalized.pointMode,timezone:normalized.timezone,requiredHours:normalized.requiredHours,minMembers:normalized.minMembers,maxMembers:normalized.maxMembers,inviteMinutes:normalized.inviteMinutes},
+     'bot-geral':{pointMode:normalized.pointMode,timezone:normalized.timezone,requiredHours:normalized.requiredHours,mandatoryMinutes:normalized.mandatoryMinutes,minMembers:normalized.minMembers,maxMembers:normalized.maxMembers,inviteMinutes:normalized.inviteMinutes},
      'bot-turnos':{shifts:normalized.shifts},
      'bot-canais':{serviceRoleId:normalized.serviceRoleId,auditChannelId:normalized.auditChannelId,presenceChannelId:normalized.presenceChannelId},
      'bot-painel':{panel:normalized.panel},
@@ -1039,6 +1044,8 @@ module.exports=async(req,res)=>{
      'bot-alertas':{notifications:normalized.notifications},
      'bot-atendimento-config':{modules:{...(config.bot_config?.modules||{}),support:normalized.modules.support}},
      'bot-reunioes-config':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'bot-reunioes-painel':{modules:{...(config.bot_config?.modules||{}),meetings:normalized.modules.meetings}},
+     'bot-provas':{modules:{...(config.bot_config?.modules||{}),exams:normalized.modules.exams}},
      'bot-hierarquia':{modules:{...(config.bot_config?.modules||{}),hierarchy:normalized.modules.hierarchy}},
      'bot-competicoes':{modules:{...(config.bot_config?.modules||{}),competitions:normalized.modules.competitions}},
      'bot-boletins':{modules:{...(config.bot_config?.modules||{}),boletins:normalized.modules.boletins}},

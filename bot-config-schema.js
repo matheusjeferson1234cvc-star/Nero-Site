@@ -32,7 +32,7 @@ function normalizeWelcome(input){
   const item=source[key]??{},base=extras[key];
   if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Configuração de '+key+' inválida');
   const enabled=item.enabled??base.enabled,channelId=item.channelId||null,logChannelId=item.logChannelId||null,message=item.message??base.message;
-  if(typeof enabled!=='boolean'||(channelId!==null&&!snowflake(channelId))||(logChannelId!==null&&!snowflake(logChannelId))||typeof message!=='string'||!message.trim()||message.length>1000||enabled&&key==='boost'&&!channelId)throw Error('Configure canais e mensagem válidos para '+key);
+  if(typeof enabled!=='boolean'||(channelId!==null&&!snowflake(channelId))||(logChannelId!==null&&!snowflake(logChannelId))||typeof message!=='string'||!message.trim()||message.length>1000||enabled&&(key==='boost'?!channelId:!logChannelId))throw Error('Configure canais e mensagem válidos para '+key);
   out[key]={enabled,channelId,logChannelId,message:message.trim()};
  }
  return out;
@@ -47,7 +47,9 @@ function normalize(input){
  const c={};
  c.pointMode=['team','individual'].includes(input.pointMode)?input.pointMode:(()=>{throw Error('Modo de ponto inválido')})();
  c.timezone=str(input.timezone,60,'Fuso horário');try{new Intl.DateTimeFormat('en',{timeZone:c.timezone})}catch{throw Error('Fuso horário desconhecido')}
- c.requiredHours=num(input.requiredHours===undefined?2:input.requiredHours,1,24,'Horas obrigatórias');
+ const legacyHours=num(input.requiredHours===undefined?2:input.requiredHours,1,24,'Horas obrigatórias');
+ c.mandatoryMinutes=num(input.mandatoryMinutes===undefined?legacyHours*60:input.mandatoryMinutes,60,720,'Minutos obrigatórios');
+ c.requiredHours=c.mandatoryMinutes/60;
  c.minMembers=num(input.minMembers,2,4,'Mínimo da equipe');c.maxMembers=num(input.maxMembers,2,4,'Máximo da equipe');
  if(c.maxMembers<c.minMembers)throw Error('O máximo de integrantes não pode ser menor que o mínimo');
  c.inviteMinutes=num(input.inviteMinutes,5,60,'Validade do convite');

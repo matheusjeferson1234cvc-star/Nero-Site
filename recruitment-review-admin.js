@@ -34,6 +34,7 @@ async function review(ctx){
  if(!validId(userId)||!['approved','rejected'].includes(decision)||!Number.isFinite(score)||score<0||score>100)
   return json(res,400,{error:'Candidato, decisão ou nota inválida'});
  if(!attempts.some(a=>a.user_id===userId))return json(res,404,{error:'Candidato não encontrado'});
+ if(userId===String(user.id))return json(res,403,{error:'Você não pode avaliar ou aprovar a própria inscrição'});
  if(decision==='approved'&&score<threshold)return json(res,400,{error:'A nota precisa atingir '+threshold+'% para aprovação'});
  const rpName=String(b.rpName||'').trim().slice(0,24),rpId=String(b.rpId||'').trim().slice(0,12);
  if(decision==='approved'){

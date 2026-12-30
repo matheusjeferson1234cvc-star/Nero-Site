@@ -117,3 +117,14 @@ test('registro usa TAG, nome e ID sem barra ou ponto',()=>{
  assert.equal(cfg.modules.registration.nicknameTemplate,'『{tag}』 {name} {id}');
  assert.equal(cfg.modules.registration.nicknameTemplate.includes('{id}'),true);
 });
+
+test('valida cargos removidos do Registro e mantém módulo de Provas configurável',()=>{
+ const cfg=schema.mergeStored({modules:{
+  registration:{approvedRoleIds:[],removeRoleIds:[role],reviewerRoleIds:[]},
+  exams:{category,logs:channel,approved:channel,rejected:channel,reviewRoles:[role],bannerUrl:'https://cdn.example.com/provas.gif'}
+ }});
+ assert.equal(cfg.modules.exams.category,category);
+ assert.equal(cfg.modules.exams.bannerUrl,'https://cdn.example.com/provas.gif');
+ assert.doesNotThrow(()=>schema.assertResources(cfg,[{id:role,managed:false}],[{id:channel,type:0},{id:category,type:4}],'999999999999999999'));
+ assert.throws(()=>schema.assertResources(cfg,[],[{id:channel,type:0},{id:category,type:4}],'999999999999999999'),/cargo inválido/);
+});

@@ -26,7 +26,9 @@ async function settings(ctx){
  if(!tag||(roleId&&!validId(roleId))||(channelId&&!validId(channelId)))
   return json(res,400,{error:'TAG, canal ou cargo inválido'});
  const [roles,channels]=await Promise.all([discord('/guilds/'+gid+'/roles'),discord('/guilds/'+gid+'/channels')]);
- if(roleId&&!roles.some(x=>x.id===roleId&&!x.managed))return json(res,400,{error:'Cargo não existe neste servidor'});
+ const selectedRole=roleId?roles.find(x=>x.id===roleId&&!x.managed):null;
+ if(roleId&&!selectedRole)return json(res,400,{error:'Cargo não existe neste servidor'});
+ if(selectedRole){try{if((BigInt(selectedRole.permissions||'0')&8n)!==0n)return json(res,400,{error:'Cargos com permissão Administrador não podem ser atribuídos automaticamente pelo recrutamento'})}catch{return json(res,400,{error:'Não foi possível validar as permissões do cargo selecionado'})}}
  if(channelId&&!channels.some(x=>x.id===channelId&&(x.type===0||x.type===5)))
   return json(res,400,{error:'Canal não existe neste servidor'});
  await db('nero_recruitment_permissions',{method:'POST',body:{

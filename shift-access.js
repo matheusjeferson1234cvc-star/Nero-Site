@@ -39,6 +39,9 @@ function scopeData(data,allowed){
   }
  };
  return {...data,cards,attendance,justifications,warnings,
+  // Registros cadastrais contêm WhatsApp e documentos pessoais; não fazem parte
+  // do escopo operacional de supervisão de turno.
+  registrationRecords:[],
   members:(data.members||[]).filter(m=>permittedUsers.has(String(m.user_id))),
   settings:filteredSettings,canEdit:false,accessReason:'shift-supervisor',viewScope:'shift',allowedShifts:[...accepted]};
 }
