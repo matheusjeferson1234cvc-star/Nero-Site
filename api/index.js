@@ -50,6 +50,16 @@ const ownDiscordGuilds=async oauth=>{
  return data;
 };
 // A permissão e a transição de estado são verificadas na mesma gravação.
+// Só consulta a causa se a gravação condicional não alterou nenhuma linha.
+async function metaConflict(filter,id,decision,reviewer){
+ const [entry]=await db('nero_meta_submissions',{query:filter+'&id=eq.'+id+'&select=status,user_id&limit=1'});
+ if(!entry)return {code:'META_MISSING',error:'Meta não encontrada neste servidor.'};
+ if(entry.status==='approved')return {code:'META_APPROVED',error:'Esta meta já foi aprovada.'};
+ if(entry.status==='rejected')return {code:'META_REJECTED',error:'Esta meta já foi reprovada.'};
+ if(entry.status==='pending'&&decision==='approved'&&String(entry.user_id)===String(reviewer))
+  return {code:'META_SELF',error:'Você não pode aprovar sua própria meta. Peça a outro avaliador.'};
+ return {code:'META_CHANGED',error:'Não foi possível registrar a decisão. Confira o estado atual da meta.'};
+}
 function decideMeta(metaFilter,submissionId,status,reviewerId,reason){
  const approvalGuard=status==='approved'?'&user_id=neq.'+reviewerId:'';
  return db('nero_meta_submissions',{
@@ -597,7 +607,7 @@ module.exports=async(req,res)=>{
      const submissionId=String(d.submissionId||''),status=String(d.status||''),reviewerId=String(d.reviewerId||''),reason=String(d.reason||'').trim();
      if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||!/^[0-9]{15,25}$/.test(reviewerId)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
      const changed=await decideMeta(metaFilter,submissionId,status,reviewerId,reason);
-     if(!changed.length)return json(res,409,{error:status==='approved'?'A meta não está pendente ou pertence a você. Peça a outro avaliador para aprovar.':'Meta já analisada ou inexistente'});
+     if(!changed.length)return json(res,409,await metaConflict(metaFilter,submissionId,status,reviewerId));
      const dmSent=await sendMetaDecision(gid,changed[0],status,reason);
      return json(res,200,{ok:true,userId:changed[0].user_id,status,dmSent});
     }
@@ -652,7 +662,7 @@ module.exports=async(req,res)=>{
     const submissionId=String(d.submissionId||''),status=String(d.status||''),reason=String(d.reason||'').trim();
     if(!/^[0-9a-f-]{36}$/i.test(submissionId)||!['approved','rejected'].includes(status)||(status==='rejected'&&reason.length<3))return json(res,400,{error:'Decisão inválida'});
     const changed=await decideMeta(metaFilter,submissionId,status,user.id,reason);
-     if(!changed.length)return json(res,409,{error:status==='approved'?'A meta não está pendente ou pertence a você. Peça a outro avaliador para aprovar.':'Meta já analisada ou inexistente'});
+     if(!changed.length)return json(res,409,await metaConflict(metaFilter,submissionId,status,user.id));
     const row=changed[0];let dmSent=false,logUpdated=false;
     try{
      if(process.env.DISCORD_BOT_TOKEN){

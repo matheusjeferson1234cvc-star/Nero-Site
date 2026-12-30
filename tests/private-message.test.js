@@ -44,6 +44,7 @@ function mockDiscord(t,{status=200,admin=true,alreadyDecided=false,submitter=use
   if(path==='/api/v10/guilds/'+guildId)return Response.json({name:'Servidor',owner_id:admin?owner:userId,roles});
   if(path.includes('/members/'))return Response.json({roles:[roles[0].id],user:{id:userId}});
   if(path==='/rest/v1/guild_settings')return Response.json([{meta_config:{},roles:{allowed:[roles[0].id]}}]);
+  if(path==='/rest/v1/nero_meta_submissions'&&opts.method!=='PATCH')return Response.json([{user_id:submitter,status:alreadyDecided?'approved':'pending'}]);
   if(path==='/rest/v1/nero_meta_submissions')return Response.json(alreadyDecided||new URL(url).searchParams.get('user_id')==='neq.'+submitter?[]:[row]);
   if(path==='/rest/v1/nero_recruitment_rounds')return Response.json([{id,state:'open',opens_at:new Date(Date.now()-10000),closes_at:new Date(Date.now()+300000)}]);
   if(path==='/rest/v1/nero_recruitment_identity_challenges')return Response.json([]);
@@ -80,7 +81,7 @@ for(const source of ['bot','site']){
 }
 test('não envia mensagem quando outra análise já foi gravada',async t=>{
  const {messages}=mockDiscord(t,{alreadyDecided:true});
- assert.equal((await post(decision,bot)).statusCode,409);
+ const res=await post(decision,bot);assert.equal(res.statusCode,409);assert.equal(res.data.code,'META_APPROVED');
  assert.equal(messages.length,0);
 });
 test('PV bloqueado não reenvia nem desfaz a decisão',async t=>{
@@ -152,6 +153,7 @@ for(const source of ['bot','site']){
   if(source==='site')request.reviewerId=userId; // O servidor deve preferir a sessão.
   const res=await post(request,source==='bot'?bot:{cookie:cookie()});
   assert.equal(res.statusCode,409);
+  assert.equal(res.data.code,'META_SELF');
   assert.equal(messages.length,0);
  });
 }
