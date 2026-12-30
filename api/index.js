@@ -875,8 +875,7 @@ module.exports=async(req,res)=>{
    payload.nonce=crypto.randomBytes(12).toString('hex');
    let response;
    try{response=await fetch('https://discord.com/api/v10/channels/'+channelId+'/messages',{
-    method:'POST',headers:{Authorization:'Bot '+process.env.DISCORD_BOT_TOKEN,'Content-Type':'application/json'},
-    body:JSON.stringify(payload)
+    method:'POST',...await recruitmentPanel.recruitmentRequest(payload,process.env.DISCORD_BOT_TOKEN)
    })}catch(e){console.error('Painel de recrutamento / Discord:',e?.message);return json(res,503,{error:'Não foi possível acessar o Discord'})}
    if(!response.ok){
     if(response.status===403)return json(res,403,{error:'O Nero precisa de Ver canal, Enviar mensagens e Incorporar links'});

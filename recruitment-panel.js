@@ -26,12 +26,25 @@ function recruitmentPayload(guildId,guildName,options={}){
    'Clique em **Iniciar formulário** para preencher seus dados iniciais. Depois, o Nero abrirá um ticket privado com as perguntas.\n'+
    '🔒 Sua candidatura e suas respostas ficam visíveis somente para você e a equipe autorizada.'}
  ];
- if(gif)components.push(gif);
+ components.unshift(gif || {type:12,items:[{media:{url:'attachment://recrutamento.gif'}}]});
  components.push({type:1,components:[
   {type:2,style:3,label:'Iniciar formulário',custom_id:'recruit:apply',emoji:buttonEmoji},
   {type:2,style:2,label:'Configurações',custom_id:'recruit:settings',emoji:{name:'⚙️'}}
  ]});
  return {flags:V2_FLAG,components:[{type:17,accent_color:0xC71E44,components}],allowed_mentions:{parse:[],replied_user:false}};
+}
+async function recruitmentRequest(payload, token){
+ const headers={Authorization:'Bot '+token};
+ const media=payload.components[0].components[0].items[0].media.url;
+ if(media!=='attachment://recrutamento.gif'){
+  return {headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(payload)};
+ }
+ const filename='recrutamento.gif';
+ const bytes=await require('node:fs/promises').readFile(require('node:path').join(__dirname,'assets',filename));
+ const body=new FormData();
+ body.append('payload_json',JSON.stringify({...payload,attachments:[{id:0,filename}]}));
+ body.append('files[0]',new Blob([bytes],{type:'image/gif'}),filename);
+ return {headers,body};
 }
 async function handleMyIdInteraction(interaction){
  if(!interaction||!interaction.isButton?.()||interaction.customId!==BUTTON_MY_ID)return false;
@@ -40,4 +53,4 @@ async function handleMyIdInteraction(interaction){
  await interaction.reply({content:'🪪 **Seu ID do Discord:** '+userId+'\nCopie este número para o formulário.',flags:64,allowedMentions:{parse:[]}});
  return true;
 }
-module.exports={recruitmentPayload,handleMyIdInteraction,BUTTON_MY_ID,V2_FLAG};
+module.exports={recruitmentPayload,recruitmentRequest,handleMyIdInteraction,BUTTON_MY_ID,V2_FLAG};
