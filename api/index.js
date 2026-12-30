@@ -318,9 +318,12 @@ module.exports=async(req,res)=>{
      const current=old[0];
      const pending=(Number(current.bot_config_revision)||0)>(Number(current.bot_config_applied_revision)||0);
      if(pending)return json(res,200,{ok:true,pending:true});
+     // Uma entrega atrasada pode chegar depois da confirmação de uma revisão nova.
+     if(d.configRevision!==undefined && d.configRevision!==Number(current.bot_config_revision||0))
+      return json(res,409,{error:'Revisão desatualizada. Recarregue as configurações.'});
      syncPatch.point_mode=incomingMode;
      if(d.fullConfig){
-      try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig})}
+      try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig,modules:{...current.bot_config?.modules,...d.fullConfig.modules}})}
       catch(e){console.warn('Configuração do bot ignorada:',e.message)}
      }
      await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}&bot_config_revision=eq.${current.bot_config_revision||0}`,body:syncPatch});
@@ -581,9 +584,10 @@ module.exports=async(req,res)=>{
      return json(res,200,{ok:true});
     }
     if(action==='submit'){
-     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),quantity=Number(d.quantity),deliveryType=String(d.deliveryType||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
+     const userId=String(d.userId||''),displayName=String(d.displayName||'').trim(),rpId=String(d.rpId||'').trim(),quantity=typeof d.quantity==='number'?d.quantity:
+      (typeof d.quantity==='string'&&/^(?:[0-9]{1,12}|[0-9]{1,3}(?:\.[0-9]{3}){1,3})$/.test(d.quantity)?Number(d.quantity.replaceAll('.','')):NaN),deliveryType=String(d.deliveryType||'').trim(),evidenceUrl=String(d.evidenceUrl||''),day=String(d.day||'');
      const allowedTypes=Array.isArray(current.deliveryTypes)?current.deliveryTypes:['Dinheiro sujo','Materiais','Outras entregas'];
-     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||!Number.isInteger(quantity)||quantity<1||quantity>99999||!allowedTypes.includes(deliveryType)||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta, tipo de entrega ou comprovante inválidos'});
+     if(!/^[0-9]{15,25}$/.test(userId)||!displayName||displayName.length>90||!rpId||rpId.length>80||!Number.isInteger(quantity)||quantity<1||quantity>999999999999||!allowedTypes.includes(deliveryType)||!/^https:\/\//i.test(evidenceUrl)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day))return json(res,400,{error:'Dados da meta, tipo de entrega ou comprovante inválidos'});
      const duplicate=await db('nero_meta_submissions',{query:metaFilter+'&user_id=eq.'+userId+'&day=eq.'+day+'&delivery_type=eq.'+encodeURIComponent(deliveryType)+'&select=id&limit=1'});
      if(duplicate.length)return json(res,409,{error:'Você já registrou este tipo de entrega neste dia'});
      const created=await db('nero_meta_submissions',{method:'POST',body:{guild_id:gid,user_id:userId,display_name:displayName,rp_id:rpId,quantity,description:deliveryType,delivery_type:deliveryType,evidence_url:evidenceUrl,day}});

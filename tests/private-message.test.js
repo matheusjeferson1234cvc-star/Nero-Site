@@ -155,3 +155,34 @@ for(const source of ['bot','site']){
   assert.equal(messages.length,0);
  });
 }
+
+test('metas valida o limite de doze dígitos antes de gravar',async t=>{
+ const writes=[];
+ t.mock.method(global,'fetch',async(url,opts)=>{
+  if(String(url).includes('guild_settings'))return Response.json([{meta_config:{}}]);
+  if(opts.method==='POST'){writes.push(JSON.parse(opts.body));return Response.json([{id}]);}
+  return Response.json([]);
+ });
+ const submit=quantity=>post({action:'submit',userId,displayName:'Ana',rpId:'1',quantity,
+  deliveryType:'Materiais',evidenceUrl:'https://example.com/a.png',day:'2026-02-01'},bot);
+ for(const value of [0,-1,1.5,true,[2],1e12,'999.99','1e3'])
+  assert.equal((await submit(value)).statusCode,400);
+ for(const value of [1,100000,999999999999,'999.999.999.999'])
+  assert.equal((await submit(value)).statusCode,201);
+ assert.deepEqual(writes.map(x=>x.quantity),[1,100000,999999999999,999999999999]);
+});
+
+test('bot-settings impede sobrescrita atrasada e mantém configurações de outros módulos',async t=>{
+ const writes=[];
+ t.mock.method(global,'fetch',async(url,opts)=>{
+  if(opts.method==='PATCH'){writes.push(JSON.parse(opts.body));return Response.json([{}]);}
+  return Response.json([{bot_config_revision:4,bot_config_applied_revision:4,
+   bot_config:{modules:{support:{responsibleRoleIds:[userId]}}}}]);
+ });
+ const sync=configRevision=>post({guildId,type:'bot-settings',configRevision,
+  fullConfig:require('../bot-config-schema').defaults()},bot,handler,'bot-sync');
+ assert.equal((await sync(3)).statusCode,409);
+ assert.equal(writes.length,0);
+ assert.equal((await sync(4)).statusCode,200);
+ assert.deepEqual(writes[0].bot_config.modules.support.responsibleRoleIds,[userId]);
+});

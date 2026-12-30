@@ -1,4 +1,20 @@
-# Nero Bot — 27 falhas da suíte ampliada
+# Nero Bot — revisão das 27 falhas históricas
+
+Os sete arquivos citados no relatório original passaram na revisão local do `Nero-bot` com Node.js 24.22.3. **35 testes passaram, sem falhas ou casos ignorados.** Parte das verificações mudou com a substituição dos painéis. O resultado cobre o código atual e não confirma o funcionamento dos antigos 26 painéis no Discord.
+
+| Falhas originais | Arquivo em `tests/` | O que a suíte atual verifica |
+| --- | --- | --- |
+| 1–5 | `basic.test.js` | Quatro painéis configuráveis por módulo, isolamento entre Organização e Polícia, preservação de fichas e plantões e prioridade da configuração específica. |
+| 6 | `career.test.js` | Migração de cargos, canais e escalas antigas com inicialização do histórico de movimentações. |
+| 7–15 | `duty.test.js` | Entrada única, pausas, cancelamentos, horas válidas, migração de turnos, ranking por equipe e vínculo do cargo ao cartão. |
+| 16–18 | `modals.test.js` | Campos serializados pelo discord.js, anexo opcional nos formulários de compatibilidade e motivo obrigatório para advertência e promoção. O caso de ausência deixou de integrar esse arquivo. |
+| 19 | `operations.test.js` | Perfil filtrado por usuário e módulo. |
+| 20 | `ranks-priority.test.js` | Migração por nível com prioridade para ranking, depois plantão e por fim cargo geral. |
+| 21–27 | `ui-static.test.js` | GIFs, configurações de turnos, cabeçalhos, menus, advertências, seletores e ações de equipe. As verificações dos 26 painéis e dos antigos botões de anúncio foram substituídas. |
+
+Para repetir a verificação completa dos dois diretórios, execute `npm ci` e `npm run verify` na raiz do repositório do Bot. A contagem de 35 acima abrange somente os sete arquivos da tabela.
+
+## Registro original antes das correções
 
 Na raiz do Bot, após `npm ci`, execute `node --test test/*.test.js tests/*.test.js`. Dos 326 testes, 299 passaram e 27 falharam. O [registro original](Nero-verificacao.md) descreve os fluxos antigos e a comparação histórica.
 

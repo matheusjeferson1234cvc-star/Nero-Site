@@ -6,7 +6,7 @@ async function sendMetaDecision(guildId,row,status,reason){
  const approved=status==='approved';
  const fields=[
   ['Membro',row.display_name],['ID RP',row.rp_id],['Data da meta',row.day],
-  ['Tipo de entrega',row.delivery_type||row.description],['Quantidade',row.quantity],
+  ['Tipo de entrega',row.delivery_type||row.description],['Quantidade',row.quantity==null?null:Number(row.quantity).toLocaleString('pt-BR')],
   ['Responsável',row.reviewed_by],['Protocolo',row.id]
  ];
  if(!approved)fields.push(['Motivo da reprovação',reason]);
