@@ -660,7 +660,7 @@ function renderRecruitmentModule(rows){
 }
 function moduleHub(key){
  if(key==='configuracoes'&&window.NeroSettings){
-  window.NeroSettings(moduleDefs[key].items,allowedFeature,openTab);
+  window.NeroSettings(moduleDefs[key].items,allowedFeature,openTab,{serverName:state.guilds.find(g=>g.guild_id===state.guild)?.name||'Servidor selecionado',canEdit:state.canEdit});
   if(state.canEdit&&allowedFeature('bot-geral')){
    if(state.botEditorGuild===state.guild&&state.botEditor)window.NeroDiagnostics(state.botEditor);
    else if(!state.botLoading)fetchBotEditor();
@@ -1129,6 +1129,7 @@ function renderNav(){
  window.NeroV4?.onRenderNav?.(state);
  window.NeroNavigation?.(state.tab,tabInfo,allowedFeature,openTab);
  document.querySelectorAll('.v4-nav [data-tab]').forEach(b=>{b.hidden=!allowedFeature(b.dataset.tab);});
+ window.NeroSidebar?.sync();
  $('mobileMore').classList.toggle('active',false);
 }
 function overview(){

@@ -356,7 +356,10 @@
    const parentFor={
      'recruitment-review':'recrutamento','bot-reunioes-painel':'bot-reunioes',
      'bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'justificativas','bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento',
-     'bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas'
+     'bot-boletins':'boletins','boasvindas':'bot-boasvindas',
+     'permissoes':'configuracoes','site-preferencias':'configuracoes','laboratorio':'configuracoes',
+     'folgas':'administracao','advertencias':'administracao','jornada':'bateponto','turno':'bateponto',
+     'mensal':'relatorios','membros':'relatorios','cancelados':'relatorios','resultados':'relatorios'
    };
    for(const b of nav){
      const tab=b.dataset.tab;
