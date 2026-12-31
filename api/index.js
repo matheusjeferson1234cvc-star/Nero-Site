@@ -605,9 +605,21 @@ module.exports=async(req,res)=>{
     }
     if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
     const d=req.body||{},action=String(d.action||'');
-    const settings=await db('guild_settings',{query:metaFilter+'&select=meta_config&limit=1'});
+    const settings=await db('guild_settings',{query:metaFilter+'&select=meta_config,updated_at&limit=1'});
     if(!settings.length)return json(res,404,{error:'Servidor ainda não foi sincronizado pelo Nero'});
     const current=settings[0].meta_config||{};
+    if(action==='clear-resource'){
+     const result=require('../meta-resource-cleanup').clearResource(current,d);
+     if(result.invalid)return json(res,400,{error:'Referência de configuração inválida'});
+     if(!result.changed)return json(res,200,{ok:true,cleared:false,config:current});
+     // Compare the version read before making the patch; do not overwrite a
+     // concurrent administrator change or any other metadata.
+     const updatedAt=settings[0].updated_at;
+     const lease=updatedAt?'&updated_at=eq.'+encodeURIComponent(updatedAt):'&updated_at=is.null';
+     const saved=await db('guild_settings',{method:'PATCH',query:metaFilter+lease,body:{meta_config:result.config,updated_at:new Date().toISOString()}});
+     if(!saved.length)return json(res,409,{error:'Configuração alterada simultaneamente. Tente sincronizar novamente.'});
+     return json(res,200,{ok:true,cleared:true,config:saved[0].meta_config});
+    }
     if(action==='settings'||action==='panel'||action==='closed'){
      let next={...current};
      if(action==='settings')next={...current,...d.config};

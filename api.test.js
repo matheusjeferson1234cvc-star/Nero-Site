@@ -165,3 +165,19 @@ test('referências antigas não bloqueiam outros painéis e duas gravações che
  assert.equal((await save('bot-painel')).statusCode,200);
  assert.deepEqual(Object.keys((await pull()).data.botConfig),['panel']);
 });
+
+test('Metas limpa referência com segredo do bot e controle de concorrência',async t=>{
+ const gid='123456789012345678',channel='223456789012345678',other='323456789012345678';
+ const current={autoLogChannelId:channel,resultChannelId:other,lastClosedDay:'2026-12-30'};
+ const updated='2026-12-31T00:00:00.000Z';let patch,conflict=false;
+ t.mock.method(global,'fetch',async(url,options={})=>{
+  if(options.method==='PATCH'){patch={url,body:JSON.parse(options.body)};return Response.json(conflict?[]:[{meta_config:patch.body.meta_config}]);}
+  return Response.json([{meta_config:current,updated_at:updated}]);
+ });
+ const options={method:'POST',query:{guildId:gid},headers:{'x-bot-secret':process.env.BOT_SYNC_SECRET},body:{action:'clear-resource',field:'autoLogChannelId',resourceId:channel}};
+ const result=await request('metas',options);assert.equal(result.statusCode,200);assert.equal(result.data.cleared,true);
+ assert.deepEqual(patch.body.meta_config,{...current,autoLogChannelId:null});
+ assert.ok(decodeURIComponent(patch.url).includes('updated_at=eq.'+updated));
+ conflict=true;assert.equal((await request('metas',options)).statusCode,409);
+ patch=null;assert.equal((await request('metas',{...options,body:{...options.body,resourceId:other}})).data.cleared,false);assert.equal(patch,null);
+});
