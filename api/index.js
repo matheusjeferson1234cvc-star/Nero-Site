@@ -233,6 +233,7 @@ module.exports=async(req,res)=>{
   const path=req.centralRoute||req.query?.centralRoute||(req.url||'').split('?')[0].replace(/^\/api\/?/,'');
   if(path==='nero-manager')return require('../nero-plugin-api').handle({req,res,json,db,session,oauthSession,ownDiscordGuilds,canManageGuild,cookie,discord});
   if(typeof req.body==='string'){try{req.body=JSON.parse(req.body)}catch{return json(res,400,{error:'JSON inválido'})}}
+  if(path==='nero-store'||path==='nero-store/webhook/mercadopago')return require('./_lib/nero-store').handle({req,res,json,path});
   if(path==='exams'){
    const guildId=String(req.query?.guildId||'');
    if(!/^\d{15,25}$/.test(guildId))return json(res,400,{error:'Servidor inválido.'});
