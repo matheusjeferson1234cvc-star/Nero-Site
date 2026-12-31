@@ -131,3 +131,37 @@ test('publicação de reuniões preserva outras configurações e confirma a rev
  assert.equal(saved.modules.meetings.bannerUrl,config.modules.meetings.bannerUrl);
  assert.deepEqual(saved.modules.registration,{enabled:true});
 });
+
+test('referências antigas não bloqueiam outros painéis e duas gravações chegam ao bot',async t=>{
+ const guildId='123456789123456789',user='211111111111111111',gone='334455667788990011';
+ const row={guild_id:guildId,bot_config_revision:6,bot_config_applied_revision:6,
+  bot_config:{serviceRoleId:gone,auditChannelId:gone,modules:{meetings:{noticeChannelId:gone}}}};
+ t.mock.method(global,'fetch',async(url,opts={})=>{
+  if(url.endsWith('/roles')||url.endsWith('/channels'))return Response.json([]);
+  if(url.includes('/guilds/'))return Response.json({owner_id:user});
+  if(!url.includes('guild_settings'))return Response.json([]);
+  if(opts.method==='PATCH')Object.assign(row,JSON.parse(opts.body));
+  return Response.json([row]);
+ });
+ const config=require('./bot-config-schema').mergeStored(row.bot_config);
+ const save=section=>request('bot-config',{method:'POST',query:{scope:'editor',guildId},headers:{cookie:signedCookie(user)},body:{section,revision:row.bot_config_revision,config}});
+ const pull=()=>request('bot-config',{query:{guildId},headers:{'x-bot-secret':process.env.BOT_SYNC_SECRET}});
+ assert.equal((await save('bot-reunioes-config')).statusCode,400);
+ assert.equal((await save('bot-canais')).statusCode,400);
+ config.notifications.pointDm=false;
+ assert.equal((await save('bot-alertas')).statusCode,200);
+ config.modules.support={title:'Equipe'};
+ assert.equal((await save('bot-atendimento-config')).statusCode,200);
+ const {data}=await pull();
+ assert.equal(data.configRevision,8);
+ assert.equal(data.botConfig.notifications.pointDm,false);
+ assert.equal(data.botConfig.modules.support.title,'Equipe');
+ assert.deepEqual(Object.keys(data.botConfig.modules),['support']);
+ assert.equal(data.botConfig.serviceRoleId,undefined);
+ assert.equal(data.botConfig.auditChannelId,undefined);
+ assert.equal(row.bot_config.modules.meetings.noticeChannelId,gone);
+ assert.equal(row.bot_config.auditChannelId,gone);
+ row.bot_config_applied_revision=8;
+ assert.equal((await save('bot-painel')).statusCode,200);
+ assert.deepEqual(Object.keys((await pull()).data.botConfig),['panel']);
+});

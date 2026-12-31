@@ -608,7 +608,7 @@ function renderNeroReview(rows,guild){
 function renderRecruitmentModule(rows){
  const guild=String(state.guild||''),validGuild=/^\d{15,25}$/.test(guild);
  const wrap=el('section',undefined,'recruit-v2-shell'),top=el('div',undefined,'recruit-v2-top'),intro=el('div');
- intro.append(el('span','RECRUTAMENTO DO SERVIDOR','recruit-v2-kicker'),el('h2','Recrutamento'),el('p','Acompanhe as configurações e os candidatos do processo seletivo neste servidor.'));
+ intro.append(el('span','RECRUTAMENTO DO SERVIDOR','recruit-v2-kicker'),el('h2','Recrutamento'));
  const reload=el('button','↻ Atualizar','button ghost');reload.type='button';reload.onclick=()=>{state.recruitV2Cache=null;state.recruitV2Error='';render()};top.append(intro,reload);wrap.append(top);
  if(!validGuild){wrap.append(el('p','Selecione um servidor para consultar as configurações recebidas do bot.','warning-note'));rows.append(wrap);return;}
  if(!state.canEdit){wrap.append(el('p','A consulta das configurações do recrutamento exige permissão de administrador neste servidor.','warning-note'));rows.append(wrap);return;}
@@ -625,53 +625,55 @@ function renderRecruitmentModule(rows){
  const cfg=cache.config||null;
  if(!cfg){wrap.append(el('p','O Nero Bot ainda não enviou as configurações deste servidor. Abra o painel de recrutamento no Discord e salve as configurações para sincronizar.','warning-note'));rows.append(wrap);return;}
  const channels=Array.isArray(cache.channels)?cache.channels:[],roles=Array.isArray(cache.roles)?cache.roles:[];
- const channelName=id=>{const c=channels.find(x=>String(x.id)===String(id));return c?(c.type===4?'📁 ':'# ')+c.name:'Não configurado'};
- const roleName=id=>{const r=roles.find(x=>String(x.id)===String(id));return r?r.name:'Cargo não encontrado'};
  const stats=el('div',undefined,'recruit-v2-stats');
  for(const [name,value] of [['Perguntas cadastradas',(cfg.questions||[]).length+'/30'],['Imagem obrigatória',cfg.requireImage?'Sim':'Não'],['Cargos de aprovação',(cfg.approvedRoleIds||[]).length],['Última sincronização',cache.updatedAt?new Date(cache.updatedAt).toLocaleString('pt-BR'):'Recebida do bot']]){
   const tile=el('div',undefined,'recruit-v2-stat');tile.append(el('small',name),el('strong',String(value)));stats.append(tile);
  }wrap.append(stats);
  const draft=cache.editDraft??={...cfg,approvedRoleIds:[...(cfg.approvedRoleIds||[])],removeRoleIds:[...(cfg.removeRoleIds||[])],questions:[...(cfg.questions||[])]};
- const configBox=el('section',undefined,'recruit-v2-readonly-section');configBox.append(el('h3','⚙️ Configurações do recrutamento'),el('p','Edite aqui as perguntas, canais, cargos e imagem. As alterações serão sincronizadas com o Nero Bot.','hint'));
+ const configBox=el('section',undefined,'recruit-v2-readonly-section');
+ const access=el('div',undefined,'nx-access');configBox.append(access);
  const grid=el('div',undefined,'recruit-v2-edit-grid');
  const selectField=(parent,label,items,value,onchange)=>{const l=el('label',undefined,'recruit-score');l.append(el('span',label));const sel=el('select');const none=el('option','Não configurado');none.value='';sel.append(none);for(const item of items){const op=el('option',item.label);op.value=item.id;sel.append(op)}sel.value=value||'';sel.onchange=()=>onchange(sel.value||null);l.append(sel);parent.append(l);return sel};
  selectField(grid,'Categoria dos tickets',channels.filter(x=>x.type===4).map(x=>({id:x.id,label:x.name})),draft.categoryId,v=>draft.categoryId=v);
  selectField(grid,'Canal de relatórios',channels.filter(x=>[0,5].includes(x.type)).map(x=>({id:x.id,label:'#'+x.name})),draft.reportChannelId,v=>draft.reportChannelId=v);
  selectField(grid,'Canal de anúncios',channels.filter(x=>[0,5].includes(x.type)).map(x=>({id:x.id,label:'#'+x.name})),draft.announcementChannelId,v=>draft.announcementChannelId=v);
  selectField(grid,'Cargo da equipe de recrutamento',roles.map(x=>({id:x.id,label:'@'+x.name})),draft.recruiterRoleId,v=>draft.recruiterRoleId=v);
- configBox.append(grid);
- const roleChecks=(title,key)=>{const group=el('div',undefined,'recruit-v2-role-editor');group.append(el('strong',title));const list=el('div',undefined,'recruit-v2-role-list');for(const role of roles){const label=el('label');const cb=el('input');cb.type='checkbox';cb.checked=draft[key].includes(role.id);cb.onchange=()=>{draft[key]=cb.checked?[...draft[key],role.id]:draft[key].filter(id=>id!==role.id);};label.append(cb,el('span',role.name));list.append(label)}group.append(list);configBox.append(group)};
+ access.append(grid);
+ const roleChecks=(title,key)=>{const group=el('details',undefined,'nx-roles');group.append(el('summary',title));const list=el('div',undefined,'recruit-v2-role-list');for(const role of roles){const label=el('label');const cb=el('input');cb.type='checkbox';cb.checked=draft[key].includes(role.id);cb.onchange=()=>{draft[key]=cb.checked?[...draft[key],role.id]:draft[key].filter(id=>id!==role.id);};label.append(cb,el('span',role.name));list.append(label)}group.append(list);access.append(group)};
  roleChecks('Cargos adicionados ao aprovar','approvedRoleIds');roleChecks('Cargos removidos ao aprovar','removeRoleIds');
  const toggles=el('div',undefined,'recruit-v2-toggle-row');
  for(const [label,key] of [['Inscrições abertas','open'],['Exigir imagem do personagem','requireImage']]){const l=el('label');const cb=el('input');cb.type='checkbox';cb.checked=!!draft[key];cb.onchange=()=>draft[key]=cb.checked;l.append(cb,el('span',label));toggles.append(l)}
- configBox.append(toggles);
- imageUploadField(configBox,'Banner do painel de recrutamento',draft.bannerUrl||'',v=>{draft.bannerUrl=v||null;},'recrutamento');
+ access.prepend(toggles);
+ imageUploadField(access,'Banner do painel de recrutamento',draft.bannerUrl||'',v=>{draft.bannerUrl=v||null;},'recrutamento');
  const questions=el('section',undefined,'recruit-v2-readonly-section');questions.append(el('h3','❓ Perguntas da prova'),el('p','Até 30 perguntas. Você pode editar, remover, reordenar ou adicionar novas perguntas.','hint'));
- const questionList=el('div',undefined,'recruit-v2-question-editor');
- const redrawQuestions=()=>{questionList.replaceChildren();draft.questions.forEach((q,i)=>{const item=el('div',undefined,'recruit-v2-question-item');const head=el('div',undefined,'recruit-v2-question-head');head.append(el('strong','QUESTÃO '+String(i+1).padStart(2,'0')));const controls=el('div',undefined,'recruit-actions');const up=el('button','↑','button ghost');up.type='button';up.disabled=i===0;up.onclick=()=>{[draft.questions[i-1],draft.questions[i]]=[draft.questions[i],draft.questions[i-1]];redrawQuestions()};const down=el('button','↓','button ghost');down.type='button';down.disabled=i===draft.questions.length-1;down.onclick=()=>{[draft.questions[i+1],draft.questions[i]]=[draft.questions[i],draft.questions[i+1]];redrawQuestions()};const remove=el('button','Remover','button ghost');remove.type='button';remove.disabled=draft.questions.length<=1;remove.onclick=()=>{draft.questions.splice(i,1);redrawQuestions()};controls.append(up,down,remove);head.append(controls);const area=el('textarea');area.rows=2;area.maxLength=900;area.value=q;area.placeholder='Digite a pergunta '+(i+1);area.oninput=()=>draft.questions[i]=area.value;item.append(head,area);questionList.append(item)});};
- redrawQuestions();questions.append(questionList);
- const qActions=el('div',undefined,'recruit-actions');const add=el('button','＋ Adicionar pergunta','button ghost');add.type='button';add.disabled=draft.questions.length>=30;add.onclick=()=>{draft.questions.push('');redrawQuestions()};const importBtn=el('button','Importar perguntas por linha','button ghost');importBtn.type='button';importBtn.onclick=()=>{const raw=window.prompt('Cole uma pergunta por linha. Isso substituirá o banco atual.');if(raw===null)return;const items=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!items.length||items.length>30||items.some(x=>x.length<5||x.length>900)){uiNotice('Informe de 1 a 30 perguntas com 5 a 900 caracteres.');return;}draft.questions=items;redrawQuestions();};qActions.append(add,importBtn);questions.append(qActions);
+ const questionList=el('div',undefined,'recruit-v2-question-editor nx-questions');
+ const redrawQuestions=()=>{add.disabled=draft.questions.length>=30;questionList.replaceChildren();draft.questions.forEach((q,i)=>{const item=el('div',undefined,'recruit-v2-question-item');const head=el('div',undefined,'recruit-v2-question-head');head.append(el('strong','QUESTÃO '+String(i+1).padStart(2,'0')));const controls=el('div',undefined,'recruit-actions');const up=el('button','↑','button ghost');up.type='button';up.disabled=i===0;up.onclick=()=>{[draft.questions[i-1],draft.questions[i]]=[draft.questions[i],draft.questions[i-1]];redrawQuestions()};const down=el('button','↓','button ghost');down.type='button';down.disabled=i===draft.questions.length-1;down.onclick=()=>{[draft.questions[i+1],draft.questions[i]]=[draft.questions[i],draft.questions[i+1]];redrawQuestions()};const remove=el('button','Remover','button ghost');remove.type='button';remove.disabled=draft.questions.length<=1;remove.onclick=()=>{draft.questions.splice(i,1);redrawQuestions()};controls.append(up,down,remove);head.append(controls);const area=el('textarea');area.rows=2;area.maxLength=900;area.value=q;area.placeholder='Digite a pergunta '+(i+1);area.oninput=()=>draft.questions[i]=area.value;item.append(head,area);questionList.append(item)});};
+ questions.append(questionList);
+ const qActions=el('div',undefined,'recruit-actions');const add=el('button','＋ Adicionar pergunta','button ghost');add.type='button';add.onclick=()=>{if(draft.questions.length>=30)return;draft.questions.push('');redrawQuestions();questionList.lastElementChild?.querySelector('textarea')?.focus()};const importBtn=el('button','Importar perguntas por linha','button ghost');importBtn.type='button';importBtn.onclick=()=>{const raw=window.prompt('Cole uma pergunta por linha. Isso substituirá o banco atual.');if(raw===null)return;const items=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!items.length||items.length>30||items.some(x=>x.length<5||x.length>900)){uiNotice('Informe de 1 a 30 perguntas com 5 a 900 caracteres.');return;}draft.questions=items;redrawQuestions();};qActions.append(add,importBtn);questions.append(qActions);redrawQuestions();
  configBox.append(questions);
- const save=el('button','💾 Salvar configurações e perguntas','button');save.type='button';save.disabled=!state.canEdit||cache.saving;
+ const save=el('button','Salvar recrutamento','button nx-save');save.type='button';save.disabled=!state.canEdit||cache.saving;
  save.onclick=async()=>{if(cache.saving)return;const qs=draft.questions.map(x=>String(x||'').trim());if(qs.length<1||qs.length>30||qs.some(x=>x.length<5||x.length>900)){uiNotice('A prova precisa ter de 1 a 30 perguntas, cada uma com 5 a 900 caracteres.');return;}if(draft.approvedRoleIds.some(id=>draft.removeRoleIds.includes(id))){uiNotice('Um cargo não pode ser adicionado e removido ao mesmo tempo.');return;}cache.saving=true;save.disabled=true;try{const result=await api('index?centralRoute=recruitment-v2-config&guildId='+encodeURIComponent(guild),{method:'POST',body:JSON.stringify({updatedAt:cache.updatedAt||null,config:{...draft,questions:qs}})});cache.config=result.config;cache.updatedAt=result.updatedAt;cache.editDraft=null;state.recruitV2Cache=cache;await uiNotice('Configurações e perguntas salvas. O Nero Bot receberá a atualização na próxima sincronização.','Recrutamento atualizado');}catch(e){await uiNotice(e.message||'Falha ao salvar recrutamento','Não foi possível salvar')}finally{cache.saving=false;render()}};
  configBox.append(save);
  wrap.append(configBox);
- const summary=el('section',undefined,'recruit-v2-readonly-section');summary.append(el('h3','📌 Resumo do recrutamento'));
- for(const [label,value] of [['Categoria',channelName(cfg.categoryId)],['Relatórios',channelName(cfg.reportChannelId)],['Anúncios',channelName(cfg.announcementChannelId)],['Equipe',cfg.recruiterRoleId?roleName(cfg.recruiterRoleId):'Não configurado']]){const row=el('div',undefined,'recruit-v2-readonly-row');row.append(el('span',label),el('strong',value));summary.append(row)}
- wrap.append(summary);
+ window.NeroSections?.(configBox,[['Configuração',access],['Perguntas',questions]],'recrutamento');
  rows.append(wrap);
 }
 function moduleHub(key){
- if(key==='configuracoes'&&window.NeroSettings)return window.NeroSettings(moduleDefs[key].items,allowedFeature,openTab);
+ if(key==='configuracoes'&&window.NeroSettings){
+  window.NeroSettings(moduleDefs[key].items,allowedFeature,openTab);
+  if(state.canEdit&&allowedFeature('bot-geral')){
+   if(state.botEditorGuild===state.guild&&state.botEditor)window.NeroDiagnostics(state.botEditor);
+   else if(!state.botLoading)fetchBotEditor();
+  }
+  return;
+ }
  if(window.NeroV4?.renderHub?.(key,{state,openTab,requiredHours,allowedFeature}))return;
  const def=moduleDefs[key],rows=$('rows');
+ if(key==='recrutamento')return renderRecruitmentModule(rows);
  const hero=el('div',undefined,'module-hero'),lead=el('div');
  lead.append(el('span','SISTEMAS DISPONÍVEIS','module-kicker'),el('h2',def.title),el('p',def.intro));
  hero.append(lead);const mark=el('span',undefined,'module-hero-icon');mark.append(svgIcon(def.icon));hero.append(mark);rows.append(hero);
- if(key==='recrutamento'){
-  renderRecruitmentModule(rows);
-  return;
- }
+
 
  if(def.comingSoon){
   const box=el('section',undefined,'planned-system');
@@ -889,7 +891,7 @@ async function chooseServer(id){
  if(!available)return;
  if(!leaveEditor()){$('guild').value=state.guild;return}
  ++botEditorLoadSequence;state.botLoading=false;state.botLoadingGuild=null;
- state.recruitV2Error='';state.recruitV2Loading=null;state.recruitV2Cache=null;state.guild=String(id);state.moduleReports=null;state.data=null;state.canEdit=false;state.roles=null;state.botEditor=null;state.botEditorGuild=null;state.botDraft=null;
+ state.recruitV2Error='';state.recruitV2Loading=null;state.recruitV2Cache=null;state.editorSection=null;state.guild=String(id);state.moduleReports=null;state.data=null;state.canEdit=false;state.roles=null;state.botEditor=null;state.botEditorGuild=null;state.botDraft=null;
  state.botDirty=false;state.botError='';state.navOrigin=null;state.tab='inicio';state.search='';
  $('guild').value=state.guild;$('serverPicker').hidden=true;$('content').hidden=false;$('sidebar').hidden=false;$('mobileBottom').hidden=false;$('openSidebar').hidden=false;
  $('rows').replaceChildren(el('p','Carregando dados do servidor selecionado…','hint'));$('filters').replaceChildren();$('stats').hidden=true;await load();
@@ -1098,10 +1100,11 @@ function openTab(tab){
  if(!allowedFeature(tab))return;
  if(!(tab in tabInfo)||state.botSaving||(tab!==state.tab&&!leaveEditor()))return;
  if(moduleDefs[tab])state.navOrigin=tab;else if(tab==='inicio')state.navOrigin=null;else if(state.tab==='configuracoes')state.navOrigin='configuracoes';
+ if(tab!==state.tab)state.editorSection=null;
  state.tab=tab;state.search='';setSidebarOpen(false);render();
  window.dispatchEvent(new CustomEvent('nero:page-opened',{detail:{tab,guild:state.guild}}));
- const body=$('rows');body.classList.remove('view-enter');void body.offsetWidth;body.classList.add('view-enter');
- if(window.innerWidth<=950)window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ 
+ window.scrollTo({top:0,behavior:'instant'});
 }
 function renderWorkspaceShortcuts(){
  // Cada módulo tem sua própria navegação; os demais sistemas ficam no menu lateral.
@@ -1225,7 +1228,9 @@ async function fetchBotEditor(){
    if(String(response.guildId||'')!==forGuild)throw Error('O Supabase retornou configurações de outro servidor. Recarregue e tente novamente.');
    state.botEditor=response;state.botEditorGuild=forGuild;state.botDraft=response.config?JSON.parse(JSON.stringify(response.config)):null;state.botDirty=false;state.botRegistrationDirtyFields=new Set();state.botError='';
   }catch(e){if(sequence===botEditorLoadSequence&&forGuild===state.guild)state.botError=e.message}
-  finally{if(sequence===botEditorLoadSequence){state.botLoading=false;state.botLoadingGuild=null;render()}}
+  finally{if(sequence===botEditorLoadSequence){state.botLoading=false;state.botLoadingGuild=null;
+   if(state.tab==='configuracoes')window.NeroDiagnostics?.(state.botEditor);
+   else if(state.tab.startsWith('bot-')&&state.canEdit)render()}}
  }
 function refreshManagerReports(){
  if(!state.canEdit||!state.guild||state.moduleFetchGuild===state.guild)return;
@@ -1316,26 +1321,34 @@ function botConfigPage(){
  if(state.botLoading&&state.botLoadingGuild===state.guild){note(rows,'Carregando configurações…');return}
  const config=state.botDraft,editor=state.botEditor;
  if(!config){note(rows,'As configurações deste servidor ainda não estão disponíveis. Confira se o Nero Bot está ativo e tente novamente.','warning-note');const r=el('button','Verificar novamente','button');r.onclick=()=>{state.botEditor=null;fetchBotEditor()};rows.append(r);return}
- const intro=el('div',undefined,'bot-config-banner');intro.append(el('strong',state.canEdit?'Configurações do servidor':'Visualização sem permissão de edição'));if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: salve cada seção antes de trocar de tela.','hint'));
+ const intro=el('div',undefined,'bot-config-banner');if(editor.configInitialized===false)intro.append(el('p','Primeira configuração deste servidor: salve cada seção antes de trocar de tela.','hint'));
  if(editor.revision>0){
   const synced=Number(editor.appliedRevision)>=editor.revision;
-  intro.append(el('small',synced?'Bot sincronizado · revisão '+editor.revision:'Revisão '+editor.revision+' salva · aguardando o bot. Use Recarregar para conferir.','hint'));
+  intro.append(el('small',synced?'✓ Sincronizado':'Aguardando o bot · Recarregue para conferir','hint'));
  }
  rows.append(intro);
  const grid=el('div',undefined,'bot-config-form');rows.append(grid);
  let livePreview=null;
- const section=(heading,description)=>{const body=el('section',undefined,'bot-section');body.append(el('h3',heading),el('p',description,'bot-section-description'));grid.append(body);return body};
- const update=()=>{state.botDirty=true;grid.querySelector('.bot-actions')?.classList.add('pending');state.botError='';const msg=rows.querySelector('.bot-status');if(msg)msg.textContent='Alterações não salvas. Toque em Salvar para enviar ao bot.';livePreview?.()};
+ const section=(heading,description)=>{
+  const body=el('section',undefined,'bot-section');body.append(el('h3',heading));
+  if(description&&/obrigatóri|permissões necessárias|até [0-9]|privado|opcional/i.test(description))body.append(el('p',description,'bot-section-description'));
+  grid.append(body);return body;
+ };
+ const update=()=>{state.botDirty=true;grid.querySelector('.bot-actions')?.classList.add('pending');state.botError='';const msg=rows.querySelector('.bot-status');if(msg)msg.textContent='Alterações não salvas';livePreview?.()};
  const markRegistrationField=(...keys)=>{state.botRegistrationDirtyFields??=new Set();for(const key of keys)state.botRegistrationDirtyFields.add(key)};
- const field=(wrap,label,value,change,{type='text',max=150,min,maxNum,step}={})=>{const box=el('label',undefined,'bot-field'+(type==='checkbox'?' bot-toggle':'')),text=el('span',label),i=el('input');i.type=type;if(type==='checkbox'){i.checked=!!value;i.setAttribute('role','switch');i.setAttribute('aria-checked',String(!!value));}else i.value=value??'';if(max)i.maxLength=max;if(min!==undefined)i.min=min;if(maxNum!==undefined)i.max=maxNum;if(step)i.step=step;
-  i.onchange=()=>{if(type==='checkbox')i.setAttribute('aria-checked',String(i.checked));change(type==='checkbox'?i.checked:type==='number'?Number(i.value):i.value);update()};box.append(text,i);wrap.append(box);return i};
+ const field=(wrap,label,value,change,{type='text',max=150,min,maxNum,step}={})=>{const box=el('label',undefined,'bot-field'+(type==='checkbox'?' bot-toggle':'')),text=el('span',label),i=el(type==='text'&&max>=500?'textarea':'input');if(i.tagName==='TEXTAREA')i.rows=3;else i.type=type;if(type==='checkbox'){i.checked=!!value;i.setAttribute('role','switch');i.setAttribute('aria-checked',String(!!value));}else i.value=value??'';if(max)i.maxLength=max;if(min!==undefined)i.min=min;if(maxNum!==undefined)i.max=maxNum;if(step)i.step=step;
+  i[type==='text'?'oninput':'onchange']=()=>{if(type==='checkbox')i.setAttribute('aria-checked',String(i.checked));change(type==='checkbox'?i.checked:type==='number'?Number(i.value):i.value);update()};box.append(text,i);wrap.append(box);return i};
  const searchKey=window.NeroManager?.normalize||(v=>v.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase());
  const resourceSearch=(label,filter)=>{
   const input=el('input');input.type='search';input.placeholder=label;input.setAttribute('aria-label',label);
   input.oninput=()=>filter(searchKey(input.value.trim()));return input;
  };
  const drop=(wrap,label,options,value,change,{navigationOnly=false}={})=>{const box=el('label',undefined,'bot-field'),title=el('span',label),sel=el('select');for(const [name,id] of options)sel.append(option(name,id));sel.value=value??'';sel.onchange=()=>{change(sel.value);if(!navigationOnly)update()};box.append(title);
- if(value&&sel.selectedIndex<0){const missing=option('Indisponível · '+value,value);sel.append(missing);sel.value=value;box.append(el('small','Confira este item no Discord.','warning-note'))}
+ if(value&&sel.selectedIndex<0){
+  const missing=option('Indisponível · escolha outro',value);sel.append(missing);sel.value=value;
+  box.classList.add('nx-invalid');
+  sel.addEventListener('change',()=>box.classList.toggle('nx-invalid',sel.value===value));
+ }
  box.append(sel);wrap.append(box);return sel};
  const roleOptions=[['Nenhum cargo',''],...editor.roles.map(r=>[r.name,r.id])];
  const channelOptions=[['Nenhum canal',''],...editor.channels.filter(c=>[0,5].includes(c.type)).map(c=>['#'+c.name,c.id])];
@@ -1343,7 +1356,11 @@ function botConfigPage(){
  const rolesMulti=(wrap,label,selected,change,max=5)=>{const area=el('fieldset',undefined,'bot-check-group');area.append(el('legend',label));const holder=el('div',undefined,'bot-check-list'),picked=new Set(selected||[]),checks=new Map(),chosen=el('div',undefined,'bot-selected-roles');
   const sync=()=>{chosen.replaceChildren();if(!picked.size){chosen.append(el('small','Nenhum cargo selecionado.','muted-small'));return}for(const id of picked){const role=editor.roles.find(r=>r.id===id),item=el('div',undefined,'bot-selected-role'),name=el('span',role?.name||('Cargo '+id)),remove=el('button','Remover','button ghost');remove.type='button';remove.setAttribute('aria-label','Remover '+(role?.name||'cargo')+' desta lista');remove.onclick=()=>{picked.delete(id);const check=checks.get(id);if(check)check.checked=false;change([...picked]);sync();update()};item.append(name,remove);chosen.append(item)}};
   for(const role of editor.roles){const lab=el('label',undefined,'bot-check'),check=el('input');checks.set(role.id,check);check.type='checkbox';check.checked=picked.has(role.id);check.onchange=()=>{if(check.checked&&picked.size>=max){check.checked=false;uiNotice('Escolha no máximo '+max+' cargos para este campo.','Limite de cargos');return}if(check.checked)picked.add(role.id);else picked.delete(role.id);change([...picked]);sync();update()};lab.append(check,el('span',role.name));holder.append(lab)}
-  if(checks.size>6)area.append(resourceSearch('Filtrar cargos',q=>{for(const check of checks.values())check.parentElement.hidden=!searchKey(check.parentElement.textContent).includes(q)}));area.append(holder,el('p','Cargos selecionados','hint'),chosen);sync();wrap.append(area)};
+  if(checks.size>6)area.append(resourceSearch('Filtrar cargos',q=>{for(const check of checks.values())check.parentElement.hidden=!searchKey(check.parentElement.textContent).includes(q)}));area.append(holder,chosen);sync();
+  const details=el('details',undefined,'nx-roles'),summary=el('summary',label);
+  const refresh=()=>{summary.textContent=label+' · '+picked.size;details.classList.toggle('nx-invalid',[...picked].some(id=>!checks.has(id)))};
+  area.addEventListener('change',refresh);area.addEventListener('click',refresh);refresh();
+  details.append(summary,area);wrap.append(details)};
  const heading=(text)=>grid.append(el('h4',text,'bot-subheading'));
  if(state.tab==='bot-geral'){
   const c=section('Funcionamento do ponto','Defina as horas obrigatórias para o servidor inteiro, a modalidade e o fuso.');
@@ -1378,9 +1395,7 @@ function botConfigPage(){
   const core=section('Serviço e auditoria','Selecione o cargo temporário de quem está em serviço e o canal de auditoria.');
   const coreFields=el('div',undefined,'bot-two-cols');core.append(coreFields);
   const serviceRoles=[['Nenhum cargo',''],...editor.roles.filter(r=>r.serviceRoleAllowed!==false).map(r=>[r.name,r.id])];
-  if(config.serviceRoleId&&!serviceRoles.some(([,id])=>id===config.serviceRoleId)){
-   serviceRoles.push(['Cargo indisponível • escolha outro',config.serviceRoleId]);
-  }
+  
   core.append(el('p','O cargo temporário não pode ter Administrador, Gerenciar Servidor ou Gerenciar Cargos.','hint'));
   drop(coreFields,'Cargo temporário: Em serviço',serviceRoles,config.serviceRoleId,v=>config.serviceRoleId=v||null);
   drop(coreFields,'Canal de auditoria',channelOptions,config.auditChannelId,v=>config.auditChannelId=v||null);
@@ -1450,11 +1465,33 @@ if(state.tab==='bot-atendimento-config'){
  const channels=section('Canais e equipe de atendimento','Configure onde os tickets serão criados e quais cargos recebem acesso à equipe.');drop(channels,'Categoria onde os tickets serão criados',categoryOptions,x.categoryId,v=>x.categoryId=v||null);drop(channels,'Canal privado para os logs',channelOptions,x.logChannelId,v=>x.logChannelId=v||null);rolesMulti(channels,'Cargos de atendimento (equipe geral)',x.roleIds,v=>x.roleIds=v,10);channels.append(el('p','Esses cargos formam a equipe padrão que recebe acesso aos atendimentos.','hint'));
   const responsible=section('Cargo responsável pelo atendimento','Adicione os cargos que poderão assumir os tickets e ficar responsáveis pelo atendimento. Você pode selecionar vários cargos, sem depender da equipe geral.');
   rolesMulti(responsible,'Adicionar cargos responsáveis pelo atendimento (até 10)',x.responsibleRoleIds||[],v=>x.responsibleRoleIds=v,10);
-  responsible.append(el('p','Você pode selecionar vários cargos. Use a lista abaixo para marcar cada cargo; os selecionados aparecem separados e podem ser removidos individualmente. Essa permissão é independente dos cargos de atendimento geral.','hint'));
  const behavior=section('Comportamento dos tickets','Limites e ações disponíveis.');const pair=el('div',undefined,'bot-two-cols');behavior.append(pair);field(pair,'Tickets por membro',x.limit,v=>x.limit=v,{type:'number',min:1,maxNum:10});drop(pair,'Excluir ticket após fechar', [['Imediatamente','0'],['5 segundos','5'],['10 segundos','10'],['30 segundos','30']],String(x.deleteDelay),v=>x.deleteDelay=Number(v));field(pair,'Inatividade para encerrar (horas)',x.inactivity,v=>x.inactivity=v,{type:'number',min:0,maxNum:720});field(behavior,'Mensagem inicial',x.opening,v=>x.opening=v,{max:1000});
  for(const [label,key] of [['Mencionar equipe','mentionStaff'],['Permitir assumir ticket','allowClaim'],['Solicitante pode fechar','allowOwnerClose'],['Permitir transferência','allowTransfer'],['Solicitar avaliação por DM','requestRating']])field(behavior,label,x[key],v=>x[key]=v,{type:'checkbox'});
- const opts=section('Opções do painel','Uma opção por linha: nome | identificador | descrição. Até 25 opções.');const area=el('label',undefined,'bot-field');area.append(el('span','Opções de atendimento'));const ta=el('textarea');ta.rows=8;ta.maxLength=6000;ta.value=(x.options||[]).map(o=>[o.label,o.value,o.description||''].join(' | ')).join('\n');ta.oninput=()=>{const previousOptions=x.options||[];x.options=ta.value.split(/\r?\n/).filter(Boolean).map(line=>{const [label,value,...desc]=line.split('|').map(v=>v.trim());const previous=previousOptions.find(item=>item.value===value||item.label===label)||{};return {label,value,description:desc.join(' | '),emoji:previous.emoji||'',roleIds:Array.isArray(previous.roleIds)?previous.roleIds:[],categoryId:previous.categoryId||null}});update()};area.append(ta);opts.append(area);
- for(const option of x.options||[]){const item=section('Configurar opção: '+option.label,'Emoji, cargos e categoria específicos desta opção. Se deixar vazio, usa as configurações gerais.');field(item,'Emoji da opção',option.emoji||'',v=>{option.emoji=v;update()},{max:64});rolesMulti(item,'Cargos responsáveis por esta opção',option.roleIds||[],v=>{option.roleIds=v;update()},10);drop(item,'Categoria específica',categoryOptions,option.categoryId||null,v=>{option.categoryId=v||null;update()});}
+ const opts=section('Opções do painel','Até 25 tipos de atendimento.');
+ const list=el('div',undefined,'nx-options'),add=el('button','Adicionar opção','button ghost');
+ add.type='button';opts.append(list,add);
+ const drawOptions=()=>{
+  list.replaceChildren();add.disabled=x.options?.length>=25;
+  for(const item of x.options||[]){
+   const card=el('details',undefined,'nx-roles'),title=el('summary',item.label||'Nova opção');
+   card.append(title);list.append(card);
+   field(card,'Nome',item.label,v=>{item.label=v;title.textContent=v||'Nova opção'},{max:80});
+   field(card,'Descrição',item.description,v=>item.description=v,{max:100});
+   field(card,'Emoji',item.emoji,v=>item.emoji=v,{max:64});
+   drop(card,'Categoria específica',categoryOptions,item.categoryId,v=>item.categoryId=v||null);
+   rolesMulti(card,'Responsáveis',item.roleIds||[],v=>item.roleIds=v,10);
+   const remove=el('button','Remover opção','button ghost');remove.type='button';remove.disabled=x.options.length===1;
+   remove.onclick=()=>{if(!confirm('Remover esta opção de atendimento?'))return;x.options=x.options.filter(o=>o!==item);drawOptions();update()};
+   card.append(remove);
+  }
+ };
+ add.onclick=()=>{
+  x.options??=[];if(x.options.length>=25)return;
+  let n=1;while(x.options.some(o=>o.value==='ticket_'+n))n++;
+  x.options.push({label:'Atendimento '+n,value:'ticket_'+n,description:'',emoji:'',roleIds:[],categoryId:null});
+  drawOptions();list.lastElementChild.open=true;update();
+ };
+ drawOptions();
 }
 if(state.tab==='bot-reunioes-config'){
  config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null,publishRequestId:null};const c=section('Logs e canais de reuniões','Defina onde os avisos e relatórios das reuniões serão enviados.');
@@ -1465,8 +1502,8 @@ if(state.tab==='bot-reunioes-painel'){
  config.modules??={};const x=config.modules.meetings??={noticeChannelId:null,categoryId:null,reportChannelId:null,publishRequestId:null,bannerUrl:null};const c=section('Painel e publicação de reuniões','Personalize o visual e publique ou atualize a central interativa no Discord.');
  imageUploadField(c,'Banner da central de reuniões',x.bannerUrl||'',v=>{x.bannerUrl=v||null;update()},'reunioes');
  const publish=el('button','Publicar / atualizar painel de reuniões','button');publish.type='button';publish.onclick=()=>{if(!x.noticeChannelId){uiNotice('Configure e salve primeiro o canal de avisos na aba Logs e canais.');return;}if(!state.canEdit)return;try{x.publishRequestId=crypto.randomUUID()}catch{x.publishRequestId='nero-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}update();publish.textContent='Solicitação pronta · salvando…';save.click()};c.append(publish,el('p','Depois de publicar, abra o canal escolhido no Discord e use o botão Criar reunião da central. A equipe poderá iniciar, acompanhar presença e encerrar cada reunião pelo próprio painel.','hint'));
- const open=el('a','Abrir canal no Discord','button ghost');open.target='_blank';open.rel='noopener noreferrer';open.href=x.noticeChannelId?'https://discord.com/channels/'+state.guild+'/'+x.noticeChannelId:'#';open.setAttribute('aria-disabled',x.noticeChannelId?'false':'true');if(!x.noticeChannelId)open.onclick=e=>{e.preventDefault();uiNotice('Selecione primeiro o canal de avisos na aba Logs e canais.');};c.append(open);
- const preview=makeDiscordPreview('reunioes',()=>({title:'NERO | REUNIÕES',description:'Agendadas: 0 • Em andamento: 0 • Encerradas: 0\\nCanal de avisos: '+(x.noticeChannelId?(channelOptions.find(v=>v[1]===x.noticeChannelId)?.[0]||'Canal selecionado'):'Não configurado')+'\\nUse Criar reunião para agendar um encontro.'}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
+ const open=el('a','Abrir canal no Discord','button ghost');open.target='_blank';open.rel='noopener noreferrer';open.href=x.noticeChannelId?'https://discord.com/channels/'+state.guild+'/'+x.noticeChannelId:'#';open.setAttribute('aria-disabled',x.noticeChannelId?'false':'true');if(!x.noticeChannelId)open.onclick=e=>{e.preventDefault();uiNotice('Selecione o canal de avisos em Canais.');};c.append(open);
+ const preview=makeDiscordPreview('reunioes',()=>({title:'NERO | REUNIÕES',customGif:x.bannerUrl,description:'Canal de avisos: '+(x.noticeChannelId?(channelOptions.find(v=>v[1]===x.noticeChannelId)?.[0]||'Canal selecionado'):'Não configurado')+'\nUse Criar reunião para agendar um encontro.'}));const layout=el('div',undefined,'discord-editor-layout');grid.append(layout);layout.append(c,preview.root);livePreview=preview.refresh;livePreview();
 }
 if(state.tab==='bot-hierarquia'){
  config.modules??={};const x=config.modules.hierarchy??={managerRoles:[],rankRoles:[],showEmpty:false,count:true,titleStyle:'upper',order:'discord',banner:true,channelId:null};const c=section('Cargos e permissões','Defina cargos que aparecem no efetivo e quem administra o sistema.');
@@ -1712,7 +1749,7 @@ if(state.tab==='bot-boasvindas'){
    field(c,'Enviar mensagens privadas de ponto',config.notifications.pointDm,v=>config.notifications.pointDm=v,{type:'checkbox'});
    c.append(el('p','O Nero envia o comprovante de ponto em PNG no PV. Se não conseguir gerar a imagem, envia os dados em texto.','hint'));
   }
-  const action=el('div',undefined,'bot-actions'),save=el('button','Salvar alterações','button'),reload=el('button','Recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas. Toque em Salvar para enviar ao bot.':''),'bot-status');
+  const action=el('div',undefined,'bot-actions'),save=el('button','Salvar alterações','button'),reload=el('button','Recarregar','button ghost'),status=el('p',state.botError||(state.botDirty?'Alterações não salvas':''),'bot-status');
  save.type='button';save.onclick=async()=>{if(state.botSaving)return;state.botSaving=true;grid.inert=true;const forGuild=state.guild,revision=state.botEditor?.revision,draft=JSON.parse(JSON.stringify(state.botDraft));save.disabled=true;status.textContent='Salvando no servidor selecionado…';try{
    if(!forGuild||state.botEditorGuild!==forGuild)throw Error('Servidor alterado. Recarregue as configurações antes de salvar.');
    const result=await api(botUrl(forGuild),{method:'POST',body:JSON.stringify({revision,section:state.tab==='bot-reunioes-painel'?'bot-reunioes-config':state.tab,config:draft,...(state.tab==='bot-boasvindas'?{
@@ -1720,18 +1757,25 @@ if(state.tab==='bot-boasvindas'){
     saveWelcome:JSON.stringify(draft.welcome)!==JSON.stringify(state.botEditor.config.welcome)
    }:{}),...(state.tab==='bot-registro-config'?{changedFields:[...(state.botRegistrationDirtyFields||[])]}:{})})});if(forGuild!==state.guild)return;
    state.botEditor.revision=result.revision;state.botEditor.config=JSON.parse(JSON.stringify(draft));state.botDraft=JSON.parse(JSON.stringify(draft));state.botDirty=false;state.botRegistrationDirtyFields=new Set();state.botError='';
-   render();const saved=$('rows').querySelector('.bot-status');if(saved)saved.textContent=result.message||'Salvo. Aguardando sincronização do bot.';
+   render();const saved=$('rows').querySelector('.bot-status');if(saved)saved.textContent='Alterações salvas.';
   }catch(e){if(forGuild===state.guild){status.textContent=e.message;state.botError=e.message}}finally{state.botSaving=false;grid.inert=false;save.disabled=false}}
   reload.type='button';reload.onclick=async()=>{if(state.botDirty&&!(await uiModal({title:'Descartar alterações?',message:'As alterações ainda não salvas serão perdidas. As configurações já salvas no bot não serão apagadas.',confirmLabel:'Descartar alterações'})))return;state.botEditor=null;state.botDraft=null;state.botDirty=false;state.botError='';fetchBotEditor()};
  status.setAttribute('role','status');action.append(status,reload,save);grid.append(action);
  if(state.botDirty)action.classList.add('pending');
  const sections=[...grid.querySelectorAll('.bot-section')];
- if(sections.length>1){
-  const jump=el('select');jump.setAttribute('aria-label','Ir para seção');
-  jump.append(option('Ir para seção…',''));
-  sections.forEach((section,i)=>jump.append(option(section.querySelector('h3').textContent,String(i))));
-  jump.onchange=()=>{sections[jump.value]?.scrollIntoView({block:'start'});jump.value=''};
-  intro.append(jump);
+ if(sections.length>1&&window.NeroSections){
+  const names={
+   'bot-registro-config':['Aprovação','Apelido','Histórico','Aparência'],
+   'bot-atendimento-config':['Aparência','Canais e equipe','Responsáveis','Regras','Opções'],
+   'bot-geral':['Modo e fuso','Horas','Equipe'],
+   'bot-canais':['Serviço e auditoria','Presença'],
+   'bot-hierarquia':['Cargos','Aparência','Advertências'],
+   'bot-boletins':['Prisão','Veículos'],
+   'bot-justificativas':['Canais','Aparência'],
+   'bot-competicoes':['Canais','Permissões']
+  };
+  const pages=sections.map((part,i)=>[names[state.tab]?.[i]||part.querySelector('h3').textContent,part.closest('.discord-editor-layout')||part]);
+  window.NeroSections(grid,pages,state.tab);
  }
  if(!state.canEdit){
   save.disabled=true;status.textContent='Modo consulta: nenhuma alteração será salva.';

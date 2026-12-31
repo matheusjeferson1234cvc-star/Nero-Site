@@ -44,3 +44,39 @@ body:not(.logged-in) #hero h1 em{text-shadow:none}
  #rows .bot-config-form :is(.bot-section,fieldset,.bot-field,select,input,.discord-editor-layout){min-width:0;max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){#rows .nx-card,.ref-hero-brand,body:not(.logged-in) #hero h1{transition:none!important;transform:none!important}}
+
+/* Abas locais. Mantém os campos montados e o rascunho intacto. */
+html body #content #rows :is(.bot-section,.discord-editor-layout,.nx-access,.meta-admin-card,.recruit-v2-readonly-section,.nx-filter,.nx-card,.nx-section)[hidden]{display:none!important}
+#rows .nx-sections{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin:0 0 8px;padding:5px;background:var(--nx-panel);border:1px solid var(--nx-border);border-radius:14px}
+#rows .nx-sections button,#rows .nx-filter{font:inherit;font-size:13px;font-weight:650;cursor:pointer;border:1px solid transparent;padding:10px 14px;min-height:42px;border-radius:10px;background:transparent;color:var(--nx-soft);transition:background .15s}
+#rows .nx-sections button:hover{background:var(--nx-tint);color:var(--nx-ink)}
+#rows .nx-sections button[aria-pressed=true],#rows .nx-filter[aria-pressed=true]{background:#bf1535!important;color:#fff!important;box-shadow:inset 0 1px #ffffff33,0 2px 5px #0002}
+#rows .nx-filter{border-color:#ffffff60;color:white!important;background:#17091170}
+#rows .nx-filter[aria-pressed=true]{outline:2px solid white}
+#rows .nx-card .nx-issue,#rows .nx-dot{font-weight:650;color:#f9b85a!important}
+#rows .nx-sections button[aria-pressed=true] .nx-dot{color:#fff!important}
+html[data-manager-theme=light] #rows .nx-card .nx-issue,html[data-manager-theme=light] #rows button[aria-pressed=false] .nx-dot{color:#904500!important}
+#rows .nx-invalid .manager-select-trigger,#rows .nx-roles.nx-invalid{border-color:#d88722!important}
+#rows .nx-roles{border:1px solid var(--nx-border);border-radius:12px;background:var(--nx-panel);min-width:0;padding:0 14px;color:var(--nx-ink);margin:6px 0}
+#rows .nx-roles summary{cursor:pointer;font-size:14px;line-height:1.4;padding:14px 0;font-weight:650;overflow-wrap:anywhere}
+#rows .nx-roles[open]{padding-bottom:12px}
+#rows .nx-roles[open]>summary{border-bottom:1px solid var(--nx-border);margin-bottom:12px}
+#rows .nx-roles fieldset{margin:0;border:none!important;padding:0;min-width:0;background:transparent!important}
+#rows .nx-roles legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#rows .nx-roles .bot-field{margin:10px 0}
+#rows .nx-access{display:grid;gap:12px}
+#rows .bot-config-banner{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;margin-bottom:8px}
+#rows .bot-config-banner:empty,#rows .bot-config-form>.bot-subheading:empty{display:none!important}
+#rows .bot-config-form .bot-field textarea{width:100%;line-height:1.5;resize:vertical;min-height:85px;white-space:pre-wrap}
+#rows .nx-access .recruit-v2-role-list,#rows .meta-admin-checks{max-height:220px;overflow:auto}
+#rows .nx-questions{max-height:min(60vh,600px);overflow:auto;padding:5px;scrollbar-width:thin}
+#rows .nx-save{position:sticky;bottom:14px;z-index:4}
+#content[data-screen=configuracoes] .foot,#content:has(.bot-config-form) .foot,#content:has(.nx-sections) .foot{display:none!important}
+@media(max-width:700px){
+ #rows .nx-sections button{flex:1 1 auto;font-size:12px;padding:9px}
+ #rows .nx-filter{min-height:37px;font-size:12px;padding:6px 10px}
+ #rows .nx-roles{padding:0 10px}
+ #rows .nx-roles summary{font-size:13px}
+ #rows .nx-save{bottom:calc(78px + env(safe-area-inset-bottom));width:100%}
+ #rows .nx-questions{max-height:50dvh}
+}

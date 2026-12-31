@@ -1,3 +1,34 @@
+// O editor mantém a configuração completa. O bot recebe apenas as seções
+// pendentes, inclusive quando há vários salvamentos antes da confirmação.
+const sectionModules={
+ 'bot-atendimento-config':'support','bot-reunioes-config':'meetings',
+ 'bot-hierarquia':'hierarchy','bot-competicoes':'competitions',
+ 'bot-boletins':'boletins','bot-registro-config':'registration'
+};
+function pendingConfig(row){
+ const full=row?.bot_config;
+ if(!full)return null;
+ const {_siteChanges:changes,...stored}=full;
+ if(!changes||changes.revision!==row.bot_config_revision||
+    Number(row.bot_config_applied_revision||0)>=changes.revision)return stored;
+ const patch={};
+ for(const key of changes.keys)if(Object.hasOwn(stored,key))patch[key]=stored[key];
+ if(changes.modules.length)patch.modules=Object.fromEntries(changes.modules.map(key=>[key,stored.modules[key]]));
+ return patch;
+}
+function queueSection(row,patch,moduleKey){
+ const saved={...(row.bot_config||{}),...patch};
+ const revision=Number(row.bot_config_revision||0);
+ const waiting=revision>Number(row.bot_config_applied_revision||0);
+ const previous=waiting?saved._siteChanges:null;
+ // Uma revisão antiga sem mapa de alterações ainda precisa ser entregue inteira.
+ if(waiting&&previous?.revision!==revision){delete saved._siteChanges;return saved}
+ const keys=new Set(previous?.keys||[]),modules=new Set(previous?.modules||[]);
+ if(moduleKey)modules.add(moduleKey);
+ else for(const key of Object.keys(patch))keys.add(key);
+ saved._siteChanges={revision:revision+1,keys:[...keys],modules:[...modules]};
+ return saved;
+}
 const {sendMetaDecision}=require('./_lib/meta-dm');
 const warningDecision=require('../warning-decision');
 const botSchema=require('../bot-config-schema');
@@ -277,7 +308,7 @@ module.exports=async(req,res)=>{
    if(req.method!=='GET')return json(res,405,{error:'Método não permitido'});
    if(!process.env.BOT_SYNC_SECRET||!same(req.headers['x-bot-secret'],process.env.BOT_SYNC_SECRET))return json(res,401,{error:'Não autorizado'});
    const guildId=String(req.query?.guildId||'');if(!/^\d{15,25}$/.test(guildId))return json(res,400,{error:'Servidor inválido'});
-   const rows=await db('guild_settings',{query:`?guild_id=eq.${guildId}&select=time_off,point_mode,bot_config,bot_config_revision`});
+   const rows=await db('guild_settings',{query:`?guild_id=eq.${guildId}&select=time_off,point_mode,bot_config,bot_config_revision,bot_config_applied_revision`});
    let recruitmentRow=null;try{const extra=await db('guild_settings',{query:`?guild_id=eq.${guildId}&select=recruitment_v2_config,recruitment_v2_updated_at`});recruitmentRow=extra[0]||null}catch(e){if(!missingSchema(e))throw e}
    const [days,justifications,warnings]=await Promise.all([
     db('attendance_days',{query:`?guild_id=eq.${guildId}&select=day,user_id,shift,status&order=day.desc&limit=4000`}),
@@ -286,7 +317,7 @@ module.exports=async(req,res)=>{
    ]);
    const timeOff=rows[0]?.time_off||{weekly:{all:[0]},dates:[]};
    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-   return json(res,200,{timeOff,pointMode:rows[0]?.point_mode||'team',botConfig:rows[0]?.bot_config||null,configRevision:rows[0]?.bot_config_revision||0,recruitmentV2:recruitmentRow?.recruitment_v2_config||null,recruitmentV2UpdatedAt:recruitmentRow?.recruitment_v2_updated_at||null,warningApprovals:warningDecision.evaluate({days,justifications,warnings,timeOff,today})});
+   return json(res,200,{timeOff,pointMode:rows[0]?.point_mode||'team',botConfig:pendingConfig(rows[0]),configRevision:rows[0]?.bot_config_revision||0,recruitmentV2:recruitmentRow?.recruitment_v2_config||null,recruitmentV2UpdatedAt:recruitmentRow?.recruitment_v2_updated_at||null,warningApprovals:warningDecision.evaluate({days,justifications,warnings,timeOff,today})});
   }
   if(path==='bot-sync'){
    if(req.method!=='POST')return json(res,405,{error:'Método não permitido'});
@@ -1042,8 +1073,6 @@ module.exports=async(req,res)=>{
    if(changesServiceRole&&normalized.serviceRoleId&&!safeServiceRole(roles.find(r=>r.id===normalized.serviceRoleId),gid)){
     return json(res,400,{code:'UNSAFE_SERVICE_ROLE',error:'Escolha um cargo de serviço sem Administrador, Gerenciar Servidor ou Gerenciar Cargos.'});
    }
-   // Um cargo antigo ou removido não deve impedir edições independentes.
-   try{botSchema.assertResources(changesServiceRole?normalized:{...normalized,serviceRoleId:null},roles,channels,gid)}catch(e){return json(res,400,{error:e.message})}
    let patch;
     const revisionFilter=payload.revision===0?'&or=(bot_config_revision.eq.0,bot_config_revision.is.null)':`&bot_config_revision=eq.${payload.revision}`;
     const firstSection=String(payload.section||'');
@@ -1069,7 +1098,14 @@ module.exports=async(req,res)=>{
     // Na primeira edição, persistir apenas a seção aberta evita que padrões
     // do editor sobrescrevam configurações locais ainda não sincronizadas.
     const sectionPatch=sectionConfigParts[firstSection];
-    const configToSave={...(config.bot_config||{}),...sectionPatch};
+    const moduleKey=sectionModules[firstSection];
+    if(moduleKey&&!normalized.modules[moduleKey])return json(res,400,{error:'Faltam dados deste painel.'});
+    // Valide o que será gravado, nunca as referências de outros sistemas.
+    if(firstSection==='bot-canais'&&!changesServiceRole)delete sectionPatch.serviceRoleId;
+    const check=moduleKey?{modules:{[moduleKey]:sectionPatch.modules[moduleKey]}}:sectionPatch;
+    try{botSchema.assertResources({...botSchema.defaults(),...check},roles,channels,gid)}
+    catch(e){return json(res,400,{error:'Confira os canais e cargos deste painel. '+e.message})}
+    const configToSave=queueSection(config,sectionPatch,moduleKey);
     try{patch=await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}${revisionFilter}`,body:{bot_config:configToSave,bot_config_revision:payload.revision+1,updated_at:new Date().toISOString()}})}
     catch(e){return editorDbError(res,e)}
     if(!patch.length)return json(res,409,{code:'BOT_CONFIG_REVISION_CONFLICT',error:'Este servidor mudou enquanto você editava. Recarregue as configurações deste servidor e tente novamente.'});
