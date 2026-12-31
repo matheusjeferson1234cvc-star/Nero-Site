@@ -81,8 +81,18 @@ test('API salva somente a seção editada e preserva as demais configurações',
  assert.match(api,/sectionConfigParts\[firstSection\]/);
  assert.match(api,/'bot-alertas':\{notifications:normalized\.notifications\}/);
  assert.match(api,/'bot-justificativas':\{justifications:normalized\.justifications\}/);
- assert.match(api,/\.\.\.\(config\.bot_config\|\|\{\}\),\.\.\.sectionPatch/);
- assert.match(real,/section:state\.tab,config:draft/);
+ // Exercise the deployed queue helpers instead of asserting an obsolete inline expression.
+ const helper=vm.runInNewContext(api.slice(0,api.indexOf('const {sendMetaDecision}'))+';({queueSection,pendingConfig})');
+ const old={bot_config_revision:4,bot_config_applied_revision:4,bot_config:{panel:{title:'Personalizado'},notifications:{pointDm:true},modules:{meetings:{noticeChannelId:'old'}}}};
+ const first=helper.queueSection(old,{notifications:{pointDm:false}});
+ const next=helper.queueSection({...old,bot_config_revision:5,bot_config:first},{justifications:{reviewChannelId:'new'}});
+ assert.equal(next.panel.title,'Personalizado');
+ assert.equal(next.modules.meetings.noticeChannelId,'old');
+ assert.equal(next.notifications.pointDm,false);
+ const pending=helper.pendingConfig({...old,bot_config_revision:6,bot_config:next});
+ assert.deepEqual(JSON.parse(JSON.stringify(pending)),{notifications:{pointDm:false},justifications:{reviewChannelId:'new'}});
+ assert.match(api,/queueSection\(config,sectionPatch,moduleKey\)/);
+ assert.match(real,/section:state\.tab==='bot-reunioes-painel'\?'bot-reunioes-config':state\.tab,config:draft/);
  assert.match(api,/config:botSchema\.mergeStored\(config\.bot_config\)/);
  assert.match(api,/configInitialized:!!config\.bot_config/);
 });

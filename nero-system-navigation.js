@@ -123,7 +123,7 @@
    for(const section of sections)section.hidden=!section.querySelector('button:not([hidden])');
    empty.hidden=sections.some(s=>!s.hidden);
   };
-  search.onkeydown=e=>{if(e.key==='Enter')box.querySelector('button:not([hidden])')?.click()};
+  search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();entries.find(([button])=>!button.hidden)?.[0].click()}};
   document.getElementById('rows').append(box);
  };
 })();
