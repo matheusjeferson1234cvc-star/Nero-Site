@@ -107,3 +107,27 @@ test('logs gerais aceitam só canal privado do servidor e preservam a seleção'
  config.guildAudit={channelId:id,events:['entrada']};
  assert.equal((await save()).statusCode,400);
 });
+
+test('publicação de reuniões preserva outras configurações e confirma a revisão',async t=>{
+ const guildId='123456789123456789',user='211111111111111111',id='334455667788990011';
+ let saved;
+ t.mock.method(global,'fetch',async(url,opts={})=>{
+  if(url.endsWith('/roles'))return Response.json([]);
+  if(url.endsWith('/channels'))return Response.json([{id,type:0}]);
+  if(url.includes('/guilds/'))return Response.json({owner_id:user});
+  if(opts.method==='PATCH'){
+   saved=JSON.parse(opts.body).bot_config;
+   return Response.json([{guild_id:guildId,bot_config_revision:2}]);
+  }
+  return Response.json([{bot_config_revision:1,bot_config:{modules:{registration:{enabled:true}}}}]);
+ });
+ const config=require('./bot-config-schema').defaults();
+ config.modules.meetings={noticeChannelId:id,publishRequestId:'publish-test-1',bannerUrl:'https://example.com/banner.gif'};
+ const result=await request('bot-config',{method:'POST',query:{scope:'editor',guildId},headers:{cookie:signedCookie(user)},body:{section:'bot-reunioes-config',revision:1,config}});
+ assert.equal(result.statusCode,200);
+ assert.equal(result.data.revision,2);
+ assert.equal(result.data.applied,false);
+ assert.equal(saved.modules.meetings.publishRequestId,'publish-test-1');
+ assert.equal(saved.modules.meetings.bannerUrl,config.modules.meetings.bannerUrl);
+ assert.deepEqual(saved.modules.registration,{enabled:true});
+});

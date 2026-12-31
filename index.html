@@ -7,14 +7,14 @@
   <meta name="description" content="Nero Bot — plataforma de sistemas para Discord. Central de Horas e novos módulos independentes em um só lugar.">
   <title>Nero Bot | Plataforma de Gestão Discord</title>
   <link rel="icon" type="image/svg+xml" href="/nero-mark.svg?v=660">
-  <link rel="preload" href="/nero-banner.svg?v=660" as="image" type="image/svg+xml">
+  <link rel="preload" href="/nero-dashboard-banner.svg?v=2" as="image" type="image/svg+xml">
   <link rel="stylesheet" href="/dashboard.css?v=594">
   <link rel="stylesheet" href="/central-premium-v6.css?v=631">
   <link rel="stylesheet" href="/site-preferences-v6.css?v=610">
   <link rel="stylesheet" href="/nero-theme.css?v=712">
   <link rel="stylesheet" href="/nero-v4.css?v=803">
   <link rel="stylesheet" href="/nero-manager.css?v=7">
-  <script defer src="/nero-manager.js?v=7"></script>
+  <script defer src="/nero-manager.js?v=901"></script>
   <link rel="stylesheet" href="/nero-theme-light-fix.css?v=3">
   <link rel="stylesheet" href="/nero-v8-redesign.css?v=1">
   <link rel="stylesheet" href="/nero-v8-layout.css?v=2">
@@ -23,18 +23,18 @@
   <link rel="stylesheet" href="/nero-public-motion.css?v=3">
   <link rel="stylesheet" href="/nero-public-refresh.css?v=1">
   <script defer src="/nero-public-motion.js?v=1"></script>
-  <script defer src="/real.js?v=868"></script>
+  <script defer src="/real.js?v=901"></script>
   <script defer src="/metas-admin.js?v=2"></script>
-  <script defer src="/nero-v4.js?v=854"></script>
-  <script defer src="/nero-reference-dashboard.js?v=1"></script>
+  <script defer src="/nero-v4.js?v=901"></script>
+  <script defer src="/nero-reference-dashboard.js?v=901"></script>
   <script defer src="/site-preferences-v6.js?v=671"></script>
   <script defer src="/quick-navigation-v6.js?v=671"></script>
-  <script defer src="/nero-v8-navigation.js?v=4"></script>
-  <link rel="stylesheet" href="/nero-system-navigation.css?v=1">
-  <script defer src="/nero-system-navigation.js?v=1"></script>
+  <script defer src="/nero-v8-navigation.js?v=901"></script>
+  <script defer src="/nero-system-navigation.js?v=901"></script>
   <link rel="stylesheet" href="/nero-unified-screens.css?v=1">
   <link rel="stylesheet" href="/nero-matching-screens.css?v=4">
   <link rel="stylesheet" href="/nero-reference-dashboard.css?v=1">
+<link rel="stylesheet" href="/nero-workspace.css?v=901">
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -70,36 +70,28 @@
       <div class="sidebar-scroll">
         <nav class="tabs v4-nav" aria-label="Navegação principal do Nero">
 <button type="button" data-tab="inicio" class="active"><span class="manager-nav-emoji" aria-hidden="true">🏠</span><span>Dashboard</span></button>
-<button type="button" data-tab="configuracoes"><span class="manager-nav-emoji" aria-hidden="true">⚙️</span><span>Configurações</span></button>
+<button type="button" data-tab="configuracoes"><span class="manager-nav-emoji" aria-hidden="true">⚙️</span><span>Configurar bot</span></button>
 <button type="button" data-tab="administracao"><span class="manager-nav-emoji" aria-hidden="true">👑</span><span>Central do líder</span></button>
-<button type="button" data-tab="bateponto"><span class="manager-nav-emoji" aria-hidden="true">⏱️</span><span>Bate-ponto</span></button><div class="nav-submenu" data-submenu="bateponto" hidden>
-<button type="button" data-tab="configuracoes"><span>⚙️</span><span>Configurações do bate-ponto</span></button>
-<button type="button" data-tab="bot-geral"><span>⏱️</span><span>Regras e horas</span></button>
-<button type="button" data-tab="bot-turnos"><span>🕒</span><span>Turnos e cargos</span></button>
-<button type="button" data-tab="bot-canais"><span>📡</span><span>Canais e logs</span></button>
-<button type="button" data-tab="bot-painel"><span>🖥️</span><span>Painel do Discord</span></button>
-</div>
+<button type="button" data-tab="bateponto"><span class="manager-nav-emoji" aria-hidden="true">⏱️</span><span>Bate-ponto</span></button>
 <button type="button" data-tab="recrutamento"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Recrutamento</span></button>
-<div class="nav-submenu" data-submenu="recrutamento" hidden>
-<button type="button" data-tab="recruitment-review"><span>📝</span><span>Análise de candidatos</span></button>
-</div>
+
 <button type="button" data-tab="provas"><span class="manager-nav-emoji" aria-hidden="true">📚</span><span>Provas da Academia</span></button>
 <button type="button" data-tab="metas"><span class="manager-nav-emoji" aria-hidden="true">🎯</span><span>Metas diárias</span></button>
-<button type="button" data-tab="boletins"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Boletins</span></button><div class="nav-submenu" data-submenu="boletins" hidden><button type="button" data-tab="bot-boletins"><span>⚙️</span><span>Configuração de boletins</span></button></div>
-<button type="button" data-tab="bot-reunioes"><span class="manager-nav-emoji" aria-hidden="true">📅</span><span>Reuniões</span></button><div class="nav-submenu" data-submenu="bot-reunioes" hidden><button type="button" data-tab="bot-reunioes-config"><span>🧾</span><span>Logs e canais</span></button><button type="button" data-tab="bot-reunioes-painel"><span>🖼️</span><span>Painel e publicação</span></button></div>
+<button type="button" data-tab="boletins"><span class="manager-nav-emoji" aria-hidden="true">📋</span><span>Boletins</span></button>
+<button type="button" data-tab="bot-reunioes"><span class="manager-nav-emoji" aria-hidden="true">📅</span><span>Reuniões</span></button>
 <button type="button" data-tab="bot-registro-config"><span class="manager-nav-emoji" aria-hidden="true">📝</span><span>Registro</span></button>
- <button type="button" data-tab="bot-atendimento"><span class="manager-nav-emoji" aria-hidden="true">🎫</span><span>Tickets</span></button><div class="nav-submenu" data-submenu="bot-atendimento" hidden><button type="button" data-tab="bot-atendimento-config"><span>⚙️</span><span>Configuração de atendimento</span></button></div>
-<button type="button" data-tab="justificativas"><span class="manager-nav-emoji" aria-hidden="true">📝</span><span>Justificativas</span></button><div class="nav-submenu" data-submenu="justificativas" hidden><button type="button" data-tab="bot-justificativas"><span>⚙️</span><span>Configuração de justificativas</span></button></div>
+ <button type="button" data-tab="bot-atendimento"><span class="manager-nav-emoji" aria-hidden="true">🎫</span><span>Tickets</span></button>
+<button type="button" data-tab="justificativas"><span class="manager-nav-emoji" aria-hidden="true">📝</span><span>Justificativas</span></button>
 <button type="button" data-tab="bot-boasvindas"><span class="manager-nav-emoji" aria-hidden="true">👋</span><span>Boas-vindas e Boost</span></button>
-<div class="nav-submenu" data-submenu="bot-boasvindas" hidden><button type="button" data-tab="bot-boasvindas"><span>⚙️</span><span>Configuração de boas-vindas</span></button></div>
+
 <button type="button" data-tab="bot-hierarquia"><span class="manager-nav-emoji" aria-hidden="true">🛡️</span><span>Hierarquia</span></button>
-<div class="nav-submenu" data-submenu="bot-hierarquia" hidden><button type="button" data-tab="bot-hierarquia"><span>⚙️</span><span>Cargos, gestores e publicação</span></button></div>
+
 <button type="button" data-tab="bot-competicoes"><span class="manager-nav-emoji" aria-hidden="true">🏆</span><span>Competições</span></button>
-<div class="nav-submenu" data-submenu="bot-competicoes" hidden><button type="button" data-tab="bot-competicoes"><span>⚙️</span><span>Configuração de competições</span></button></div>
-<button type="button" data-tab="bot-relatorios"><span class="manager-nav-emoji" aria-hidden="true">📊</span><span>Relatórios / APF</span></button>
-<div class="nav-submenu" data-submenu="bot-relatorios" hidden><button type="button" data-tab="bot-relatorios"><span>⚙️</span><span>Relatórios automáticos e canais</span></button></div>
+
+<button type="button" data-tab="bot-relatorios"><span class="manager-nav-emoji" aria-hidden="true">📊</span><span>Presença / APF</span></button>
+
 <button type="button" data-tab="bot-alertas"><span class="manager-nav-emoji" aria-hidden="true">🔔</span><span>Avisos e notificações</span></button>
-<div class="nav-submenu" data-submenu="bot-alertas" hidden><button type="button" data-tab="bot-alertas"><span>⚙️</span><span>Configuração de avisos</span></button></div>
+
 <span class="nav-group">MAIS FERRAMENTAS</span>
 <button type="button" data-tab="bot-logs"><span class="manager-nav-emoji" aria-hidden="true">🧾</span><span>Central de logs do bot</span></button>
 <button type="button" data-tab="sistemas"><span class="manager-nav-emoji" aria-hidden="true">🧩</span><span>Meus sistemas</span></button>

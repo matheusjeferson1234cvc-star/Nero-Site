@@ -2,6 +2,7 @@
 
 // Servidor HTTP para hospedagem Node.js (Discloud e ambientes semelhantes).
 // Compartilha o handler da API com o servidor HTTP da Discloud.
+const {createGzip}=require('node:zlib');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -182,16 +183,25 @@ function serveStatic(req, res, url) {
     res.setHeader('Content-Type', mime[path.extname(filePath).toLowerCase()] || 'application/octet-stream');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    // Revalida os arquivos estáticos em toda visita para impedir que CSS/JS antigos
-    // continuem presos no navegador depois de uma publicação na Discloud.
-    res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
-    res.setHeader('Last-Modified', stat.mtime.toUTCString());
-    res.setHeader('Content-Length', stat.size);
-    if (req.method === 'HEAD') return res.end();
+    const asset=/\.(css|m?js|svg|png|webp|jpg|gif|woff2?)$/i.test(filePath);
+    const compressible=stat.size>1024&&/\.(html|css|m?js|svg)$/i.test(filePath);
+    if(compressible)res.setHeader('Vary','Accept-Encoding');
+    res.setHeader('Cache-Control',asset?'private, no-cache':'no-store');
+    if(asset){
+      const tag='W/"'+stat.size+'-'+stat.mtimeMs+'"';
+      res.setHeader('ETag',tag);
+      if(req.headers['if-none-match']===tag){res.statusCode=304;return res.end()}
+    }
+    const gzip=compressible&&/(^|,)\s*gzip\s*(,|$)/i.test(req.headers['accept-encoding']||'');
+    if(gzip)res.setHeader('Content-Encoding','gzip');
+    else res.setHeader('Content-Length',stat.size);
+    if(req.method==='HEAD')return res.end();
+    const output=gzip?createGzip({level:4}):res;
+    if(gzip)output.on('error',()=>res.destroy()).pipe(res);
     fs.createReadStream(filePath).on('error', () => {
       if (!res.headersSent) sendError(res, 500, 'Falha ao carregar arquivo');
       else res.destroy();
-    }).pipe(res);
+    }).pipe(output);
   });
 }
 

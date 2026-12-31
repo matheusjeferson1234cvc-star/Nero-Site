@@ -224,17 +224,17 @@
        kicker:'NERO V4 • PLATAFORMA',title:'Central de Sistemas',desc:'Os sistemas estão separados por área para facilitar a navegação, principalmente pelo celular.',icon:'spark',
        groups:[
         ['Operação do servidor','Ferramentas usadas no dia a dia.',[
-         ['bateponto','Bate-ponto','Jornada, equipes, cartões e presença.','clock','SISTEMA ATIVO',true],
-         ['bot-atendimento','Atendimento','Tickets, histórico e relatórios de atendimento.','users','SISTEMA ATIVO'],
-         ['bot-reunioes','Reuniões','Presenças, faltas e justificativas.','calendar','SISTEMA ATIVO']
+         ['bateponto','Bate-ponto','Jornada, equipes, cartões e presença.','clock','',true],
+         ['bot-atendimento','Atendimento','Tickets, histórico e relatórios de atendimento.','users',''],
+         ['bot-reunioes','Reuniões','Presenças, faltas e justificativas.','calendar','']
         ]],
         ['Recrutamento e formação','Processos seletivos e avaliações.',[
-         ['recrutamento','Recrutamento','Configurações recebidas do bot, perguntas e status.','users','SISTEMA ATIVO'],
-         ['provas','Provas','Avaliações administradas diretamente pelo Nero Bot.','file','SISTEMA ATIVO']
+         ['recrutamento','Recrutamento','Configurações recebidas do bot, perguntas e status.','users',''],
+         ['provas','Provas','Avaliações administradas diretamente pelo Nero Bot.','file','']
         ]],
         ['Gestão e comunicação','Ferramentas administrativas e avisos.',[
-         ['metas','Metas diárias','Comprovantes, análises e relatório automático.','check','SISTEMA ATIVO'],
-         ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','users','SISTEMA ATIVO'],
+         ['metas','Metas diárias','Comprovantes, análises e relatório automático.','check',''],
+         ['boasvindas','Boas-vindas e saída','Mensagens automáticas, canais e identidade visual.','users',''],
          ['atualizacoes','Atualizações oficiais','Publicações permanentes no seu servidor.','file']
         ]],
         ['Administração da plataforma','Acesso e publicação pelo Nero.',[
@@ -261,7 +261,7 @@
         ['Controle e configuração','Permissões e auditorias organizadas.',[
          ['justificativas','Justificativas','Solicitações de ausência e motivos.','file'],
          ['cancelados','Cartões cancelados','Registro dos motivos e responsáveis.','x'],
-         ['configuracoes','Configurações de ponto','Horas obrigatórias, equipes, cargos e canais.','settings']
+         ['configuracoes','Configurar bot','Horas obrigatórias, equipes, cargos e canais.','settings']
         ]]
        ]
      },
@@ -324,7 +324,7 @@
      },
      metas:{
        kicker:'NERO V4 • SISTEMA DIÁRIO',title:'Metas diárias',desc:'Receba comprovantes, revise entregas e acompanhe o fechamento automático às 00:00.',icon:'check',
-       groups:[['Operação diária','Configurações compartilhadas com o Discord.',[['metas','Painel de Metas','Cargos, canais, banner, GIF, entregas e análises.','check','SISTEMA ATIVO',true]]]]
+       groups:[['Operação diária','Configurações compartilhadas com o Discord.',[['metas','Painel de Metas','Cargos, canais, banner, GIF, entregas e análises.','check','',true]]]]
      },
      boletins:{
        kicker:'NERO V4 • REGISTROS RP',title:'Central de Boletins',desc:'Configure os canais de publicação e os cargos autorizados de cada tipo de boletim.',icon:'file',
@@ -337,7 +337,7 @@
    if(key==='metas'){renderMetas(ctx,content);root.append(content);return true;}
    if(key==='bateponto'){
      const bar=node('div','v4-nav-line');
-     bar.append(mini(ctx,'Trocar servidor','servidores'),mini(ctx,'Meu painel de configurações','bot-geral'));
+     bar.append(mini(ctx,'Trocar servidor','servidores'),mini(ctx,'Configurar bot','configuracoes'));
      content.append(bar);
      const status=node('div','v4-bottom-note');
      const active=(d.cards||[]).filter(c=>c.status==='Ativo').length;
@@ -354,8 +354,8 @@
    const group=state.tab;
    const nav=$('sidebar')?.querySelectorAll('.v4-nav [data-tab]')||[];
    const parentFor={
-     'recruitment-review':'recrutamento','provas':'recrutamento','bot-provas':'recrutamento',
-     'configuracoes':'bateponto','bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'bateponto','bot-alertas':'bateponto','bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento',
+     'recruitment-review':'recrutamento','bot-reunioes-painel':'bot-reunioes',
+     'bot-geral':'bateponto','bot-turnos':'bateponto','bot-canais':'bateponto','bot-painel':'bateponto','bot-justificativas':'justificativas','bot-reunioes-config':'bot-reunioes','bot-atendimento-config':'bot-atendimento',
      'bot-boletins':'boletins','bot-boasvindas':'bot-boasvindas'
    };
    for(const b of nav){

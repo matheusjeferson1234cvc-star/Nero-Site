@@ -57,7 +57,11 @@
  // Substitui a abertura nativa do Android sem alterar os valores ou eventos dos formulários.
  const enhanced=new WeakMap();
  let opened=null,selectSequence=0;
- function normalize(text){return String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');}
+ const smallCaps=new Map([...'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ'].map((c,i)=>[c,String.fromCharCode(97+i)]));
+ function normalize(text){
+  return String(text||'').normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
+   .replace(/[^a-z0-9]/gu,c=>smallCaps.get(c)||' ').replace(/ +/g,' ').trim();
+ }
  function syncSelect(s){
   const c=enhanced.get(s);if(!c)return;
   const selected=s.selectedOptions[0];c.value.textContent=selected?.textContent||'Selecione uma opção';
@@ -85,10 +89,11 @@
   const search=document.createElement('input');search.type='search';search.className='manager-select-search';search.placeholder='Pesquisar opções…';search.setAttribute('aria-label','Pesquisar '+c.label());search.autocomplete='off';
   const options=document.createElement('div');options.className='manager-select-options';options.setAttribute('role','listbox');options.setAttribute('aria-label',c.label());
   panel.append(search,options);
+  const entries=Array.from(s.options,o=>[o,normalize(o.textContent),String(o.value)]);
   function refresh(){
    options.replaceChildren();const q=normalize(search.value);
-   for(const o of s.options){
-    if(o.hidden||o.parentElement?.hidden||!normalize(o.textContent).includes(q))continue;
+   for(const [o,name,id] of entries){
+    if(o.hidden||o.parentElement?.hidden||(!name.includes(q)&&!id.includes(q)))continue;
     const b=document.createElement('button');b.type='button';b.className='manager-select-option';b.setAttribute('role','option');b.setAttribute('aria-selected',String(o.selected));b.disabled=o.disabled||!!o.closest('optgroup:disabled');
     const label=document.createElement('span');label.textContent=o.textContent;b.append(label);
     if(o.selected){const check=document.createElement('span');check.textContent='✓';check.className='manager-select-check';b.append(check);}
@@ -131,6 +136,6 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){e.preventDefault();closeSelect(true);}});
   window.addEventListener('resize',placeSelect);window.addEventListener('scroll',placeSelect,true);
  }
- window.NeroManager={profile,owner,guild};
+ window.NeroManager={profile,owner,guild,normalize};
  apply();document.addEventListener('DOMContentLoaded',()=>{apply();setupGuild();setupSelects();$('managerTheme')?.addEventListener('click',()=>{theme=theme==='light'?'dark':'light';try{localStorage.setItem(key,theme);}catch{}apply();});});
 })();

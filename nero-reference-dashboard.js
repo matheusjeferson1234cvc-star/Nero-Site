@@ -43,7 +43,7 @@
   copy.append(doc);hero.append(copy,el('div','ref-hero-brand','NERO'));dash.append(hero);
   const quick=el('section','ref-quick-section');quick.append(el('h3','ref-section-title','⚡ Ações Rápidas'));
   const quickGrid=el('div','ref-quick-grid');
-  [['Criar Competição','bot-competicoes','trophy'],['Registrar Meta','metas','target'],['Adicionar Prova','provas','file'],['Configurar Sistema','configuracoes','settings'],['Ver Logs','bot-logs','list']].forEach(([l,t,i])=>{if(!ctx.allowedFeature||ctx.allowedFeature(t))quickGrid.append(action(ctx,l,t,i))});
+  [['Competições','bot-competicoes','trophy'],['Gerenciar metas','metas','target'],['Registro','bot-registro-config','file'],['Configurar bot','configuracoes','settings'],['Ver Logs','bot-logs','list']].forEach(([l,t,i])=>{if(!ctx.allowedFeature||ctx.allowedFeature(t))quickGrid.append(action(ctx,l,t,i))});
   quick.append(quickGrid);dash.append(quick);
   const stats=el('section','ref-metrics-grid');
   stats.append(metric('Membros Ativos',(data.members||[]).length,'No servidor','users','red'));
@@ -66,9 +66,9 @@
   const poly=document.createElementNS(svg.namespaceURI,'polyline');poly.setAttribute('points',pts.map(p=>p.join(',')).join(' '));poly.setAttribute('fill','none');poly.setAttribute('stroke','#ed173b');poly.setAttribute('stroke-width','3.5');poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');svg.append(poly);
   pts.forEach((p,i)=>{const c=document.createElementNS(svg.namespaceURI,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r','5');c.setAttribute('fill','#ed173b');c.setAttribute('stroke','#390b16');c.setAttribute('stroke-width','2');svg.append(c);const t=document.createElementNS(svg.namespaceURI,'text');t.setAttribute('x',p[0]);t.setAttribute('y','218');t.setAttribute('text-anchor','middle');t.setAttribute('fill','#c6bdc1');t.setAttribute('font-size','11');t.textContent=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][days[i].getDay()];svg.append(t)});
   chartWrap.append(svg);chart.append(chartWrap);lower.append(chart);
-  const status=el('article','ref-panel ref-status-panel');const statusHead=el('div','ref-panel-head');statusHead.append(el('h3','','● Status dos Sistemas'));status.append(statusHead);
+  const status=el('article','ref-panel ref-status-panel');const statusHead=el('div','ref-panel-head');statusHead.append(el('h3','','● Acesso aos sistemas'));status.append(statusHead);
   const systems=[['Bate-ponto','bateponto','clock'],['Recrutamento','recrutamento','users'],['Provas','provas','file'],['Competições','bot-competicoes','trophy'],['Metas','metas','target']];
-  systems.forEach(([label,tab,ico])=>{const row=el('div','ref-status-row');const left=el('span','ref-status-name');left.innerHTML=icon(ico)+'<span>'+label+'</span>';const active=ctx.allowedFeature?ctx.allowedFeature(tab):true;row.append(left,el('span','ref-status-pill '+(active?'is-active':'is-muted'),active?'Ativo':'Restrito'));status.append(row)});
+  systems.forEach(([label,tab,ico])=>{const row=el('div','ref-status-row');const left=el('span','ref-status-name');left.innerHTML=icon(ico)+'<span>'+label+'</span>';const active=ctx.allowedFeature?ctx.allowedFeature(tab):true;row.append(left,el('span','ref-status-pill '+(active?'is-active':'is-muted'),active?'Acessível':'Restrito'));status.append(row)});
   const allBtn=el('button','ref-panel-button','Ver todos os sistemas →');allBtn.type='button';allBtn.onclick=()=>ctx.openTab('sistemas');status.append(allBtn);lower.append(status);
   const recent=el('article','ref-panel ref-activity-panel');const rh=el('div','ref-panel-head');rh.append(el('h3','','Últimas Atividades'));const more=el('button','ref-see-all','Ver tudo →');more.type='button';more.onclick=()=>ctx.openTab('relatorios');rh.append(more);recent.append(rh);
   const events=[];
