@@ -31,11 +31,14 @@ test('loja recusa usuários, modos e credenciais não autorizados antes de consu
  }
 });
 test('Pix teste exige token TEST e valida mínimo sem chamar provedor',async()=>{
- const d={action:'pix_create',userId:owner,testMode:true,id,amountCents:250,email:'test@example.com'};
+ const d={action:'pix_create',userId:owner,testMode:true,id,amountCents:250};
  assert.equal((await call(d,{c:{...c,token:'APP_USR-live'}})).status,503);
  assert.equal((await call({...d,amountCents:249})).status,400);
  const r=await call(d);assert.equal(r.status,200);assert.equal(r.data.status,'approved');
  const prov=r.requests.find(x=>x.url.startsWith('https://api.mercadopago.com'));
+ assert.equal(prov.data.payer,undefined);
+ const configured=await call({...d,email:'ignored@example.com'},{c:{...c,testPayer:'buyer@example.com'}});
+ assert.deepEqual(configured.requests.find(x=>x.url.startsWith('https://api.mercadopago.com')).data.payer,{email:'buyer@example.com'});
  assert.equal(prov.url,'https://api.mercadopago.com/v1/orders');assert.equal(r.data.qrCode,'TEST');assert.equal(prov.data.transactions.payments[0].amount,'2.50');assert.equal(prov.headers['X-Idempotency-Key'],id);assert.equal(prov.data.external_reference,id);
  assert.ok(r.requests.some(x=>x.data?.p_action==='payment_credit'));
 });
@@ -110,7 +113,7 @@ test('identificador divergente na notificação assinada',async()=>{
  assert.equal(r.status,409);assert.equal(r.requests.length,1);
 });
 for(const amountCents of [0,249,250.5,'250',1000001])test('API rejeita valor inválido '+JSON.stringify(amountCents),async()=>{
- const r=await call({action:'pix_create',id,userId:owner,testMode:true,amountCents,email:'test@example.com'});
+ const r=await call({action:'pix_create',id,userId:owner,testMode:true,amountCents});
  assert.equal(r.status,400);assert.equal(r.requests.length,0);
 });
 test('expiração prevalece sobre transação processada',()=>{

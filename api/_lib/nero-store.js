@@ -10,7 +10,7 @@ const error=(message,status=400)=>Object.assign(new Error(message),{status,publi
 // Operações continuam restritas ao proprietário, ao segredo interno e à carteira de teste.
 const testFlag=value=>['','true','1','yes','on'].includes(String(value??'').trim().toLowerCase());
 function config(env=process.env){
- return {collector:String(env.MERCADO_PAGO_COLLECTOR_ID||'').trim(),enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
+ return {testPayer:String(env.MERCADO_PAGO_TEST_PAYER_EMAIL||'').trim(),collector:String(env.MERCADO_PAGO_COLLECTOR_ID||'').trim(),enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
 }
 function testToken(c){if(!c.token.startsWith('TEST-'))throw error('Pix de teste indisponível: é necessário um Access Token de teste do Mercado Pago. Nenhuma cobrança foi criada.',503);return c.token}
 async function rpc(c,params,fetcher=fetch){
@@ -36,7 +36,7 @@ function signedWebhook(req,c,id){
  return same(crypto.createHmac('sha256',c.webhook).update(manifest).digest('hex'),parts.v1.toLowerCase());
 }
 async function handle({req,res,json,path,c=config(),fetcher=fetch}){
- res.setHeader?.('X-Nero-Store-Version','31.12.26-3');
+ res.setHeader?.('X-Nero-Store-Version','01.01.27-1');
  try{
   if(!c.enabled||!c.testMode||!snow.test(c.owner))throw error('Nero Pay em homologação indisponível.',503);
   if(req.method!=='POST')throw error('Método não permitido.',405);
@@ -74,11 +74,11 @@ async function handle({req,res,json,path,c=config(),fetcher=fetch}){
   if(!uuid.test(String(d.id||'')))throw error('Identificador inválido.');
   const params={p_id:d.id};
   if(d.action==='pix_create'){
-   if(!Number.isSafeInteger(d.amountCents)||d.amountCents<pricing.minimum||d.amountCents>pricing.maximum||typeof d.email!=='string'||d.email.length>180||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))throw error('Informe um e-mail válido e um valor entre R$ 2,50 e R$ 10.000,00.');
+   if(!Number.isSafeInteger(d.amountCents)||d.amountCents<pricing.minimum||d.amountCents>pricing.maximum)throw error('Informe um valor entre R$ 2,50 e R$ 10.000,00.');
    testToken(c);
    const row=await run('payment_create',d.userId,{...params,p_amount:d.amountCents});
    if(row.provider_id&&!orders.orderId.test(row.provider_id))throw error('Pix legado indisponível.',409);
-   const order=row.provider_id?await mp(c,'/'+row.provider_id,{},fetcher):await mp(c,'',{method:'POST',headers:{'X-Idempotency-Key':row.id},body:JSON.stringify(orders.request(row,d.email))},fetcher);
+   const order=row.provider_id?await mp(c,'/'+row.provider_id,{},fetcher):await mp(c,'',{method:'POST',headers:{'X-Idempotency-Key':row.id},body:JSON.stringify(orders.request(row,c.testPayer))},fetcher);
    const payment=await verify(order,row);
    await run('payment_bind',d.userId,{...params,p_provider:String(payment.id)});
    const settled=await settle(payment,row);

@@ -3,7 +3,7 @@ const orderId = /^ORD[A-Za-z0-9]{5,61}$/;
 function request(row,email){
  const amount=(row.amount_cents/100).toFixed(2);
  return {type:'online',processing_mode:'automatic',external_reference:row.id,total_amount:amount,
-  payer:{email},transactions:{payments:[{amount,payment_method:{id:'pix',type:'bank_transfer'}}]}};
+  ...(email?{payer:{email}}:{}),transactions:{payments:[{amount,payment_method:{id:'pix',type:'bank_transfer'}}]}};
 }
 function validate(order,row,expected,collector){
  const payments=order.transactions?.payments;
