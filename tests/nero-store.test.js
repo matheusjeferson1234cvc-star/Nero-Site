@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
-const {handle,validatePayment,signedWebhook}=require('../api/_lib/nero-store');
+const {handle,config,validatePayment,signedWebhook}=require('../api/_lib/nero-store');
 const owner='123456789012345678',id='12345678-1234-4234-a234-123456789abc';
 const c={enabled:true,testMode:true,owner,secret:'internal',token:'TEST-abc',webhook:'webhook',base:'https://example.supabase.co',key:'service'};
 const base={id,discord_id:owner,amount_cents:1000,provider_id:null,status:'pending'};
@@ -45,4 +45,18 @@ test('pagamentos de outro modo, valor, referência, moeda ou provedor são rejei
 test('assinatura webhook HMAC verificada com identificador e request-id',()=>{
  const req={headers:{'x-request-id':'abc','x-signature':'ts=123,v1='+crypto.createHmac('sha256',c.webhook).update('id:12345;request-id:abc;ts:123;').digest('hex')}};
  assert.equal(signedWebhook(req,c,'12345'),true);assert.equal(signedWebhook(req,c,'12346'),false);assert.equal(signedWebhook(req,{...c,webhook:'wrong'},'12345'),false);
+});
+
+test('homologação sem flag é permitida somente com proprietário e segredo; pausas continuam bloqueadas',async()=>{
+ const env={NERO_STORE_OWNER_ID:owner,NERO_STORE_INTERNAL_SECRET:'internal'};
+ const cfg=config(env);assert.equal(cfg.enabled,true);assert.equal(cfg.testMode,true);
+ const body={action:'balance',userId:owner,testMode:true};
+ const ready=await call(body,{c:{...c,...cfg,base:c.base,key:c.key}});
+ assert.equal(ready.status,200);
+ for(const flag of ['false','0','off','false ' ,'desconhecido']) {
+  assert.equal(config({...env,NERO_STORE_ENABLED:flag}).enabled,false);
+  assert.equal(config({...env,NERO_STORE_TEST_MODE:flag}).testMode,false);
+ }
+ assert.equal((await call(body,{c:{...c,...config({})}})).status,503);
+ assert.equal((await call(body,{c:{...c,...config({NERO_STORE_OWNER_ID:owner})}})).status,401);
 });

@@ -5,8 +5,10 @@ const snow=/^\d{17,20}$/;
 const templates=new Set(['fac-coop','familia','pm','pc','bope','prf','hospital','comunidade']);
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length>0&&x.length===y.length&&crypto.timingSafeEqual(x,y)};
 const error=(message,status=400)=>Object.assign(new Error(message),{status,public:true});
+// Operações continuam restritas ao proprietário, ao segredo interno e à carteira de teste.
+const testFlag=value=>['','true','1','yes','on'].includes(String(value??'').trim().toLowerCase());
 function config(env=process.env){
- return {enabled:env.NERO_STORE_ENABLED==='true',testMode:env.NERO_STORE_TEST_MODE!=='false',owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
+ return {enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
 }
 function testToken(c){if(!c.token.startsWith('TEST-'))throw error('Pix de teste indisponível: é necessário um Access Token de teste do Mercado Pago. Nenhuma cobrança foi criada.',503);return c.token}
 async function rpc(c,params,fetcher=fetch){

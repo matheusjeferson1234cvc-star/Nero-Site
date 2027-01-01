@@ -1,13 +1,13 @@
 # Nero Pay / Nero Store — homologação
-O comando `/nero-store` registra-se no bot quando NERO_STORE_ENABLED=true.
+O comando `/nero-store` registra-se no bot mesmo quando a loja está pausada. A homologação fica disponível por padrão para o proprietário configurado, desde que exista o segredo interno.
 A API HTTPS do site processa a carteira de teste no Supabase. O modo real
 fica bloqueado nesta versão: a configuração NERO_STORE_TEST_MODE=false
 desabilita as operações em vez de permitir cobranças reais.
 
 ## Configuração
 No bot e no site:
-- NERO_STORE_ENABLED=true
-- NERO_STORE_TEST_MODE=true
+- NERO_STORE_ENABLED: opcional, padrão true; use false para pausar a loja.
+- NERO_STORE_TEST_MODE: opcional, padrão true; use false para bloquear a operação. Não há modo de produção nesta versão.
 - NERO_STORE_OWNER_ID: ID Discord do proprietário (fallback: BOT_OWNER_DISCORD_ID)
 - NERO_STORE_INTERNAL_SECRET: mesmo segredo nos dois serviços (fallback: BOT_SYNC_SECRET)
 
