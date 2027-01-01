@@ -2,13 +2,20 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
-const {handle,config,signedWebhook}=require('../api/_lib/nero-store');
+const {handle,config,signedWebhook,testToken}=require('../api/_lib/nero-store');
 const owner='123456789012345678',id='12345678-1234-4234-a234-123456789abc';
 const c={collector:'1234',enabled:true,testMode:true,owner,secret:'internal',token:'TEST-abc',webhook:'webhook',base:'https://example.supabase.co',key:'service'};
 const base={id,discord_id:owner,amount_cents:250,provider_id:null,status:'pending'};
 const {validate:validatePayment}=require('../api/_lib/nero-orders');
 const payment={collector_id:1234,id:'ORD12345678',live_mode:false,currency_id:'BRL',external_reference:id,total_amount:'2.50',total_paid_amount:'2.50',status:'processed',
  transactions:{payments:[{amount:'2.50',status:'processed',status_detail:'accredited',payment_method:{id:'pix',type:'bank_transfer',qr_code:'TEST'}}]}};
+function storeWithCredentials(env){
+ return config({
+  NERO_STORE_OWNER_ID:owner, NERO_STORE_INTERNAL_SECRET:c.secret,
+  SUPABASE_URL:c.base, SUPABASE_SECRET_KEY:c.key,
+  MERCADO_PAGO_WEBHOOK_SECRET:c.webhook, MERCADO_PAGO_COLLECTOR_ID:c.collector, ...env
+ });
+}
 async function call(body,options={}){
  let result;const requests=[];
  const req={method:'POST',headers:{'x-nero-store-secret':'internal'},body,...options.req};
@@ -119,11 +126,19 @@ for(const amountCents of [0,249,250.5,'250',1000001])test('API rejeita valor inv
 test('expiração prevalece sobre transação processada',()=>{
  assert.equal(validatePayment({...payment,status:'expired'},base).status,'expired');
 });
-test('credencial de produção não é herdada pela homologação',()=>{
+test('Orders não recebe APP_USR antes da confirmação do vendedor de teste',()=>{
  const env={MERCADO_PAGO_ACCESS_TOKEN:'APP_USR-prod'};
- assert.equal(config(env).token,'');
+ const general=config(env);
+ assert.equal(general.token,'');
+ assert.throws(()=>testToken(general),/vendedor de teste confirmado/);
+ const paused=config({...env,NERO_STORE_TEST_MODE:'false'});
+ assert.equal(paused.accountLookupToken,'');
+ assert.throws(()=>testToken(paused),/pausada/);
  env.MERCADO_PAGO_TEST_ACCESS_TOKEN=' APP_USR-sandbox ';
- assert.equal(config(env).token,'APP_USR-sandbox');
+ const dedicated=config(env);
+ assert.equal(dedicated.token,'APP_USR-sandbox');
+ assert.equal(dedicated.accountLookupToken,'');
+ assert.throws(()=>testToken(dedicated),/vendedor de teste confirmado/);
  assert.equal(config({...env,NERO_STORE_TEST_MODE:'false'}).token,'');
 });
 test('valores copiados com aspas e espaços mantêm a prioridade da credencial de teste',()=>{
@@ -135,7 +150,7 @@ test('valores copiados com aspas e espaços mantêm a prioridade da credencial d
 test('a recarga explica a configuração local antes de chamar o banco ou o Mercado Pago',async()=>{
  const cases=[
   [{},/não recebeu MERCADO_PAGO_TEST_ACCESS_TOKEN/],
-  [{MERCADO_PAGO_ACCESS_TOKEN:'APP_USR-producao'},/apenas MERCADO_PAGO_ACCESS_TOKEN/],
+  [{MERCADO_PAGO_ACCESS_TOKEN:'valor-invalido'},/Formato inválido em MERCADO_PAGO_ACCESS_TOKEN/],
   [{MERCADO_PAGO_TEST_ACCESS_TOKEN:'Bearer TEST-exemplo',MERCADO_PAGO_ACCESS_TOKEN:'TEST-antigo'},/Formato inválido/]
  ];
  for(const [env,message] of cases){
@@ -143,33 +158,51 @@ test('a recarga explica a configuração local antes de chamar o banco ou o Merc
   const result=await call({action:'pix_create',userId:owner,testMode:true,id,amountCents:250},{c:cfg});
   assert.equal(result.status,503);
   assert.match(result.data.error,message);
-  assert.doesNotMatch(result.data.error,/APP_USR-producao|TEST-exemplo|TEST-antigo/);
+  assert.doesNotMatch(result.data.error,/valor-invalido|TEST-exemplo|TEST-antigo/);
   assert.equal(result.requests.length,0);
  }
 });
-for(const [label,account,status] of [
- ['vendedor de teste',{id:1234,tags:['test_user']},200],
- ['conta comum',{id:1234,tags:[]},409],
- ['outro recebedor',{id:2345,tags:['test_user']},409],
- ['token rejeitado',null,502]
-])test('APP_USR dedicado • '+label,async()=>{
- const calls=[];
- const fetcher=async(url,opts)=>{
-  calls.push(url);
-  if(url.endsWith('/users/me'))return {ok:!!account,status:account?200:401,json:async()=>account};
-  if(url.includes('supabase.co'))return {ok:true,json:async()=>base};
-  assert.equal(opts.method,'POST');
-  return {ok:true,status:201,json:async()=>({...payment,status:'action_required',transactions:{payments:[{amount:'2.50',status:'pending',payment_method:{id:'pix',type:'bank_transfer',qr_code:'payload',qr_code_base64:'aW1hZ2U='}}]}})};
- };
- const r=await call({action:'pix_create',id,userId:owner,testMode:true,amountCents:250},{c:{...c,dedicated:true,token:'APP_USR-sandbox'},fetcher});
- assert.equal(r.status,status);
- assert.equal(calls[0],'https://api.mercadopago.com/users/me');
- if(status!==200)assert.equal(calls.length,1);
- else {assert.equal(r.data.qrCode,'payload');assert.equal(r.data.qrImage,'aW1hZ2U=');assert.equal(r.data.status,'pending');}
-});
+for (const variable of ['MERCADO_PAGO_TEST_ACCESS_TOKEN','MERCADO_PAGO_ACCESS_TOKEN']) {
+ for (const [label,account,status] of [
+  ['vendedor de teste',{id:1234,tags:['test_user']},200],
+  ['conta comum',{id:1234,tags:[]},409],
+  ['perfil sem identificação de teste',{id:1234},409],
+  ['outro recebedor',{id:2345,tags:['test_user']},409],
+  ['credencial recusada',null,502]
+ ]) test(variable+' • '+label,async()=>{
+  const calls=[];
+  const lookup='https://api.mercadopago.com/users/me';
+  const cfg=storeWithCredentials({MERCADO_PAGO_ACCESS_TOKEN:'TEST-alternativo',[variable]:'APP_USR-sandbox'});
+  const fetcher=async(url,opts)=>{
+   calls.push(url);
+   if(url===lookup){
+    assert.equal(opts.method,'GET');
+    assert.equal(opts.headers.Authorization,'Bearer APP_USR-sandbox');
+    assert.equal(opts.redirect,'error');
+    return {ok:!!account,status:account?200:401,json:async()=>account};
+   }
+   if(url.includes('supabase.co'))return {ok:true,json:async()=>base};
+   assert.equal(url,'https://api.mercadopago.com/v1/orders');
+   assert.equal(opts.method,'POST');
+   assert.equal(opts.headers.Authorization,'Bearer APP_USR-sandbox');
+   return {ok:true,status:201,json:async()=>({...payment,status:'action_required',transactions:{payments:[{amount:'2.50',status:'pending',payment_method:{id:'pix',type:'bank_transfer',qr_code:'payload',qr_code_base64:'aW1hZ2U='}}]}})};
+  };
+  const r=await call({action:'pix_create',id,userId:owner,testMode:true,amountCents:250},{c:cfg,fetcher});
+  assert.equal(r.status,status);
+  assert.equal(calls[0],lookup);
+  if(status!==200){
+   assert.deepEqual(calls,[lookup]);
+   assert.doesNotMatch(r.data.error,/APP_USR-sandbox|TEST-alternativo/);
+   return;
+  }
+  assert.equal(r.data.qrCode,'payload');
+  assert.equal(r.data.qrImage,'aW1hZ2U=');
+  assert.equal(r.data.status,'pending');
+ });
+}
 
 test('resposta Pix da Orders API com user_id exige vendedor de teste confirmado',async()=>{
- const cfg={...c,dedicated:true,token:'APP_USR-sandbox'};
+ const cfg=storeWithCredentials({MERCADO_PAGO_ACCESS_TOKEN:'APP_USR-sandbox'});
  const order={
   id:payment.id,user_id:'1234',type:'online',external_reference:id,country_code:'BRA',
   total_amount:'2.50',status:'action_required',status_detail:'waiting_transfer',

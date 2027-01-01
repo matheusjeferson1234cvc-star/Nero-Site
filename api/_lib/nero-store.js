@@ -22,7 +22,9 @@ function config(env=process.env){
  const legacyTest = legacy.startsWith('TEST-');
  return {
   dedicated: Boolean(dedicated),
-  onlyGeneralToken: !dedicated && Boolean(legacy) && !legacyTest,
+  // APP_USR também pode identificar produção. A variável geral só serve para
+  // consultar /users/me até o Mercado Pago confirmar o vendedor de teste.
+  accountLookupToken: testMode && !dedicated && !legacyTest ? legacy : '',
   token: testMode ? dedicated || (legacyTest ? legacy : '') : '',
   testMode,
   testPayer: String(env.MERCADO_PAGO_TEST_PAYER_EMAIL || '').trim(),
@@ -35,29 +37,38 @@ function config(env=process.env){
   key: env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY
  };
 }
-function testToken(c){
+function accountToken(c){
  if (c.testMode !== true) throw error('A homologação do Pix está pausada.', 503);
- if (!c.token) {
-  if (c.onlyGeneralToken) throw error('O NERO Site encontrou apenas MERCADO_PAGO_ACCESS_TOKEN. Salve o Access Token de teste em MERCADO_PAGO_TEST_ACCESS_TOKEN na aplicação do site e execute Rebuild na Discloud.', 503);
+ const token = c.token || c.accountLookupToken;
+ if (!token) {
   throw error('O NERO Site não recebeu MERCADO_PAGO_TEST_ACCESS_TOKEN. Salve essa variável na aplicação do site na Discloud e execute Rebuild.', 503);
  }
- if (/^TEST-[^\s"']+$/.test(c.token) || (c.dedicated && /^APP_USR-[^\s"']+$/.test(c.token))) return c.token;
- throw error('Formato inválido em MERCADO_PAGO_TEST_ACCESS_TOKEN no NERO Site. Copie só o valor do Access Token em NERO PAY → Teste → Credenciais.', 503);
+ if (/^TEST-[^\s"']+$/.test(token)) return token;
+ if ((c.dedicated || c.accountLookupToken) && /^APP_USR-[^\s"']+$/.test(token)) return token;
+ const variable = c.dedicated ? 'MERCADO_PAGO_TEST_ACCESS_TOKEN' : 'MERCADO_PAGO_ACCESS_TOKEN';
+ throw error('Formato inválido em '+variable+'. Copie o Access Token em NERO PAY → Teste → Credenciais para MERCADO_PAGO_TEST_ACCESS_TOKEN no site e execute Rebuild.', 503);
+}
+function testToken(c){
+ const token = accountToken(c);
+ if (token.startsWith('APP_USR-') && (!c.verifiedTestCollector || c.verifiedTestCollector !== c.collector)) {
+  throw error('O Pix exige um vendedor de teste confirmado pelo Mercado Pago.', 409);
+ }
+ return token;
 }
 async function fetchCollector(c,fetcher,requireTestUser){
- const token=testToken(c);
- const res=await fetcher('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(10000)});
+ const token=accountToken(c);
+ const res=await fetcher('https://api.mercadopago.com/users/me',{method:'GET',headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(10000)});
  console.info('[Nero Pay] homologação users/me',res.status);
- if(res.status===401||res.status===403)throw error('O Mercado Pago recusou o acesso à conta. Confira o Access Token em NERO PAY → Teste → Credenciais e atualize MERCADO_PAGO_TEST_ACCESS_TOKEN no site.',502);
+ if(res.status===401||res.status===403)throw error('O Mercado Pago recusou a credencial. Salve o Access Token de NERO PAY → Teste → Credenciais em MERCADO_PAGO_TEST_ACCESS_TOKEN no site e execute Rebuild.',502);
  if(!res.ok)throw error('Mercado Pago não validou a conta de teste.',502);
  const account=await res.json(),collector=String(account.id);
  if(!/^\d{1,20}$/.test(collector)||(requireTestUser&&!(Array.isArray(account.tags)&&account.tags.includes('test_user'))))
-  throw error('Recebedor de teste não confirmado pelo Mercado Pago. Operação bloqueada.',409);
+  throw error('O Mercado Pago não confirmou um vendedor de teste para esta credencial. Salve o Access Token de NERO PAY → Teste → Credenciais em MERCADO_PAGO_TEST_ACCESS_TOKEN no site e execute Rebuild.',409);
  if(c.collector&&c.collector!==collector)throw error('A conta do Access Token diverge de MERCADO_PAGO_COLLECTOR_ID no NERO Site.',409);
  return collector;
 }
 async function checkAccount(c,fetcher){
- if(!testToken(c).startsWith('APP_USR-'))return c;
+ if(!accountToken(c).startsWith('APP_USR-'))return c;
  const collector=await fetchCollector(c,fetcher,true);
  return {...c,collector,verifiedTestCollector:collector};
 }
@@ -72,7 +83,7 @@ async function rpc(c,params,fetcher=fetch){
 }
 async function mp(c,path,options={},fetcher=fetch){
  const token=testToken(c);
- const r=await fetcher('https://api.mercadopago.com/v1/orders'+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout(15000)});
+ const r=await fetcher('https://api.mercadopago.com/v1/orders'+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},redirect:'error',signal:AbortSignal.timeout(15000)});
  console.info('[Nero Pay] homologação Orders',options.method||'GET',r.status);
  if(!r.ok)throw error('Mercado Pago não autorizou o Pix de teste. Verifique as credenciais e a disponibilidade do Pix na conta de teste.',502);
  return r.json();
@@ -85,7 +96,7 @@ function signedWebhook(req,c,id){
  return same(crypto.createHmac('sha256',c.webhook).update(manifest).digest('hex'),parts.v1.toLowerCase());
 }
 async function handle({req,res,json,path,c=config(),fetcher=fetch}){
- res.setHeader?.('X-Nero-Store-Version','01.01.27-3');
+ res.setHeader?.('X-Nero-Store-Version','01.01.27-4');
  try{
   if(!c.enabled||!c.testMode||!snow.test(c.owner))throw error('Nero Pay em homologação indisponível.',503);
   if(req.method!=='POST')throw error('Método não permitido.',405);

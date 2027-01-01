@@ -19,9 +19,11 @@ no Mercado Pago. Cadastre-o nas variáveis da aplicação do site (ID `nero`) na
 salve e execute **Rebuild** nessa aplicação. O servidor também lê o arquivo privado
 `.env` da raiz ao iniciar.
 As variáveis definidas no processo da aplicação têm prioridade sobre o arquivo.
-Tokens de teste `APP_USR-` exigem a variável dedicada e a confirmação do vendedor
-de teste no Mercado Pago. Para instalações antigas, `MERCADO_PAGO_ACCESS_TOKEN`
-continua aceito quando contém um token `TEST-`.
+Se o Access Token já estiver em `MERCADO_PAGO_ACCESS_TOKEN`, o site também o lê.
+A variável `MERCADO_PAGO_TEST_ACCESS_TOKEN` tem prioridade quando preenchida.
+Para qualquer token `APP_USR-`, o site consulta `/users/me` e exige que o
+Mercado Pago identifique o recebedor como vendedor de teste antes de registrar
+a recarga ou consultar o pedido. O formato de teste legado `TEST-` continua aceito.
 Nunca incluir chaves no código ou no frontend.
 
 Migração: supabase/migrations/20261231_nero_store_test.sql. É aditiva e
