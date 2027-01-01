@@ -119,3 +119,30 @@ for(const amountCents of [0,249,250.5,'250',1000001])test('API rejeita valor inv
 test('expiração prevalece sobre transação processada',()=>{
  assert.equal(validatePayment({...payment,status:'expired'},base).status,'expired');
 });
+test('credencial de produção não é herdada pela homologação',()=>{
+ const env={MERCADO_PAGO_ACCESS_TOKEN:'APP_USR-prod'};
+ assert.equal(config(env).token,'');
+ env.MERCADO_PAGO_TEST_ACCESS_TOKEN=' APP_USR-sandbox ';
+ assert.equal(config(env).token,'APP_USR-sandbox');
+ assert.equal(config({...env,NERO_STORE_TEST_MODE:'false'}).token,'');
+});
+for(const [label,account,status] of [
+ ['vendedor de teste',{id:1234,tags:['test_user']},200],
+ ['conta comum',{id:1234,tags:[]},409],
+ ['outro recebedor',{id:2345,tags:['test_user']},409],
+ ['token rejeitado',null,502]
+])test('APP_USR dedicado • '+label,async()=>{
+ const calls=[];
+ const fetcher=async(url,opts)=>{
+  calls.push(url);
+  if(url.endsWith('/users/me'))return {ok:!!account,status:account?200:401,json:async()=>account};
+  if(url.includes('supabase.co'))return {ok:true,json:async()=>base};
+  assert.equal(opts.method,'POST');
+  return {ok:true,status:201,json:async()=>({...payment,status:'action_required',transactions:{payments:[{amount:'2.50',status:'pending',payment_method:{id:'pix',type:'bank_transfer',qr_code:'payload',qr_code_base64:'aW1hZ2U='}}]}})};
+ };
+ const r=await call({action:'pix_create',id,userId:owner,testMode:true,amountCents:250},{c:{...c,dedicated:true,token:'APP_USR-sandbox'},fetcher});
+ assert.equal(r.status,status);
+ assert.equal(calls[0],'https://api.mercadopago.com/users/me');
+ if(status!==200)assert.equal(calls.length,1);
+ else {assert.equal(r.data.qrCode,'payload');assert.equal(r.data.qrImage,'aW1hZ2U=');assert.equal(r.data.status,'pending');}
+});

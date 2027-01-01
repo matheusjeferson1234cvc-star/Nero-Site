@@ -10,9 +10,27 @@ const error=(message,status=400)=>Object.assign(new Error(message),{status,publi
 // Operações continuam restritas ao proprietário, ao segredo interno e à carteira de teste.
 const testFlag=value=>['','true','1','yes','on'].includes(String(value??'').trim().toLowerCase());
 function config(env=process.env){
- return {testPayer:String(env.MERCADO_PAGO_TEST_PAYER_EMAIL||'').trim(),collector:String(env.MERCADO_PAGO_COLLECTOR_ID||'').trim(),enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
+ const dedicated=String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||'').trim();
+ const legacy=String(env.MERCADO_PAGO_ACCESS_TOKEN||'').trim();
+ const token=testFlag(env.NERO_STORE_TEST_MODE)?dedicated||(legacy.startsWith('TEST-')?legacy:''):'';
+ return {dedicated:Boolean(dedicated),testPayer:String(env.MERCADO_PAGO_TEST_PAYER_EMAIL||'').trim(),collector:String(env.MERCADO_PAGO_COLLECTOR_ID||'').trim(),enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token,webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
 }
-function testToken(c){if(!c.token.startsWith('TEST-'))throw error('Pix de teste indisponível: é necessário um Access Token de teste do Mercado Pago. Nenhuma cobrança foi criada.',503);return c.token}
+function testToken(c){
+ if(c.testMode===true&&(/^(TEST-)[^\s]+$/.test(c.token)||(c.dedicated&&/^APP_USR-\S+$/.test(c.token))))return c.token;
+ console.warn('[Nero Pay] credencial de homologação ausente ou incompatível');
+ throw error('Pix indisponível. Verifique MERCADO_PAGO_TEST_ACCESS_TOKEN no site.',503);
+}
+async function checkAccount(c,fetcher){
+ const token=testToken(c);
+ if(!token.startsWith('APP_USR-'))return c;
+ const res=await fetcher('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(10000)});
+ console.info('[Nero Pay] homologação users/me',res.status);
+ if(!res.ok)throw error('Mercado Pago não validou a conta de teste.',502);
+ const account=await res.json(),collector=String(account.id);
+ if(!/^\d{1,20}$/.test(collector)||!Array.isArray(account.tags)||!account.tags.includes('test_user')||(c.collector&&c.collector!==collector))
+  throw error('Recebedor de teste não confirmado pelo Mercado Pago. Operação bloqueada.',409);
+ return {...c,collector};
+}
 async function rpc(c,params,fetcher=fetch){
  if(!c.base||!c.key)throw error('Banco do Nero Pay indisponível.',503);
  const base=new URL(c.base);if(base.protocol!=='https:')throw error('Banco do Nero Pay inválido.',503);
@@ -25,6 +43,7 @@ async function rpc(c,params,fetcher=fetch){
 async function mp(c,path,options={},fetcher=fetch){
  const token=testToken(c);
  const r=await fetcher('https://api.mercadopago.com/v1/orders'+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout(15000)});
+ console.info('[Nero Pay] homologação Orders',options.method||'GET',r.status);
  if(!r.ok)throw error('Mercado Pago não autorizou o Pix de teste. Verifique as credenciais e a disponibilidade do Pix na conta de teste.',502);
  return r.json();
 }
@@ -36,7 +55,7 @@ function signedWebhook(req,c,id){
  return same(crypto.createHmac('sha256',c.webhook).update(manifest).digest('hex'),parts.v1.toLowerCase());
 }
 async function handle({req,res,json,path,c=config(),fetcher=fetch}){
- res.setHeader?.('X-Nero-Store-Version','01.01.27-1');
+ res.setHeader?.('X-Nero-Store-Version','01.01.27-2');
  try{
   if(!c.enabled||!c.testMode||!snow.test(c.owner))throw error('Nero Pay em homologação indisponível.',503);
   if(req.method!=='POST')throw error('Método não permitido.',405);
@@ -61,6 +80,7 @@ async function handle({req,res,json,path,c=config(),fetcher=fetch}){
    const id=String(req.query?.['data.id']||'');
    if(!signedWebhook(req,c,id))throw error('Assinatura inválida.',401);
    if(req.body?.type&&req.body.type!=='order')return json(res,200,{ok:true});
+   c=await checkAccount(c,fetcher);
    const payment=await mp(c,'/'+id.toUpperCase(),{},fetcher);
    if(payment.id?.toLowerCase()!==id.toLowerCase()||(req.body?.data?.id&&String(req.body.data.id).toLowerCase()!==id.toLowerCase()))throw error('Order inválida.',409);
    if(payment.live_mode!==false||!uuid.test(String(payment.external_reference||'')))return json(res,200,{ok:true});
@@ -75,7 +95,7 @@ async function handle({req,res,json,path,c=config(),fetcher=fetch}){
   const params={p_id:d.id};
   if(d.action==='pix_create'){
    if(!Number.isSafeInteger(d.amountCents)||d.amountCents<pricing.minimum||d.amountCents>pricing.maximum)throw error('Informe um valor entre R$ 2,50 e R$ 10.000,00.');
-   testToken(c);
+   c=await checkAccount(c,fetcher);
    const row=await run('payment_create',d.userId,{...params,p_amount:d.amountCents});
    if(row.provider_id&&!orders.orderId.test(row.provider_id))throw error('Pix legado indisponível.',409);
    const order=row.provider_id?await mp(c,'/'+row.provider_id,{},fetcher):await mp(c,'',{method:'POST',headers:{'X-Idempotency-Key':row.id},body:JSON.stringify(orders.request(row,c.testPayer))},fetcher);
@@ -86,6 +106,7 @@ async function handle({req,res,json,path,c=config(),fetcher=fetch}){
    return json(res,200,{id:row.id,amountCents:row.amount_cents,status:settled.status,expiresAt:payment.expiresAt,qrCode:typeof info.qr_code==='string'?info.qr_code.slice(0,2048):null,qrImage:typeof info.qr_code_base64==='string'?info.qr_code_base64.slice(0,400000):null});
   }
   if(d.action==='pix_status'){
+   c=await checkAccount(c,fetcher);
    const row=await run('payment_get',d.userId,params);
    if(!orders.orderId.test(row.provider_id))throw error('Pix ainda não criado.');
    const payment=await verify(await mp(c,'/'+row.provider_id,{},fetcher),row);
