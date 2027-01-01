@@ -9,27 +9,57 @@ const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''
 const error=(message,status=400)=>Object.assign(new Error(message),{status,public:true});
 // Operações continuam restritas ao proprietário, ao segredo interno e à carteira de teste.
 const testFlag=value=>['','true','1','yes','on'].includes(String(value??'').trim().toLowerCase());
+function readToken(value) {
+ const token = String(value ?? '').trim();
+ const quote = token[0];
+ if ((quote === '"' || quote === "'") && token.endsWith(quote)) return token.slice(1, -1).trim();
+ return token;
+}
 function config(env=process.env){
- const dedicated=String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||'').trim();
- const legacy=String(env.MERCADO_PAGO_ACCESS_TOKEN||'').trim();
- const token=testFlag(env.NERO_STORE_TEST_MODE)?dedicated||(legacy.startsWith('TEST-')?legacy:''):'';
- return {dedicated:Boolean(dedicated),testPayer:String(env.MERCADO_PAGO_TEST_PAYER_EMAIL||'').trim(),collector:String(env.MERCADO_PAGO_COLLECTOR_ID||'').trim(),enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token,webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
+ const dedicated = readToken(env.MERCADO_PAGO_TEST_ACCESS_TOKEN);
+ const legacy = readToken(env.MERCADO_PAGO_ACCESS_TOKEN);
+ const testMode = testFlag(env.NERO_STORE_TEST_MODE);
+ const legacyTest = legacy.startsWith('TEST-');
+ return {
+  dedicated: Boolean(dedicated),
+  onlyGeneralToken: !dedicated && Boolean(legacy) && !legacyTest,
+  token: testMode ? dedicated || (legacyTest ? legacy : '') : '',
+  testMode,
+  testPayer: String(env.MERCADO_PAGO_TEST_PAYER_EMAIL || '').trim(),
+  collector: String(env.MERCADO_PAGO_COLLECTOR_ID || '').trim(),
+  enabled: testFlag(env.NERO_STORE_ENABLED),
+  owner: String(env.NERO_STORE_OWNER_ID || env.BOT_OWNER_DISCORD_ID || '').trim(),
+  secret: String(env.NERO_STORE_INTERNAL_SECRET || env.BOT_SYNC_SECRET || '').trim(),
+  webhook: String(env.MERCADO_PAGO_WEBHOOK_SECRET || '').trim(),
+  base: env.SUPABASE_URL,
+  key: env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY
+ };
 }
 function testToken(c){
- if(c.testMode===true&&(/^(TEST-)[^\s]+$/.test(c.token)||(c.dedicated&&/^APP_USR-\S+$/.test(c.token))))return c.token;
- console.warn('[Nero Pay] credencial de homologação ausente ou incompatível');
- throw error('Pix indisponível. Verifique MERCADO_PAGO_TEST_ACCESS_TOKEN no site.',503);
+ if (c.testMode !== true) throw error('A homologação do Pix está pausada.', 503);
+ if (!c.token) {
+  if (c.onlyGeneralToken) throw error('O NERO Site encontrou apenas MERCADO_PAGO_ACCESS_TOKEN. Salve o Access Token de teste em MERCADO_PAGO_TEST_ACCESS_TOKEN na aplicação do site e execute Rebuild na Discloud.', 503);
+  throw error('O NERO Site não recebeu MERCADO_PAGO_TEST_ACCESS_TOKEN. Salve essa variável na aplicação do site na Discloud e execute Rebuild.', 503);
+ }
+ if (/^TEST-[^\s"']+$/.test(c.token) || (c.dedicated && /^APP_USR-[^\s"']+$/.test(c.token))) return c.token;
+ throw error('Formato inválido em MERCADO_PAGO_TEST_ACCESS_TOKEN no NERO Site. Copie só o valor do Access Token em NERO PAY → Teste → Credenciais.', 503);
 }
-async function checkAccount(c,fetcher){
+async function fetchCollector(c,fetcher,requireTestUser){
  const token=testToken(c);
- if(!token.startsWith('APP_USR-'))return c;
  const res=await fetcher('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(10000)});
  console.info('[Nero Pay] homologação users/me',res.status);
+ if(res.status===401||res.status===403)throw error('O Mercado Pago recusou o acesso à conta. Confira o Access Token em NERO PAY → Teste → Credenciais e atualize MERCADO_PAGO_TEST_ACCESS_TOKEN no site.',502);
  if(!res.ok)throw error('Mercado Pago não validou a conta de teste.',502);
  const account=await res.json(),collector=String(account.id);
- if(!/^\d{1,20}$/.test(collector)||!Array.isArray(account.tags)||!account.tags.includes('test_user')||(c.collector&&c.collector!==collector))
+ if(!/^\d{1,20}$/.test(collector)||(requireTestUser&&!(Array.isArray(account.tags)&&account.tags.includes('test_user'))))
   throw error('Recebedor de teste não confirmado pelo Mercado Pago. Operação bloqueada.',409);
- return {...c,collector};
+ if(c.collector&&c.collector!==collector)throw error('A conta do Access Token diverge de MERCADO_PAGO_COLLECTOR_ID no NERO Site.',409);
+ return collector;
+}
+async function checkAccount(c,fetcher){
+ if(!testToken(c).startsWith('APP_USR-'))return c;
+ const collector=await fetchCollector(c,fetcher,true);
+ return {...c,collector,verifiedTestCollector:collector};
 }
 async function rpc(c,params,fetcher=fetch){
  if(!c.base||!c.key)throw error('Banco do Nero Pay indisponível.',503);
@@ -55,21 +85,22 @@ function signedWebhook(req,c,id){
  return same(crypto.createHmac('sha256',c.webhook).update(manifest).digest('hex'),parts.v1.toLowerCase());
 }
 async function handle({req,res,json,path,c=config(),fetcher=fetch}){
- res.setHeader?.('X-Nero-Store-Version','01.01.27-2');
+ res.setHeader?.('X-Nero-Store-Version','01.01.27-3');
  try{
   if(!c.enabled||!c.testMode||!snow.test(c.owner))throw error('Nero Pay em homologação indisponível.',503);
   if(req.method!=='POST')throw error('Método não permitido.',405);
   const run=(action,user,params={})=>rpc(c,{p_action:action,p_user:user,...params},fetcher);
   async function verify(order,row,expected){
    if(!row||row.discord_id!==c.owner||row.test_mode===false)throw error('Carteira incompatível.',409);
-   let collector=c.collector;
-   if(!collector){
-    const self=await fetcher('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+testToken(c)},signal:AbortSignal.timeout(10000)});
-    if(!self.ok)throw error('Não foi possível validar o recebedor.',502);
-    collector=String((await self.json()).id);
+   let {collector,verifiedTestCollector}=c;
+   if(order.live_mode===undefined&&!verifiedTestCollector){
+    verifiedTestCollector=await fetchCollector(c,fetcher,true);
+    collector=verifiedTestCollector;
+   }else if(!collector){
+    collector=await fetchCollector(c,fetcher,false);
    }
    if(!/^\d{1,20}$/.test(collector))throw error('Conta recebedora inválida.',409);
-   return orders.validate(order,row,expected,collector);
+   return orders.validate(order,row,expected,collector,verifiedTestCollector);
   }
   async function settle(payment,row){
    if(payment.status==='pending')return row;
@@ -80,10 +111,11 @@ async function handle({req,res,json,path,c=config(),fetcher=fetch}){
    const id=String(req.query?.['data.id']||'');
    if(!signedWebhook(req,c,id))throw error('Assinatura inválida.',401);
    if(req.body?.type&&req.body.type!=='order')return json(res,200,{ok:true});
+   if(req.body?.live_mode===true)return json(res,200,{ok:true});
    c=await checkAccount(c,fetcher);
    const payment=await mp(c,'/'+id.toUpperCase(),{},fetcher);
    if(payment.id?.toLowerCase()!==id.toLowerCase()||(req.body?.data?.id&&String(req.body.data.id).toLowerCase()!==id.toLowerCase()))throw error('Order inválida.',409);
-   if(payment.live_mode!==false||!uuid.test(String(payment.external_reference||'')))return json(res,200,{ok:true});
+   if((payment.live_mode!==undefined&&payment.live_mode!==false)||!uuid.test(String(payment.external_reference||'')))return json(res,200,{ok:true});
    const row=await run('payment_get',c.owner,{p_id:payment.external_reference});
    await settle(await verify(payment,row,payment.id),row);
    return json(res,200,{ok:true});

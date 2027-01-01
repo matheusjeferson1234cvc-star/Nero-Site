@@ -13,8 +13,15 @@ No bot e no site:
 
 Somente no bot: NERO_STORE_PUBLIC_URL (raiz HTTPS do site, fallback NERO_BOT_API/CENTRAL_API_URL).
 Somente no site: SUPABASE_URL, SUPABASE_SECRET_KEY ou SUPABASE_SERVICE_ROLE_KEY,
-MERCADO_PAGO_TEST_ACCESS_TOKEN (fallback MERCADO_PAGO_ACCESS_TOKEN, aceito apenas
-quando inicia com TEST-), MERCADO_PAGO_WEBHOOK_SECRET.
+MERCADO_PAGO_TEST_ACCESS_TOKEN e MERCADO_PAGO_WEBHOOK_SECRET.
+Para gerar o Pix, copie o **Access Token** em **NERO PAY → Teste → Credenciais**
+no Mercado Pago. Cadastre-o nas variáveis da aplicação do site (ID `nero`) na Discloud,
+salve e execute **Rebuild** nessa aplicação. O servidor também lê o arquivo privado
+`.env` da raiz ao iniciar.
+As variáveis definidas no processo da aplicação têm prioridade sobre o arquivo.
+Tokens de teste `APP_USR-` exigem a variável dedicada e a confirmação do vendedor
+de teste no Mercado Pago. Para instalações antigas, `MERCADO_PAGO_ACCESS_TOKEN`
+continua aceito quando contém um token `TEST-`.
 Nunca incluir chaves no código ou no frontend.
 
 Migração: supabase/migrations/20261231_nero_store_test.sql. É aditiva e
@@ -53,7 +60,7 @@ reserva inconclusiva, para evitar duplicidade.
 ## Atualização 31.12.26-2
 
 A integração usa Orders em /v1/orders na homologação. A consulta do pedido exige
-live_mode falso e confirma a referência, o Pix, o valor e a liquidação antes do
+ambiente de teste e confirma a referência, o Pix, o valor e a liquidação antes do
 crédito. Pagamentos antigos com ID numérico não são convertidos em Orders.
 A validação com o provedor externo continua pendente.
 
@@ -80,4 +87,8 @@ do Discord podem ignorar restrições de canal.
 
 Na ausência de MERCADO_PAGO_COLLECTOR_ID, a API consulta a conta autenticada
 em users/me. Se a Order não confirmar o recebedor, o crédito é bloqueado.
+A homologação envia o cenário `APRO` com um pagador de teste. O e-mail opcional
+`MERCADO_PAGO_TEST_PAYER_EMAIL` é configurado no site. Quando a Order omite
+`live_mode`, o `user_id` precisa coincidir com o vendedor identificado
+como conta de teste pelo Mercado Pago.
 A aceitação de Pix de R$ 2,50 pelo provedor permanece em homologação.

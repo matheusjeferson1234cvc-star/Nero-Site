@@ -9,6 +9,7 @@ const path = require('node:path');
 const { URL } = require('node:url');
 
 const ROOT = __dirname;
+require('dotenv').config({ path: path.join(ROOT, '.env'), override: false, quiet: true });
 const apiHandler = require('./api/index.js');
 const { reportSiteError } = require('./site-error-monitor');
 const PORT = Number(process.env.PORT || 8080);
