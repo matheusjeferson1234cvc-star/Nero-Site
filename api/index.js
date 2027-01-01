@@ -361,6 +361,7 @@ module.exports=async(req,res)=>{
     // atualizar a tela do site com configurações editadas diretamente no Discord.
     const syncPatch={shift_roles:d.shiftRoles||{},shift_hours:d.shiftHours||{},updated_at:new Date().toISOString()};
     const incomingMode=d.pointMode==='individual'?'individual':'team';
+    let expected;
     if(old.length){
      const current=old[0];
      const pending=(Number(current.bot_config_revision)||0)>(Number(current.bot_config_applied_revision)||0);
@@ -373,11 +374,20 @@ module.exports=async(req,res)=>{
       try{syncPatch.bot_config=botSchema.normalize({...current.bot_config,...d.fullConfig,modules:{...current.bot_config?.modules,...d.fullConfig.modules}})}
       catch(e){console.warn('Configuração do bot ignorada:',e.message)}
      }
+     expected=syncPatch.bot_config;
      await db('guild_settings',{method:'PATCH',query:`?guild_id=eq.${gid}&bot_config_revision=eq.${current.bot_config_revision||0}`,body:syncPatch});
     }else{
      const first={guild_id:gid,name:'',...syncPatch,point_mode:incomingMode};
      if(d.fullConfig)try{first.bot_config=botSchema.normalize(d.fullConfig)}catch(e){console.warn('Configuração inicial ignorada:',e.message)}
+     expected=first.bot_config;
      await db('guild_settings',{method:'POST',body:first});
+    }
+    if(d.verifyStore===true){
+     if(!expected)return json(res,422,{error:'Configuração de instalação incompatível.'});
+     const [stored]=await db('guild_settings',{query:'?guild_id=eq.'+gid+'&select=bot_config'});
+     if(!require('node:util').isDeepStrictEqual(JSON.parse(JSON.stringify(expected)),stored?.bot_config))
+      return json(res,409,{error:'Configuração ainda não confirmada.'});
+     return json(res,200,{ok:true,verified:true});
     }
     return json(res,200,{ok:true});
    }

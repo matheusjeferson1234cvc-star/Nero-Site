@@ -28,13 +28,12 @@ credenciais ou dinheiro real.
 O proprietário administrador pode abrir a loja e publicar o painel. Ao escolher
 um dos oito modelos, o bot oferece instalação aditiva ou reformulação completa.
 A carteira inicial tem R$ 100 milhões fictícios e cada operação custa R$ 2,50
-fictícios. Os modelos são organizados em Recepção, Equipe, Gestão, Auditoria Nero
-e Salas de voz, com cargos coloridos sem privilégio de administrador.
+fictícios. A recarga mínima de R$ 2,50 paga uma instalação. Os modelos têm estruturas próprias e cargos sem permissão de administrador.
 
 A reformulação exige que o proprietário autorizado no Nero Pay seja também o
 dono real do servidor Discord. O bot apresenta prévia dos canais/cargos que serão
 removidos e dos protegidos, oferece inventário estrutural JSON (não é backup de
-mensagens, anexos, membros ou atribuições) e exige o código exato de confirmação.
+mensagens, anexos, membros ou atribuições) e valida o código descartável incorporado ao botão do dono.
 O plano expira após 10 minutos, fica vinculado ao usuário/servidor e só pode ser
 consumido uma vez. A estrutura nova é criada antes de excluir objetos antigos;
 se não for possível criar todos os itens, a estrutura antiga não é removida.
@@ -42,8 +41,7 @@ Somente IDs incluídos na prévia são excluídos. @everyone, cargos gerenciados
 cargos do Nero e cargos/canais protegidos pelo Discord são preservados,
 inclusive categorias de canais obrigatórios. O bot não expulsa membros nem
 apaga o histórico do próprio sistema de dados; a exclusão de canais do Discord
-é irreversível. A configuração dos painéis operacionais e a atribuição de cargos
-continuam manuais.
+é irreversível. O instalador publica os painéis compatíveis. A atribuição dos cargos de gestão cabe ao dono.
 
 Se houver falha no meio da operação, o bot para e tenta estornar o débito
 fictício. Os itens restantes e os itens novos preservados são exibidos no
@@ -65,3 +63,21 @@ ficam em Histórico e gestão no painel privado. A tabela nero_store_events
 registra etapas e inventários de IDs por operação. O bot usa DATA_DIR para
 reconciliar reservas após reinício. Preserve esse diretório entre atualizações.
 Uma interrupção não autoriza retomar exclusões automaticamente.
+
+## Recarga mínima e verificação da entrega
+
+A migração 2027010101_store_pricing.sql atualiza os limites e os estados de
+pagamento. A API devolve nero-pricing.json na consulta da carteira e o bot
+confere a versão local antes de prosseguir. Os valores estão em centavos.
+
+O bot solicita confirmação de leitura de guild_settings após a instalação.
+Pendências continuam marcadas até a leitura confirmar a configuração enviada.
+O inventário e os relatórios de etapas permanecem no DATA_DIR do bot.
+O botão de administração usa NERO_STORE_ADMIN_GUILD_ID e, na ausência desse
+valor, o servidor oficial configurado em NERO_OFFICIAL_GUILD_ID. Apenas o
+proprietário pode iniciar a configuração privada nesse servidor. Administradores
+do Discord podem ignorar restrições de canal.
+
+Na ausência de MERCADO_PAGO_COLLECTOR_ID, a API consulta a conta autenticada
+em users/me. Se a Order não confirmar o recebedor, o crédito é bloqueado.
+A aceitação de Pix de R$ 2,50 pelo provedor permanece em homologação.

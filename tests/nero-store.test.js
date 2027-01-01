@@ -4,11 +4,11 @@ const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const {handle,config,signedWebhook}=require('../api/_lib/nero-store');
 const owner='123456789012345678',id='12345678-1234-4234-a234-123456789abc';
-const c={enabled:true,testMode:true,owner,secret:'internal',token:'TEST-abc',webhook:'webhook',base:'https://example.supabase.co',key:'service'};
-const base={id,discord_id:owner,amount_cents:1000,provider_id:null,status:'pending'};
+const c={collector:'1234',enabled:true,testMode:true,owner,secret:'internal',token:'TEST-abc',webhook:'webhook',base:'https://example.supabase.co',key:'service'};
+const base={id,discord_id:owner,amount_cents:250,provider_id:null,status:'pending'};
 const {validate:validatePayment}=require('../api/_lib/nero-orders');
-const payment={id:'ORD12345678',live_mode:false,currency_id:'BRL',external_reference:id,total_amount:'10.00',total_paid_amount:'10.00',status:'processed',
- transactions:{payments:[{amount:'10.00',status:'processed',status_detail:'accredited',payment_method:{id:'pix',type:'bank_transfer',qr_code:'TEST'}}]}};
+const payment={collector_id:1234,id:'ORD12345678',live_mode:false,currency_id:'BRL',external_reference:id,total_amount:'2.50',total_paid_amount:'2.50',status:'processed',
+ transactions:{payments:[{amount:'2.50',status:'processed',status_detail:'accredited',payment_method:{id:'pix',type:'bank_transfer',qr_code:'TEST'}}]}};
 async function call(body,options={}){
  let result;const requests=[];
  const req={method:'POST',headers:{'x-nero-store-secret':'internal'},body,...options.req};
@@ -16,7 +16,7 @@ async function call(body,options={}){
  async function asyncMock(url,opts){
   const data=opts.body?JSON.parse(opts.body):null;requests.push({url,data,headers:opts.headers});
   if(url.includes('supabase.co')){
-   const action=data.p_action;return {ok:true,json:async()=>action==='balance'?{balanceCents:10000000000}:action==='payment_create'?base:{...base,provider_id:payment.id}};
+   const action=data.p_action;return {ok:true,json:async()=>action==='balance'?{balanceCents:10000000000}:action==='payment_credit'?{...base,status:'approved'}:action==='payment_create'?base:{...base,provider_id:payment.id}};
   }
   return {ok:true,json:async()=>payment};
  }
@@ -31,12 +31,12 @@ test('loja recusa usuários, modos e credenciais não autorizados antes de consu
  }
 });
 test('Pix teste exige token TEST e valida mínimo sem chamar provedor',async()=>{
- const d={action:'pix_create',userId:owner,testMode:true,id,amountCents:1000,email:'test@example.com'};
+ const d={action:'pix_create',userId:owner,testMode:true,id,amountCents:250,email:'test@example.com'};
  assert.equal((await call(d,{c:{...c,token:'APP_USR-live'}})).status,503);
- assert.equal((await call({...d,amountCents:999})).status,400);
+ assert.equal((await call({...d,amountCents:249})).status,400);
  const r=await call(d);assert.equal(r.status,200);assert.equal(r.data.status,'approved');
  const prov=r.requests.find(x=>x.url.startsWith('https://api.mercadopago.com'));
- assert.equal(prov.url,'https://api.mercadopago.com/v1/orders');assert.equal(r.data.qrCode,'TEST');assert.equal(prov.data.transactions.payments[0].amount,'10.00');assert.equal(prov.headers['X-Idempotency-Key'],id);assert.equal(prov.data.external_reference,id);
+ assert.equal(prov.url,'https://api.mercadopago.com/v1/orders');assert.equal(r.data.qrCode,'TEST');assert.equal(prov.data.transactions.payments[0].amount,'2.50');assert.equal(prov.headers['X-Idempotency-Key'],id);assert.equal(prov.data.external_reference,id);
  assert.ok(r.requests.some(x=>x.data?.p_action==='payment_credit'));
 });
 test('pagamentos de outro modo, valor, referência, moeda ou provedor são rejeitados',()=>{
@@ -64,19 +64,19 @@ test('homologação sem flag é permitida somente com proprietário e segredo; p
 });
 for(const [label,change] of Object.entries({
  'sem liquidação':o=>delete o.total_paid_amount,
- 'parcial':o=>o.total_paid_amount='9.99',
+ 'parcial':o=>o.total_paid_amount='2.49',
  'pendente':o=>o.status='action_required',
  'transação cancelada':o=>o.transactions.payments[0].status='cancelled',
  'sem acreditação':o=>delete o.transactions.payments[0].status_detail,
  'valor pago divergente':o=>o.transactions.payments[0].paid_amount='0.00'
 }))test('Orders não credita '+label,()=>{
- const o=structuredClone(payment);change(o);assert.equal(validatePayment(o,base).status,'pending');
+ const o=structuredClone(payment);change(o);assert.equal(validatePayment(o,base).status,label==='transação cancelada'?'cancelled':'pending');
 });
 for(const [label,change] of Object.entries({
  'dois pagamentos':o=>o.transactions.payments.push({}),
  'cartão':o=>o.transactions.payments[0].payment_method.id='visa',
  'moeda do pagamento':o=>o.transactions.payments[0].currency_id='USD',
- 'valor da transação':o=>o.transactions.payments[0].amount='9.99',
+ 'valor da transação':o=>o.transactions.payments[0].amount='2.49',
  'ID inválido':o=>o.id='../invalid'
 }))test('Orders rejeita '+label,()=>{
  const o=structuredClone(payment);change(o);assert.throws(()=>validatePayment(o,base));
@@ -98,4 +98,21 @@ test('etapas, identificadores e acesso ao histórico restritos',async()=>{
  for(const patch of [{stage:'completed'},{resources:{roleIds:['1'],channelIds:[]}}, {action:'overview',userId:'999999999999999999'}]){
   const r=await call({...d,...patch});assert.ok(r.status>=400);assert.equal(r.requests.length,0);
  }
+});
+test('conta divergente impede crédito Pix',async()=>{
+ const r=await call({action:'pix_status',id,userId:owner,testMode:true},{c:{...c,collector:'7654'}});
+ assert.equal(r.status,409);
+ assert.ok(!r.requests.some(x=>x.data?.p_action==='payment_credit'));
+});
+test('identificador divergente na notificação assinada',async()=>{
+ const sig=crypto.createHmac('sha256',c.webhook).update('id:ord12345678;request-id:req;ts:123;').digest('hex');
+ const r=await call({type:'order',data:{id:'ORD77777777'}},{path:'nero-store/webhook/mercadopago',req:{query:{'data.id':payment.id},headers:{'x-request-id':'req','x-signature':'ts=123,v1='+sig}}});
+ assert.equal(r.status,409);assert.equal(r.requests.length,1);
+});
+for(const amountCents of [0,249,250.5,'250',1000001])test('API rejeita valor inválido '+JSON.stringify(amountCents),async()=>{
+ const r=await call({action:'pix_create',id,userId:owner,testMode:true,amountCents,email:'test@example.com'});
+ assert.equal(r.status,400);assert.equal(r.requests.length,0);
+});
+test('expiração prevalece sobre transação processada',()=>{
+ assert.equal(validatePayment({...payment,status:'expired'},base).status,'expired');
 });

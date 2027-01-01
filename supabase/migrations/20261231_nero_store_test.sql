@@ -14,7 +14,7 @@ create table public.nero_store_transactions (
 );
 create table public.nero_store_payments (
  id uuid primary key, discord_id text not null, test_mode boolean not null default true check (test_mode),
- provider_id text unique, amount_cents integer not null check(amount_cents between 1000 and 1000000),
+ provider_id text unique, amount_cents integer not null check(amount_cents between 250 and 1000000),
  status text not null default 'pending' check(status in ('pending','approved')),
  created_at timestamptz not null default now(),
  foreign key (discord_id,test_mode) references public.nero_store_wallets

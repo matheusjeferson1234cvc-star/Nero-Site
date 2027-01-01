@@ -5,7 +5,7 @@ function request(row,email){
  return {type:'online',processing_mode:'automatic',external_reference:row.id,total_amount:amount,
   payer:{email},transactions:{payments:[{amount,payment_method:{id:'pix',type:'bank_transfer'}}]}};
 }
-function validate(order,row,expected){
+function validate(order,row,expected,collector){
  const payments=order.transactions?.payments;
  const p=payments?.[0],method=p?.payment_method;
  const amount=(row.amount_cents/100).toFixed(2);
@@ -16,8 +16,12 @@ function validate(order,row,expected){
     [order.currency_id,p.currency_id].some(v=>v!==undefined&&v!=='BRL')){
   throw Object.assign(Error('Order incompatível com o Pix de teste.'),{public:true,status:409});
  }
+
+ if(collector&&(![order.collector_id,p.collector_id].some(id=>String(id)===collector)||[order.collector_id,p.collector_id].some(id=>id!=null&&String(id)!==collector)))throw Object.assign(Error('Conta recebedora divergente.'),{public:true,status:409});
  const approved=order.status==='processed'&&p.status==='processed'&&p.status_detail==='accredited'&&
    order.total_paid_amount===amount&&(p.paid_amount===undefined||p.paid_amount===amount);
- return {id:order.id,status:approved?'approved':'pending',point_of_interaction:{transaction_data:method}};
+ const terminal=[order.status,p.status].find(x=>['expired','canceled','cancelled'].includes(x));
+ const expiresAt=p.date_of_expiration||order.date_of_expiration||null;
+ return {id:order.id,expiresAt,status:terminal?(terminal==='expired'?'expired':'cancelled'):approved?'approved':'pending',point_of_interaction:{transaction_data:method}};
 }
 module.exports={orderId,request,validate};

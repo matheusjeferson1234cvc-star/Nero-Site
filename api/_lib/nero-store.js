@@ -1,4 +1,5 @@
 'use strict';
+const pricing=require('./nero-pricing.json');
 const orders=require('./nero-orders');
 const crypto=require('node:crypto');
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,7 +10,7 @@ const error=(message,status=400)=>Object.assign(new Error(message),{status,publi
 // Operações continuam restritas ao proprietário, ao segredo interno e à carteira de teste.
 const testFlag=value=>['','true','1','yes','on'].includes(String(value??'').trim().toLowerCase());
 function config(env=process.env){
- return {enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
+ return {collector:String(env.MERCADO_PAGO_COLLECTOR_ID||'').trim(),enabled:testFlag(env.NERO_STORE_ENABLED),testMode:testFlag(env.NERO_STORE_TEST_MODE),owner:String(env.NERO_STORE_OWNER_ID||env.BOT_OWNER_DISCORD_ID||'').trim(),secret:String(env.NERO_STORE_INTERNAL_SECRET||env.BOT_SYNC_SECRET||'').trim(),token:String(env.MERCADO_PAGO_TEST_ACCESS_TOKEN||env.MERCADO_PAGO_ACCESS_TOKEN||'').trim(),webhook:String(env.MERCADO_PAGO_WEBHOOK_SECRET||'').trim(),base:env.SUPABASE_URL,key:env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY};
 }
 function testToken(c){if(!c.token.startsWith('TEST-'))throw error('Pix de teste indisponível: é necessário um Access Token de teste do Mercado Pago. Nenhuma cobrança foi criada.',503);return c.token}
 async function rpc(c,params,fetcher=fetch){
@@ -35,45 +36,61 @@ function signedWebhook(req,c,id){
  return same(crypto.createHmac('sha256',c.webhook).update(manifest).digest('hex'),parts.v1.toLowerCase());
 }
 async function handle({req,res,json,path,c=config(),fetcher=fetch}){
- res.setHeader?.('X-Nero-Store-Version','31.12.26-2');
+ res.setHeader?.('X-Nero-Store-Version','31.12.26-3');
  try{
   if(!c.enabled||!c.testMode||!snow.test(c.owner))throw error('Nero Pay em homologação indisponível.',503);
   if(req.method!=='POST')throw error('Método não permitido.',405);
   const run=(action,user,params={})=>rpc(c,{p_action:action,p_user:user,...params},fetcher);
+  async function verify(order,row,expected){
+   if(!row||row.discord_id!==c.owner||row.test_mode===false)throw error('Carteira incompatível.',409);
+   let collector=c.collector;
+   if(!collector){
+    const self=await fetcher('https://api.mercadopago.com/users/me',{headers:{Authorization:'Bearer '+testToken(c)},signal:AbortSignal.timeout(10000)});
+    if(!self.ok)throw error('Não foi possível validar o recebedor.',502);
+    collector=String((await self.json()).id);
+   }
+   if(!/^\d{1,20}$/.test(collector))throw error('Conta recebedora inválida.',409);
+   return orders.validate(order,row,expected,collector);
+  }
+  async function settle(payment,row){
+   if(payment.status==='pending')return row;
+   const action=payment.status==='approved'?'payment_credit':'payment_'+payment.status;
+   return run(action,c.owner,{p_id:row.id,p_provider:String(payment.id),p_amount:row.amount_cents});
+  }
   if(path==='nero-store/webhook/mercadopago'){
    const id=String(req.query?.['data.id']||'');
    if(!signedWebhook(req,c,id))throw error('Assinatura inválida.',401);
    if(req.body?.type&&req.body.type!=='order')return json(res,200,{ok:true});
    const payment=await mp(c,'/'+id.toUpperCase(),{},fetcher);
-   if(payment.id?.toLowerCase()!==id.toLowerCase())throw error('Order inválida.',409);
+   if(payment.id?.toLowerCase()!==id.toLowerCase()||(req.body?.data?.id&&String(req.body.data.id).toLowerCase()!==id.toLowerCase()))throw error('Order inválida.',409);
    if(payment.live_mode!==false||!uuid.test(String(payment.external_reference||'')))return json(res,200,{ok:true});
    const row=await run('payment_get',c.owner,{p_id:payment.external_reference});
-   if(orders.validate(payment,row,payment.id).status==='approved')await run('payment_credit',c.owner,{p_id:row.id,p_provider:String(payment.id),p_amount:row.amount_cents});
+   await settle(await verify(payment,row,payment.id),row);
    return json(res,200,{ok:true});
   }
   if(!same(req.headers['x-nero-store-secret'],c.secret))throw error('Não autorizado.',401);
   const d=req.body||{};if(d.userId!==c.owner||d.testMode!==true)throw error('Loja disponível apenas para o proprietário em modo de teste.',403);
-  if(['balance','overview'].includes(d.action))return json(res,200,await run(d.action,d.userId));
+  if(['balance','overview'].includes(d.action))return json(res,200,{pricing,...await run(d.action,d.userId)});
   if(!uuid.test(String(d.id||'')))throw error('Identificador inválido.');
   const params={p_id:d.id};
   if(d.action==='pix_create'){
-   if(!Number.isSafeInteger(d.amountCents)||d.amountCents<1000||d.amountCents>1000000||typeof d.email!=='string'||d.email.length>180||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))throw error('Informe um e-mail válido e um valor entre R$ 10,00 e R$ 10.000,00.');
+   if(!Number.isSafeInteger(d.amountCents)||d.amountCents<pricing.minimum||d.amountCents>pricing.maximum||typeof d.email!=='string'||d.email.length>180||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))throw error('Informe um e-mail válido e um valor entre R$ 2,50 e R$ 10.000,00.');
    testToken(c);
    const row=await run('payment_create',d.userId,{...params,p_amount:d.amountCents});
    if(row.provider_id&&!orders.orderId.test(row.provider_id))throw error('Pix legado indisponível.',409);
    const order=row.provider_id?await mp(c,'/'+row.provider_id,{},fetcher):await mp(c,'',{method:'POST',headers:{'X-Idempotency-Key':row.id},body:JSON.stringify(orders.request(row,d.email))},fetcher);
-   const payment=orders.validate(order,row);
+   const payment=await verify(order,row);
    await run('payment_bind',d.userId,{...params,p_provider:String(payment.id)});
-   if(payment.status==='approved')await run('payment_credit',d.userId,{...params,p_provider:String(payment.id),p_amount:row.amount_cents});
+   const settled=await settle(payment,row);
    const info=payment.point_of_interaction?.transaction_data||{};
-   return json(res,200,{id:row.id,status:payment.status,qrCode:typeof info.qr_code==='string'?info.qr_code.slice(0,2048):null,qrImage:typeof info.qr_code_base64==='string'?info.qr_code_base64.slice(0,400000):null});
+   return json(res,200,{id:row.id,amountCents:row.amount_cents,status:settled.status,expiresAt:payment.expiresAt,qrCode:typeof info.qr_code==='string'?info.qr_code.slice(0,2048):null,qrImage:typeof info.qr_code_base64==='string'?info.qr_code_base64.slice(0,400000):null});
   }
   if(d.action==='pix_status'){
    const row=await run('payment_get',d.userId,params);
    if(!orders.orderId.test(row.provider_id))throw error('Pix ainda não criado.');
-   const payment=orders.validate(await mp(c,'/'+row.provider_id,{},fetcher),row);
-   if(payment.status==='approved')await run('payment_credit',d.userId,{...params,p_provider:String(payment.id),p_amount:row.amount_cents});
-   return json(res,200,{status:payment.status,...await run('balance',d.userId)});
+   const payment=await verify(await mp(c,'/'+row.provider_id,{},fetcher),row);
+   const settled=await settle(payment,row);
+   return json(res,200,{id:row.id,amountCents:row.amount_cents,status:settled.status,qrCode:payment.point_of_interaction.transaction_data.qr_code||null,...await run('balance',d.userId)});
   }
   if(d.action==='checkpoint'){
    const {roleIds,channelIds}=d.resources||{};
