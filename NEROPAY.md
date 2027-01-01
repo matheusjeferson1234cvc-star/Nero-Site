@@ -25,13 +25,29 @@ valor, moeda, método e referência e credita uma única vez. Se o Pix de teste
 não estiver disponível na conta, o bot informa a indisponibilidade; não usa
 credenciais ou dinheiro real.
 
-O proprietário administrador pode abrir a loja, publicar o painel, escolher
-um modelo e confirmar a instalação. A carteira inicial tem R$ 100 milhões
-fictícios; a instalação custa R$ 2,50 fictícios. São criados canais e cargos sem
-privilégios, sem apagar nem reorganizar estrutura existente. A configuração
-dos painéis operacionais e a atribuição de cargos continuam manuais.
-Se o Discord falhar no meio da criação, o sistema tenta estornar o débito;
-os itens já criados permanecem. Se o processo parar abruptamente, a instalação
-fica reservada; o proprietário deve investigar seu identificador no banco
-antes de liberar ou repetir. Não há renovação automática de uma reserva
-inconclusiva, para evitar duplicidade.
+O proprietário administrador pode abrir a loja e publicar o painel. Ao escolher
+um dos oito modelos, o bot oferece instalação aditiva ou reformulação completa.
+A carteira inicial tem R$ 100 milhões fictícios e cada operação custa R$ 2,50
+fictícios. Os modelos são organizados em Recepção, Equipe, Gestão, Auditoria Nero
+e Salas de voz, com cargos coloridos sem privilégio de administrador.
+
+A reformulação exige que o proprietário autorizado no Nero Pay seja também o
+dono real do servidor Discord. O bot apresenta prévia dos canais/cargos que serão
+removidos e dos protegidos, oferece inventário estrutural JSON (não é backup de
+mensagens, anexos, membros ou atribuições) e exige o código exato de confirmação.
+O plano expira após 10 minutos, fica vinculado ao usuário/servidor e só pode ser
+consumido uma vez. A estrutura nova é criada antes de excluir objetos antigos;
+se não for possível criar todos os itens, a estrutura antiga não é removida.
+Somente IDs incluídos na prévia são excluídos. @everyone, cargos gerenciados,
+cargos do Nero e cargos/canais protegidos pelo Discord são preservados,
+inclusive categorias de canais obrigatórios. O bot não expulsa membros nem
+apaga o histórico do próprio sistema de dados; a exclusão de canais do Discord
+é irreversível. A configuração dos painéis operacionais e a atribuição de cargos
+continuam manuais.
+
+Se houver falha no meio da operação, o bot para e tenta estornar o débito
+fictício. Os itens restantes e os itens novos preservados são exibidos no
+relatório privado, com registro em DATA_DIR/nero-store-reforms. Se o processo
+parar abruptamente, a instalação fica reservada; investigue seu identificador
+no banco antes de liberar ou repetir. Não há renovação automática de uma
+reserva inconclusiva, para evitar duplicidade.
