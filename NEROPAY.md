@@ -51,3 +51,17 @@ relatório privado, com registro em DATA_DIR/nero-store-reforms. Se o processo
 parar abruptamente, a instalação fica reservada; investigue seu identificador
 no banco antes de liberar ou repetir. Não há renovação automática de uma
 reserva inconclusiva, para evitar duplicidade.
+
+## Atualização 31.12.26-2
+
+A integração usa Orders em /v1/orders na homologação. A consulta do pedido exige
+live_mode falso e confirma a referência, o Pix, o valor e a liquidação antes do
+crédito. Pagamentos antigos com ID numérico não são convertidos em Orders.
+A validação com o provedor externo continua pendente.
+
+Após a migração inicial, aplique 2026123102_store_orders.sql e
+2026123103_store_events.sql. O histórico financeiro e o resumo de instalações
+ficam em Histórico e gestão no painel privado. A tabela nero_store_events
+registra etapas e inventários de IDs por operação. O bot usa DATA_DIR para
+reconciliar reservas após reinício. Preserve esse diretório entre atualizações.
+Uma interrupção não autoriza retomar exclusões automaticamente.

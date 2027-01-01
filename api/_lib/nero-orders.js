@@ -1,0 +1,23 @@
+'use strict';
+const orderId = /^ORD[A-Za-z0-9]{5,61}$/;
+function request(row,email){
+ const amount=(row.amount_cents/100).toFixed(2);
+ return {type:'online',processing_mode:'automatic',external_reference:row.id,total_amount:amount,
+  payer:{email},transactions:{payments:[{amount,payment_method:{id:'pix',type:'bank_transfer'}}]}};
+}
+function validate(order,row,expected){
+ const payments=order.transactions?.payments;
+ const p=payments?.[0],method=p?.payment_method;
+ const amount=(row.amount_cents/100).toFixed(2);
+ if(!orderId.test(order.id)||order.live_mode!==false||order.external_reference!==row.id||
+    (expected&&order.id!==expected)||(row.provider_id&&order.id!==row.provider_id)||
+    order.total_amount!==amount||!Array.isArray(payments)||payments.length!==1||
+    p?.amount!==amount||method?.id!=='pix'||method.type!=='bank_transfer'||
+    [order.currency_id,p.currency_id].some(v=>v!==undefined&&v!=='BRL')){
+  throw Object.assign(Error('Order incompatível com o Pix de teste.'),{public:true,status:409});
+ }
+ const approved=order.status==='processed'&&p.status==='processed'&&p.status_detail==='accredited'&&
+   order.total_paid_amount===amount&&(p.paid_amount===undefined||p.paid_amount===amount);
+ return {id:order.id,status:approved?'approved':'pending',point_of_interaction:{transaction_data:method}};
+}
+module.exports={orderId,request,validate};

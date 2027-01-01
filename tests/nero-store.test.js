@@ -2,11 +2,13 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
-const {handle,config,validatePayment,signedWebhook}=require('../api/_lib/nero-store');
+const {handle,config,signedWebhook}=require('../api/_lib/nero-store');
 const owner='123456789012345678',id='12345678-1234-4234-a234-123456789abc';
 const c={enabled:true,testMode:true,owner,secret:'internal',token:'TEST-abc',webhook:'webhook',base:'https://example.supabase.co',key:'service'};
 const base={id,discord_id:owner,amount_cents:1000,provider_id:null,status:'pending'};
-const payment={id:12345,live_mode:false,payment_method_id:'pix',currency_id:'BRL',external_reference:id,transaction_amount:10,status:'approved',point_of_interaction:{transaction_data:{qr_code:'TEST'}}};
+const {validate:validatePayment}=require('../api/_lib/nero-orders');
+const payment={id:'ORD12345678',live_mode:false,currency_id:'BRL',external_reference:id,total_amount:'10.00',total_paid_amount:'10.00',status:'processed',
+ transactions:{payments:[{amount:'10.00',status:'processed',status_detail:'accredited',payment_method:{id:'pix',type:'bank_transfer',qr_code:'TEST'}}]}};
 async function call(body,options={}){
  let result;const requests=[];
  const req={method:'POST',headers:{'x-nero-store-secret':'internal'},body,...options.req};
@@ -14,7 +16,7 @@ async function call(body,options={}){
  async function asyncMock(url,opts){
   const data=opts.body?JSON.parse(opts.body):null;requests.push({url,data,headers:opts.headers});
   if(url.includes('supabase.co')){
-   const action=data.p_action;return {ok:true,json:async()=>action==='balance'?{balanceCents:10000000000}:action==='payment_create'?base:{...base,provider_id:'12345'}};
+   const action=data.p_action;return {ok:true,json:async()=>action==='balance'?{balanceCents:10000000000}:action==='payment_create'?base:{...base,provider_id:payment.id}};
   }
   return {ok:true,json:async()=>payment};
  }
@@ -34,17 +36,17 @@ test('Pix teste exige token TEST e valida mínimo sem chamar provedor',async()=>
  assert.equal((await call({...d,amountCents:999})).status,400);
  const r=await call(d);assert.equal(r.status,200);assert.equal(r.data.status,'approved');
  const prov=r.requests.find(x=>x.url.startsWith('https://api.mercadopago.com'));
- assert.equal(prov.headers['X-Idempotency-Key'],id);assert.equal(prov.data.external_reference,id);
+ assert.equal(prov.url,'https://api.mercadopago.com/v1/orders');assert.equal(r.data.qrCode,'TEST');assert.equal(prov.data.transactions.payments[0].amount,'10.00');assert.equal(prov.headers['X-Idempotency-Key'],id);assert.equal(prov.data.external_reference,id);
  assert.ok(r.requests.some(x=>x.data?.p_action==='payment_credit'));
 });
 test('pagamentos de outro modo, valor, referência, moeda ou provedor são rejeitados',()=>{
  validatePayment(payment,base);
- for(const p of [{live_mode:true},{live_mode:undefined},{transaction_amount:11},{external_reference:'other'},{currency_id:'USD'},{payment_method_id:'credit_card'}])assert.throws(()=>validatePayment({...payment,...p},base));
+ for(const p of [{live_mode:true},{live_mode:undefined},{total_amount:'11.00'},{external_reference:'other'},{currency_id:'USD'},{transactions:{payments:[]}}])assert.throws(()=>validatePayment({...payment,...p},base));
  assert.throws(()=>validatePayment(payment,{...base,provider_id:'99'}));
 });
 test('assinatura webhook HMAC verificada com identificador e request-id',()=>{
- const req={headers:{'x-request-id':'abc','x-signature':'ts=123,v1='+crypto.createHmac('sha256',c.webhook).update('id:12345;request-id:abc;ts:123;').digest('hex')}};
- assert.equal(signedWebhook(req,c,'12345'),true);assert.equal(signedWebhook(req,c,'12346'),false);assert.equal(signedWebhook(req,{...c,webhook:'wrong'},'12345'),false);
+ const req={headers:{'x-request-id':'abc','x-signature':'ts=123,v1='+crypto.createHmac('sha256',c.webhook).update('id:ord12345678;request-id:abc;ts:123;').digest('hex')}};
+ assert.equal(signedWebhook(req,c,payment.id),true);assert.equal(signedWebhook(req,c,'ORD12345679'),false);assert.equal(signedWebhook(req,{...c,webhook:'wrong'},payment.id),false);
 });
 
 test('homologação sem flag é permitida somente com proprietário e segredo; pausas continuam bloqueadas',async()=>{
@@ -59,4 +61,41 @@ test('homologação sem flag é permitida somente com proprietário e segredo; p
  }
  assert.equal((await call(body,{c:{...c,...config({})}})).status,503);
  assert.equal((await call(body,{c:{...c,...config({NERO_STORE_OWNER_ID:owner})}})).status,401);
+});
+for(const [label,change] of Object.entries({
+ 'sem liquidação':o=>delete o.total_paid_amount,
+ 'parcial':o=>o.total_paid_amount='9.99',
+ 'pendente':o=>o.status='action_required',
+ 'transação cancelada':o=>o.transactions.payments[0].status='cancelled',
+ 'sem acreditação':o=>delete o.transactions.payments[0].status_detail,
+ 'valor pago divergente':o=>o.transactions.payments[0].paid_amount='0.00'
+}))test('Orders não credita '+label,()=>{
+ const o=structuredClone(payment);change(o);assert.equal(validatePayment(o,base).status,'pending');
+});
+for(const [label,change] of Object.entries({
+ 'dois pagamentos':o=>o.transactions.payments.push({}),
+ 'cartão':o=>o.transactions.payments[0].payment_method.id='visa',
+ 'moeda do pagamento':o=>o.transactions.payments[0].currency_id='USD',
+ 'valor da transação':o=>o.transactions.payments[0].amount='9.99',
+ 'ID inválido':o=>o.id='../invalid'
+}))test('Orders rejeita '+label,()=>{
+ const o=structuredClone(payment);change(o);assert.throws(()=>validatePayment(o,base));
+});
+for(const valid of [true,false])test('webhook Orders, assinatura válida = '+valid,async()=>{
+ const sig=crypto.createHmac('sha256',valid?c.webhook:'wrong').update('id:ord12345678;request-id:req;ts:123;').digest('hex');
+ const r=await call({type:'order'},{path:'nero-store/webhook/mercadopago',req:{query:{'data.id':payment.id},headers:{'x-request-id':'req','x-signature':'ts=123,v1='+sig}}});
+ assert.equal(r.status,valid?200:401);assert.equal(r.requests.filter(x=>x.data?.p_action==='payment_credit').length,Number(valid));
+ if(!valid)assert.equal(r.requests.length,0);
+});
+test('inventário contém apenas identificadores de recursos da instalação',async()=>{
+ const r=await call({action:'checkpoint',userId:owner,testMode:true,id,stage:'structure',resources:{roleIds:[owner],channelIds:[owner],extra:'discard'}});
+ assert.equal(r.status,200);
+ assert.match(r.requests[0].url,/rpc\/nero_store_checkpoint$/);
+ assert.deepEqual(r.requests[0].data.p_resources,{roleIds:[owner],channelIds:[owner]});
+});
+test('etapas, identificadores e acesso ao histórico restritos',async()=>{
+ const d={action:'checkpoint',userId:owner,testMode:true,id,stage:'structure',resources:{roleIds:[],channelIds:[]}};
+ for(const patch of [{stage:'completed'},{resources:{roleIds:['1'],channelIds:[]}}, {action:'overview',userId:'999999999999999999'}]){
+  const r=await call({...d,...patch});assert.ok(r.status>=400);assert.equal(r.requests.length,0);
+ }
 });
